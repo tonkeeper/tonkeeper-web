@@ -55,6 +55,7 @@ export { default as IcInformationCircle16 } from './IcInformationCircle16';
 export { default as IcJetton28 } from './IcJetton28';
 export { default as IcKey28 } from './IcKey28';
 export { default as IcLinkSmall16 } from './IcLinkSmall16';
+export { default as IcLock128 } from './IcLock128';
 export { default as IcLock28 } from './IcLock28';
 export { default as IcLogo } from './IcLogo';
 export { default as IcMagnifyingGlass16 } from './IcMagnifyingGlass16';

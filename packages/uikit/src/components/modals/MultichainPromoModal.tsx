@@ -40,7 +40,9 @@ export const MultichainPromoModal: FC<{
 };
 
 /** Mounted in every shell's legacy-account branch; shows itself once when eligible. */
-export const MultichainPromo: FC = () => {
-    const { isOpen, dismiss, tryMultichain } = useMultichainPromo();
+export const MultichainPromo: FC<{ afterKeychainPasswordModal?: boolean }> = ({
+    afterKeychainPasswordModal
+}) => {
+    const { isOpen, dismiss, tryMultichain } = useMultichainPromo({ afterKeychainPasswordModal });
     return <MultichainPromoModal isOpen={isOpen} onClose={dismiss} onTry={tryMultichain} />;
 };

@@ -1,0 +1,203 @@
+import { expect, screenshotEachMode, test } from '../../../playwright/test';
+import { ProtectWalletModal } from './ProtectWalletModal';
+import { KeychainProfileHarness, RequestPasswordButton } from './ProtectWalletModalHarness';
+
+// Edge cases the suite targets:
+//   - wallets stored and no password: the modal opens by itself and
+//     cannot be dismissed;
+//   - "Set password" leads to the password form, and a saved password
+//     leads to the list of recovery phrases, which "Done" closes;
+//   - it stays hidden with a password set, without wallets, or while the
+//     app is locked;
+//   - a wallet being added opens the password form directly, and closing
+//     it cancels that request;
+//   - a password with secrets still waiting to be sealed: the modal says
+//     so, a password check that seals them closes it, one that does not
+//     keeps it open with a retry, and "Later" puts it off.
+
+screenshotEachMode(
+    'ProtectWalletModal',
+    () => (
+        <KeychainProfileHarness security={{ password: false }}>
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    ),
+    ['desktop'],
+    { target: 'dialog' }
+);
+
+test('opens by itself and cannot be dismissed', async ({ mount, page }) => {
+    await mount(
+        <KeychainProfileHarness security={{ password: false }}>
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Protect your wallet');
+    await expect(dialog.getByRole('button', { name: 'Close' })).toHaveCount(0);
+
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    await expect(dialog).toContainText('Protect your wallet');
+});
+
+test('a saved password offers the recovery phrases, then closes', async ({ mount, page }) => {
+    let saved: string | undefined;
+    await mount(
+        <KeychainProfileHarness security={{ password: false }} onPassword={p => (saved = p)}>
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Set password' }).click();
+    await dialog.locator('#create-password').fill('123456');
+    await dialog.locator('#create-password-confirm').fill('123456');
+    await dialog.getByRole('button', { name: 'Continue' }).click();
+
+    await expect.poll(() => saved).toBe('123456');
+    await expect(dialog).toContainText('Save your recovery phrases');
+    await expect(dialog.getByRole('button', { name: 'Show phrase' })).toHaveCount(1);
+
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    await expect(dialog).toContainText('Save your recovery phrases');
+
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await expect(dialog).toHaveCount(0);
+});
+
+test('stays hidden with a password set', async ({ mount, page }) => {
+    await mount(
+        <KeychainProfileHarness security={{ password: true }}>
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    await page.waitForTimeout(300);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('stays hidden without stored wallets', async ({ mount, page }) => {
+    await mount(
+        <KeychainProfileHarness security={{ password: false }} withStoredWallet={false}>
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    await page.waitForTimeout(300);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('stays hidden while the app is locked', async ({ mount, page }) => {
+    await mount(
+        <KeychainProfileHarness security={{ password: false }}>
+            <ProtectWalletModal locked />
+        </KeychainProfileHarness>
+    );
+    await page.waitForTimeout(300);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a wallet being added goes straight to the password form', async ({ mount, page }) => {
+    let result: string | undefined;
+    await mount(
+        <KeychainProfileHarness security={{ password: false }} withStoredWallet={false}>
+            <RequestPasswordButton onSettled={r => (result = r)} />
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    await page.getByRole('button', { name: 'Add wallet' }).click();
+
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('Create password');
+    await dialog.locator('#create-password').fill('123456');
+    await dialog.locator('#create-password-confirm').fill('123456');
+    await dialog.getByRole('button', { name: 'Continue' }).click();
+
+    await expect.poll(() => result).toBe('set');
+    await expect(dialog).toHaveCount(0);
+});
+
+test('closing the form cancels the wallet being added', async ({ mount, page }) => {
+    let result: string | undefined;
+    await mount(
+        <KeychainProfileHarness security={{ password: false }} withStoredWallet={false}>
+            <RequestPasswordButton onSettled={r => (result = r)} />
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    await page.getByRole('button', { name: 'Add wallet' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Create password');
+
+    await page.keyboard.press('Escape');
+    await expect.poll(() => result).toBe('cancelled');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('secrets waiting to be sealed: a check that seals them closes the modal', async ({
+    mount,
+    page
+}) => {
+    let checks = 0;
+    await mount(
+        <KeychainProfileHarness
+            security={{ password: true, encryptionPending: true }}
+            onCheck={() => (checks += 1)}
+            checkSealsAll
+        >
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('finish protecting your wallets');
+    expect(checks).toBe(0);
+
+    await dialog.getByRole('button', { name: 'Enter password' }).click();
+    await expect.poll(() => checks).toBe(1);
+    await expect(dialog).toHaveCount(0);
+});
+
+test('secrets waiting to be sealed: a check that leaves some keeps the modal with a retry', async ({
+    mount,
+    page
+}) => {
+    let checks = 0;
+    await mount(
+        <KeychainProfileHarness
+            security={{ password: true, encryptionPending: true }}
+            onCheck={() => (checks += 1)}
+        >
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Enter password' }).click();
+    await expect(dialog).toContainText('Some wallets could not be protected');
+
+    await dialog.getByRole('button', { name: 'Enter password' }).click();
+    await expect.poll(() => checks).toBe(2);
+    await expect(dialog).toContainText('Some wallets could not be protected');
+});
+
+test('secrets waiting to be sealed: "Later" puts the modal off', async ({ mount, page }) => {
+    await mount(
+        <KeychainProfileHarness security={{ password: true, encryptionPending: true }}>
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('finish protecting your wallets');
+    await dialog.getByRole('button', { name: 'Later' }).click();
+    await expect(dialog).toHaveCount(0);
+});
+
+test('secrets waiting to be sealed: nothing is shown while the app is locked', async ({
+    mount,
+    page
+}) => {
+    await mount(
+        <KeychainProfileHarness security={{ password: true, encryptionPending: true }}>
+            <ProtectWalletModal locked />
+        </KeychainProfileHarness>
+    );
+    await page.waitForTimeout(300);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});

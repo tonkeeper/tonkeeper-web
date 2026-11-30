@@ -77,6 +77,28 @@ test('MultichainDesktopSidebar renders the wallet list, total and menu', async (
     await expect(c.getByRole('button', { name: 'Manage Wallets' })).toBeVisible();
 });
 
+test('MultichainDesktopSidebar renders the footer slot under the wallet card', async ({
+    mount
+}) => {
+    const c = await mount(
+        <SidebarStage>
+            <SidebarHarness
+                totalFiatStr="27345.15"
+                footer={
+                    <div className="shrink-0 rounded-medium bg-backgroundContent p-4">
+                        Footer card
+                    </div>
+                }
+            />
+        </SidebarStage>
+    );
+    const footer = c.getByText('Footer card');
+    await expect(footer).toBeVisible();
+    const menu = await c.getByRole('button', { name: 'Manage Wallets' }).boundingBox();
+    const card = await footer.boundingBox();
+    expect(card!.y).toBeGreaterThan(menu!.y + menu!.height);
+});
+
 test('MultichainDesktopSidebar opens the receiving-address sheet from the balance card', async ({
     mount,
     page

@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({
-    app: { getVersion: vi.fn(() => '4.6.1') },
-    BrowserWindow: { getAllWindows: vi.fn(() => []) }
+    app: { getVersion: vi.fn(() => '4.6.1') }
 }));
+vi.mock('../pendingUpdate', () => ({ setPendingUpdate: vi.fn() }));
 vi.mock('electron-log/main', () => ({
     default: { warn: vi.fn(), info: vi.fn() }
 }));
 
-import { app, BrowserWindow } from 'electron';
+import { app } from 'electron';
 import log from 'electron-log/main';
+import { setPendingUpdate } from '../pendingUpdate';
 import {
     _resetForTesting,
     checkOnce,
@@ -135,7 +136,6 @@ describe('checkOnce', () => {
         _resetForTesting();
         vi.stubGlobal('fetch', mockedFetch);
         vi.mocked(app.getVersion).mockReturnValue('4.6.1');
-        vi.mocked(BrowserWindow.getAllWindows).mockReturnValue([]);
     });
 
     afterEach(() => {
@@ -151,87 +151,61 @@ describe('checkOnce', () => {
         } as Response);
     }
 
-    function makeWindow() {
-        return { webContents: { send: vi.fn() } };
-    }
-
-    it('broadcasts update-available to every open window when a newer release exists', async () => {
-        const win1 = makeWindow();
-        const win2 = makeWindow();
-        vi.mocked(BrowserWindow.getAllWindows).mockReturnValue([win1, win2] as never);
+    function mockRelease(version: string) {
         mockJsonResponse({
-            tag_name: 'v4.7.0',
-            html_url: 'https://example.com/v4.7.0',
+            tag_name: `v${version}`,
+            html_url: `https://example.com/v${version}`,
             draft: false,
             prerelease: false
         });
+    }
+
+    it('reports a newer release as an update to download', async () => {
+        mockRelease('4.7.0');
 
         await checkOnce();
 
-        const expectedPayload = { version: '4.7.0', url: 'https://example.com/v4.7.0' };
-        expect(win1.webContents.send).toHaveBeenCalledWith('update-available', expectedPayload);
-        expect(win2.webContents.send).toHaveBeenCalledWith('update-available', expectedPayload);
+        expect(setPendingUpdate).toHaveBeenCalledWith({
+            kind: 'download',
+            version: '4.7.0',
+            url: 'https://example.com/v4.7.0'
+        });
         expect(log.info).toHaveBeenCalledWith('update available: 4.7.0');
     });
 
-    it('does not broadcast the same version twice in a row', async () => {
-        const win = makeWindow();
-        vi.mocked(BrowserWindow.getAllWindows).mockReturnValue([win] as never);
-        mockJsonResponse({
-            tag_name: 'v4.7.0',
-            html_url: 'https://example.com/v4.7.0',
-            draft: false,
-            prerelease: false
-        });
-        mockJsonResponse({
-            tag_name: 'v4.7.0',
-            html_url: 'https://example.com/v4.7.0',
-            draft: false,
-            prerelease: false
-        });
+    it('does not report the same version twice in a row', async () => {
+        mockRelease('4.7.0');
+        mockRelease('4.7.0');
 
         await checkOnce();
         await checkOnce();
 
-        expect(win.webContents.send).toHaveBeenCalledTimes(1);
+        expect(setPendingUpdate).toHaveBeenCalledTimes(1);
     });
 
-    it('broadcasts again when a later version appears after one was already notified', async () => {
-        const win = makeWindow();
-        vi.mocked(BrowserWindow.getAllWindows).mockReturnValue([win] as never);
-        mockJsonResponse({
-            tag_name: 'v4.7.0',
-            html_url: 'https://example.com/v4.7.0',
-            draft: false,
-            prerelease: false
-        });
-        mockJsonResponse({
-            tag_name: 'v4.8.0',
-            html_url: 'https://example.com/v4.8.0',
-            draft: false,
-            prerelease: false
-        });
+    it('reports again when a later version appears after one was already reported', async () => {
+        mockRelease('4.7.0');
+        mockRelease('4.8.0');
 
         await checkOnce();
         await checkOnce();
 
-        expect(win.webContents.send).toHaveBeenCalledTimes(2);
-        expect(win.webContents.send).toHaveBeenLastCalledWith('update-available', {
+        expect(setPendingUpdate).toHaveBeenCalledTimes(2);
+        expect(setPendingUpdate).toHaveBeenLastCalledWith({
+            kind: 'download',
             version: '4.8.0',
             url: 'https://example.com/v4.8.0'
         });
     });
 
-    it('does not broadcast drafts or pre-releases', async () => {
-        const win = makeWindow();
-        vi.mocked(BrowserWindow.getAllWindows).mockReturnValue([win] as never);
+    it('does not report drafts or pre-releases', async () => {
         mockJsonResponse({ tag_name: 'v4.7.0', draft: true });
         mockJsonResponse({ tag_name: 'v4.7.0', prerelease: true });
 
         await checkOnce();
         await checkOnce();
 
-        expect(win.webContents.send).not.toHaveBeenCalled();
+        expect(setPendingUpdate).not.toHaveBeenCalled();
     });
 
     it('logs and returns quietly on non-2xx HTTP responses', async () => {

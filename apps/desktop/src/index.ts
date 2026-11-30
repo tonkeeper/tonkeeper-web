@@ -6,6 +6,7 @@ import { startKeeperBundleMove } from './electron/keeperBundle';
 import { settleLegacyAppCopies } from './electron/legacyAppCopy';
 import { handleSquirrelEvent } from './electron/squirrelEvents';
 import { MainWindow } from './electron/mainWindow';
+import { watchDownloadedUpdates } from './electron/pendingUpdate';
 import { startUpdateCheck } from './electron/updateCheck';
 import {
     setDefaultProtocolClient,
@@ -106,7 +107,9 @@ app.on('activate', () => {
 // code. You can also put them in separate files and import them here.
 
 if (process.platform !== 'linux') {
-    updateElectronApp({ logger: log });
+    watchDownloadedUpdates();
+    // The app shows its own restart prompt for a downloaded update.
+    updateElectronApp({ logger: log, notifyUser: false });
 }
 
 startUpdateCheck();

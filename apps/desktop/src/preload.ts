@@ -6,13 +6,13 @@ import { Message } from './libs/message';
 import { AccountConnection } from '@tonkeeper/core/dist/service/tonConnect/connectionService';
 import { TonConnectAppRequestPayload } from '@tonkeeper/core/dist/entries/tonConnect';
 import { atom, replaySubject } from '@tonkeeper/core/dist/entries/atom';
-import type { UpdateInfo } from './electron/updateCheck';
+import type { PendingUpdate } from './electron/pendingUpdate';
 
 const tcRequests$ = atom<{ url: string; isColdStart: boolean }>(undefined);
 const tonConnectRequests$ = replaySubject<TonConnectAppRequestPayload>('all');
 const tonConnectDisconnects$ = replaySubject<AccountConnection>('all');
 const refreshes$ = replaySubject<void>('all');
-const updateAvailable$ = atom<UpdateInfo>(undefined);
+const updateState$ = atom<PendingUpdate | null>(undefined);
 
 ipcRenderer.on('tc', (_event, url: string, isColdStart?: boolean) =>
     tcRequests$.next({ url, isColdStart: isColdStart === true })
@@ -24,7 +24,7 @@ ipcRenderer.on('disconnect', (_event, value: AccountConnection) =>
     tonConnectDisconnects$.next(value)
 );
 ipcRenderer.on('refresh', () => refreshes$.next());
-ipcRenderer.on('update-available', (_event, value: UpdateInfo) => updateAvailable$.next(value));
+ipcRenderer.on('update-state', (_event, value: PendingUpdate | null) => updateState$.next(value));
 
 contextBridge.exposeInMainWorld('backgroundApi', {
     platform: () => process.platform,
@@ -48,10 +48,10 @@ contextBridge.exposeInMainWorld('backgroundApi', {
     onRefresh: (callback: () => void) => {
         refreshes$.subscribe(callback);
     },
-    onUpdateAvailable: (callback: (value: UpdateInfo) => void): (() => void) => {
-        const unsubscribe = updateAvailable$.subscribe(callback);
-        if (updateAvailable$.value !== undefined) {
-            callback(updateAvailable$.value);
+    onUpdateState: (callback: (value: PendingUpdate | null) => void): (() => void) => {
+        const unsubscribe = updateState$.subscribe(callback);
+        if (updateState$.value !== undefined) {
+            callback(updateState$.value);
         }
         return unsubscribe;
     }

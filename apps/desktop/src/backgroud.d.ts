@@ -1,7 +1,6 @@
-interface UpdateInfo {
-    version: string;
-    url: string;
-}
+type PendingUpdate =
+    | { kind: 'restart'; version: string }
+    | { kind: 'download'; version: string; url: string };
 
 interface BackgroundApi {
     platform: () => string;
@@ -14,7 +13,7 @@ interface BackgroundApi {
     onTonConnectRequest: (callback: (value: TonConnectAppRequestPayload) => void) => void;
     onTonConnectDisconnect: (callback: (value: AccountConnection) => void) => void;
     onRefresh: (callback: () => void) => void;
-    onUpdateAvailable: (callback: (value: UpdateInfo) => void) => () => void;
+    onUpdateState: (callback: (value: PendingUpdate | null) => void) => () => void;
 }
 
 declare global {

@@ -4,6 +4,8 @@ import { AppKey } from '@tonkeeper/core/dist/Keys';
 import { useAppContext } from '../../hooks/appContext';
 import { useAppSdk } from '../../hooks/appSdk';
 import { useAddWalletFlow } from '../../components/modals/AddWalletFlow';
+import { useAtomValue } from '../../libs/useAtom';
+import { keychainPasswordModal$ } from '../keychainPasswordModal';
 import { useAccountsStateQuery } from '../wallet';
 
 /**
@@ -15,19 +17,27 @@ import { useAccountsStateQuery } from '../wallet';
  * tooltip: with the flag off, neither create nor import produces a
  * multichain wallet. Held back while the add-wallet flow is open so it
  * never stacks on top of a create or import in progress.
+ *
+ * `afterKeychainPasswordModal` is for the shell that mounts the keychain
+ * password modal: the promo then waits until that modal has read the
+ * keychain state and has nothing to show.
  */
-export const useMultichainPromo = () => {
+export const useMultichainPromo = ({
+    afterKeychainPasswordModal = false
+}: { afterKeychainPasswordModal?: boolean } = {}) => {
     const sdk = useAppSdk();
     const { multichainEnabled } = useAppContext();
     // The query form: shell chrome can mount before the accounts query
     // resolves, and `useAccountsState()` asserts on its data.
     const { data: accounts } = useAccountsStateQuery();
     const addWallet = useAddWalletFlow();
+    const passwordModal = useAtomValue(keychainPasswordModal$);
     const eligible =
         multichainEnabled &&
         !!accounts?.length &&
         accounts.every(a => a.type !== 'multichain') &&
-        !addWallet.isOpen;
+        !addWallet.isOpen &&
+        (!afterKeychainPasswordModal || passwordModal === 'clear');
 
     const [visible, setVisible] = useState(false);
     const attemptedRef = useRef(false);

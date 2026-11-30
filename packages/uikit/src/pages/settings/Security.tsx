@@ -193,6 +193,8 @@ const DesktopAndTabletProPassword = () => {
 
     const sdk = useAppSdk();
     const { password: keychainPassword } = useKeychainSecuritySettings();
+    // Desktop seals stored secrets with the password, so it cannot be removed there.
+    const canReset = useAppTargetEnv() !== 'desktop';
     const { isOpen, onClose, onOpen } = useDisclosure();
     const [searchParams] = useSearchParams();
 
@@ -220,7 +222,7 @@ const DesktopAndTabletProPassword = () => {
                     </ListItemPayload>
                 </ListItem>
                 <LockSwitchAdditionalSecurityPassword />
-                {keychainPassword && (
+                {keychainPassword && canReset && (
                     <ListItem hover={false} onClick={onResetPassword}>
                         <ListItemPayload $clickable>
                             <Label1Capitalised>{t('reset_secutiry_settings')}</Label1Capitalised>

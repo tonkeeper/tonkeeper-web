@@ -15,12 +15,16 @@ export const SidebarStage: FC<{ children: ReactNode }> = ({ children }) => (
 // formatter then reads it as `NaN`. Reconstruct the total here, where the body
 // runs in the browser. The account comes from the seeded state for the same
 // reason: the sidebar reads its TON address off the class instance.
-export const SidebarHarness: FC<{ totalFiatStr?: string }> = ({ totalFiatStr }) => {
+export const SidebarHarness: FC<{ totalFiatStr?: string; footer?: ReactNode }> = ({
+    totalFiatStr,
+    footer
+}) => {
     const account = useActiveAccount() as AccountMultichain;
     return (
         <MultichainDesktopSidebar
             account={account}
             totalFiat={totalFiatStr === undefined ? undefined : new BigNumber(totalFiatStr)}
+            footer={footer}
         />
     );
 };

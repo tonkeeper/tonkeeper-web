@@ -45,7 +45,7 @@ export function isLegacyEncryptedSecret(ciphertext: string): boolean {
     return !isV2EncryptedSecret(ciphertext);
 }
 
-function isV2EncryptedSecret(ciphertext: string): boolean {
+export function isV2EncryptedSecret(ciphertext: string): boolean {
     return ciphertext.startsWith(V2_PREFIX);
 }
 

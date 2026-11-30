@@ -86,6 +86,7 @@ import type { EarnWithdrawSuccessSchema } from './generated/models/EarnWithdrawS
 import type { InAppReviewSchema } from './generated/models/InAppReviewSchema';
 import type { InstallAppSchema } from './generated/models/InstallAppSchema';
 import type { InstallAttributionSchema } from './generated/models/InstallAttributionSchema';
+import type { KeychainProtectionSchema } from './generated/models/KeychainProtectionSchema';
 import type { LaunchAppSchema } from './generated/models/LaunchAppSchema';
 import type { MigrateTransactionConfirmationViewSchema } from './generated/models/MigrateTransactionConfirmationViewSchema';
 import type { MigrateTransactionErrorSchema } from './generated/models/MigrateTransactionErrorSchema';
@@ -530,6 +531,10 @@ export type AnalyticsEventInstallApp = Omit<InstallAppSchema, 'eventName'> & {
 
 export type AnalyticsEventInstallAttribution = Omit<InstallAttributionSchema, 'eventName'> & {
     eventName: 'install_attribution';
+};
+
+export type AnalyticsEventKeychainProtection = Omit<KeychainProtectionSchema, 'eventName'> & {
+    eventName: 'keychain_protection';
 };
 
 export type AnalyticsEventLaunchApp = Omit<LaunchAppSchema, 'eventName'> & {
@@ -1029,6 +1034,7 @@ export type AnalyticsEvent =
     | AnalyticsEventInAppReview
     | AnalyticsEventInstallApp
     | AnalyticsEventInstallAttribution
+    | AnalyticsEventKeychainProtection
     | AnalyticsEventLaunchApp
     | AnalyticsEventMigrateTransactionConfirmationView
     | AnalyticsEventMigrateTransactionError

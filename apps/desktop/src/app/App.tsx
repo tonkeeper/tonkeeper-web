@@ -98,7 +98,8 @@ import { useAnalytics, useAppHeight, useAppWidth } from '../libs/hooks';
 import { DeepLinkSubscription } from './components/DeepLink';
 import { MultichainConnectSubscription } from '@tonkeeper/uikit/dist/pages/home/multichain/connect/MultichainConnectSubscription';
 import { TonConnectSubscription } from './components/TonConnectSubscription';
-import { UpdateBanner } from './components/UpdateBanner';
+import { KeychainProtectionAnalytics } from './components/KeychainProtectionAnalytics';
+import { SidebarUpdateCard, SidebarWithUpdateNotice } from './components/UpdateNotice';
 import { useGlobalPreferencesQuery } from '@tonkeeper/uikit/dist/state/global-preferences';
 import { DesktopManageMultisigsPage } from '@tonkeeper/uikit/dist/desktop-pages/manage-multisig-wallets/DesktopManageMultisigs';
 import { useGlobalSetup } from '@tonkeeper/uikit/dist/state/globalSetup';
@@ -107,7 +108,7 @@ import { useRealtimeUpdatesInvalidation } from '@tonkeeper/uikit/dist/hooks/real
 import { CryptoStrategyInstaller } from '@tonkeeper/uikit/dist/components/pro/CryptoStrategyInstaller';
 import { localesList } from '@tonkeeper/locales/localesList';
 import { useAppCountryInfo } from '@tonkeeper/uikit/dist/state/country';
-import { SecureWalletNotification } from '@tonkeeper/uikit/dist/components/desktop/SecureWalletNotification';
+import { ProtectWalletModal } from '@tonkeeper/uikit/dist/components/desktop/ProtectWalletModal';
 import { DesktopCancelLegacySubscriptionBanner } from '@tonkeeper/uikit/dist/components/legacy-plugins/DesktopCancelLegacySubscriptionBanner';
 
 const queryClient = new QueryClient({
@@ -344,7 +345,8 @@ export const Loader: FC = () => {
                 <CopyNotification hideSimpleCopyNotifications />
                 <QrScanner />
                 <ModalsRoot />
-                <UpdateBanner />
+                <ProtectWalletModal locked={lock} />
+                <KeychainProtectionAnalytics />
             </CryptoStrategyInstaller>
         </AppContext.Provider>
     );
@@ -388,7 +390,7 @@ export const Content: FC<{
         const account = activeAccount as AccountMultichain;
         return (
             <>
-                <MultichainDesktopShell account={account}>
+                <MultichainDesktopShell account={account} sidebarFooter={<SidebarUpdateCard />}>
                     <Switch>
                         <Route path={`${MultichainRoute.asset}/:assetId`}>
                             <MultichainAssetRoute compact />
@@ -431,7 +433,13 @@ export const Content: FC<{
     }
 
     return (
-        <AppLayout sidebar={<AsideMenu />}>
+        <AppLayout
+            sidebar={
+                <SidebarWithUpdateNotice>
+                    <AsideMenu />
+                </SidebarWithUpdateNotice>
+            }
+        >
             <Switch>
                 <Route path={AppProRoute.dashboard} component={DashboardPage} />
                 <Route path={AppRoute.browser} component={DesktopBrowser} />
@@ -528,8 +536,7 @@ const BackgroundElements = () => {
             <PairSignerNotification />
             <ConnectLedgerNotification />
             <PairKeystoneNotification />
-            <SecureWalletNotification />
-            <MultichainPromo />
+            <MultichainPromo afterKeychainPasswordModal />
         </>
     );
 };

@@ -1145,7 +1145,7 @@ export const useIsPasswordSet = () => {
     return (wallets || []).some(acc => isSecretBearingAccount(acc) && acc.auth.kind === 'password');
 };
 
-const keychainStoreKeyOf = (account: Account): string | undefined => {
+export const keychainStoreKeyOf = (account: Account): string | undefined => {
     const auth = (account as { auth?: { kind: string; keychainStoreKey?: string } }).auth;
     return auth?.kind === 'keychain' ? auth.keychainStoreKey : undefined;
 };

@@ -112,6 +112,18 @@ export interface ConfirmDialog {
     options: MessageBoxSyncOptions;
 }
 
+export interface TakeKeychainReportsMessage {
+    king: 'keychain-settings-take-reports';
+}
+
+export interface GetUpdateStateMessage {
+    king: 'update-state-get';
+}
+
+export interface InstallUpdateMessage {
+    king: 'update-install';
+}
+
 export type Message =
     | GetStorageMessage
     | SetStorageMessage
@@ -135,4 +147,7 @@ export type Message =
     | TonConnectSendDisconnectMessage
     | CleanCookieMessage
     | GetDeviceCountry
-    | ConfirmDialog;
+    | ConfirmDialog
+    | TakeKeychainReportsMessage
+    | GetUpdateStateMessage
+    | InstallUpdateMessage;

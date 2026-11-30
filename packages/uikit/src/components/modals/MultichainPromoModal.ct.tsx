@@ -7,6 +7,8 @@ import { LegacyOnlyPromoHarness } from './MultichainPromoHarness';
 //   - it shows by itself for an install holding only legacy wallets;
 //   - it stays hidden when a multichain account exists (the default
 //     fixture) or once it has been shown;
+//   - in the shell with the keychain password modal it waits until that
+//     modal has nothing to show, and is not spent while it waits;
 //   - "Later" and "Try multichain wallet" both close it.
 
 screenshotEachMode(
@@ -46,6 +48,33 @@ test('stays hidden once it has been shown', async ({ mount, page }) => {
     );
     await page.waitForTimeout(300);
     await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+for (const state of ['unknown', 'pending'] as const) {
+    test(`waits while the keychain password modal is ${state}, then shows`, async ({
+        mount,
+        page
+    }) => {
+        await mount(
+            <LegacyOnlyPromoHarness passwordModal={state}>
+                <MultichainPromo afterKeychainPasswordModal />
+            </LegacyOnlyPromoHarness>
+        );
+        await page.waitForTimeout(300);
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+
+        await page.getByRole('button', { name: 'Finish password modal' }).click();
+        await expect(page.getByRole('dialog')).toContainText('Multichain wallets are here');
+    });
+}
+
+test('ignores the keychain password modal in a shell without it', async ({ mount, page }) => {
+    await mount(
+        <LegacyOnlyPromoHarness passwordModal="pending">
+            <MultichainPromo />
+        </LegacyOnlyPromoHarness>
+    );
+    await expect(page.getByRole('dialog')).toContainText('Multichain wallets are here');
 });
 
 test('"Later" closes the promo', async ({ mount, page }) => {

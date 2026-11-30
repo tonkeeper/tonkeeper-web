@@ -102,8 +102,14 @@ export interface NativeBackButton {
 }
 
 export interface KeychainSecurity {
+    /** Biometry is turned on and can stand in for the password right now. */
     biometry?: boolean;
     password?: boolean;
+    /**
+     * Stored secrets are not sealed yet: either no password exists, or the
+     * one that does seals them only on its next check.
+     */
+    encryptionPending?: boolean;
 }
 
 export type KeychainScope =

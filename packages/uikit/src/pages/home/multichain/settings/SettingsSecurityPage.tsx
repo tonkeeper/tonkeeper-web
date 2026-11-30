@@ -178,10 +178,11 @@ const MobileProPasswordGroup = () => {
 };
 
 /**
- * Keychain password can be not set yet on desktop / tablet, so the first
- * row switches between "set up" and "change".
+ * Keychain password can be not set yet on tablet, so the first row switches
+ * between "set up" and "change". Desktop seals stored secrets with the
+ * password, so there it can be changed but not removed.
  */
-const DesktopAndTabletPasswordGroup = () => {
+const DesktopAndTabletPasswordGroup: FC<{ canReset: boolean }> = ({ canReset }) => {
     const { t } = useTranslation();
     const sdk = useAppSdk();
     const { password: keychainPassword } = useKeychainSecuritySettings();
@@ -209,7 +210,7 @@ const DesktopAndTabletPasswordGroup = () => {
                     onClick={onOpen}
                 />
                 {!!keychainPassword && <LockScreenCell />}
-                {!!keychainPassword && (
+                {!!keychainPassword && canReset && (
                     <SettingsListCell
                         title={t('reset_secutiry_settings')}
                         chevron
@@ -240,7 +241,7 @@ const PasswordSection = () => {
     switch (env) {
         case 'desktop':
         case 'tablet':
-            return <DesktopAndTabletPasswordGroup />;
+            return <DesktopAndTabletPasswordGroup canReset={env === 'tablet'} />;
         case 'mobile':
             return <MobileProPasswordGroup />;
         case 'extension':

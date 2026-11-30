@@ -115,6 +115,7 @@ export type { InAppReviewSchema } from './models/InAppReviewSchema';
 export type { InitiatedBySchema } from './models/InitiatedBySchema';
 export type { InstallAppSchema } from './models/InstallAppSchema';
 export type { InstallAttributionSchema } from './models/InstallAttributionSchema';
+export type { KeychainProtectionSchema } from './models/KeychainProtectionSchema';
 export type { LaunchAppSchema } from './models/LaunchAppSchema';
 export type { LedgerModelSchema } from './models/LedgerModelSchema';
 export type { LocationSchema } from './models/LocationSchema';

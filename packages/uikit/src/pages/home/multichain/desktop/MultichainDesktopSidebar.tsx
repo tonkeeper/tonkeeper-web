@@ -205,12 +205,14 @@ const WalletList: FC = () => {
  * wallet list and the bottom menu. The balance card is the desktop way to
  * the receiving addresses: its total and TON address open the same
  * per-network sheet as Add Funds → Receive. The battery stays a control
- * of its own beside them.
+ * of its own beside them. `footer` is a slot under the wallet card for a
+ * card the app shell owns.
  */
 export const MultichainDesktopSidebar: FC<{
     account: AccountMultichain;
     totalFiat: BigNumber | undefined;
-}> = ({ account, totalFiat }) => {
+    footer?: ReactNode;
+}> = ({ account, totalFiat, footer }) => {
     const { t } = useTranslation();
     const { fiat } = useAppContext();
     const [manageOpen, setManageOpen] = useState(false);
@@ -258,6 +260,7 @@ export const MultichainDesktopSidebar: FC<{
                     />
                 </div>
             </div>
+            {footer}
             <MultichainReceiveSheet isOpen={receiveOpen} onClose={() => setReceiveOpen(false)} />
             <DashboardModal isOpen={dashboardOpen} onClose={() => setDashboardOpen(false)} />
             <ManageWalletsModal isOpen={manageOpen} onClose={() => setManageOpen(false)} />

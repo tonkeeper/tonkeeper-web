@@ -1,5 +1,6 @@
-import { app, BrowserWindow } from 'electron';
+import { app } from 'electron';
 import log from 'electron-log/main';
+import { setPendingUpdate } from './pendingUpdate';
 
 const RELEASES_URL = 'https://api.github.com/repos/tonkeeper/tonkeeper-web/releases/latest';
 const INITIAL_DELAY_MS = 15_000;
@@ -68,9 +69,7 @@ export async function checkOnce() {
         if (!update) return;
 
         lastNotified = update.version;
-        for (const win of BrowserWindow.getAllWindows()) {
-            win.webContents.send('update-available', update);
-        }
+        setPendingUpdate({ kind: 'download', ...update });
         log.info(`update available: ${update.version}`);
     } catch (e) {
         log.warn('update check failed', e);
@@ -79,9 +78,8 @@ export async function checkOnce() {
 
 export function startUpdateCheck() {
     if (timer) return;
-    // Auto-update notifications elsewhere: macOS via Squirrel.Mac (update-electron-app),
-    // Windows via Squirrel.Windows. Linux has no built-in updater, so the banner is its
-    // only update signal.
+    // macOS and Windows download updates through Squirrel (update-electron-app). Linux has no
+    // built-in updater, so the release check is its only update signal.
     if (process.platform !== 'linux') return;
     setTimeout(checkOnce, INITIAL_DELAY_MS);
     timer = setInterval(checkOnce, CHECK_INTERVAL_MS);

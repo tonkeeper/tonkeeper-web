@@ -42,7 +42,7 @@ export const PasswordStep: FC<PasswordStepProps> = props => {
     return isPasswordSet ? <UnlockForm {...props} /> : <CreateForm {...props} />;
 };
 
-const CreateForm: FC<PasswordStepProps> = ({ onSubmit, isLoading }) => {
+export const CreateForm: FC<PasswordStepProps> = ({ onSubmit, isLoading }) => {
     const { t } = useTranslation();
     const sdk = useAppSdk();
     const [password, setPassword] = useState('');

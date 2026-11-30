@@ -16,7 +16,8 @@ import { MultichainDesktopTabBar } from './MultichainDesktopTabBar';
  * window edge and centers its 520px column inside it, which is what puts the
  * column where the mockup has it.
  * Sidebar: fixed-width column on the left, full height of the window
- * container (height stretches to the window).
+ * container (height stretches to the window). `sidebarFooter` is the
+ * shell's own last card in it.
  * Content: flex-centered 520px column with 24px vertical padding (the
  * outer 24px already accounts for that, so the column simply lives
  * inside the flex track and renders its own scroll area).
@@ -27,8 +28,9 @@ import { MultichainDesktopTabBar } from './MultichainDesktopTabBar';
  */
 export const MultichainDesktopShell: FC<{
     account: AccountMultichain;
+    sidebarFooter?: ReactNode;
     children: ReactNode;
-}> = ({ account, children }) => {
+}> = ({ account, sidebarFooter, children }) => {
     const { pathname } = useLocation();
     const scrollRef = useRef<HTMLDivElement>(null);
     const { data: assets } = useMultichainWalletAssets();
@@ -46,7 +48,11 @@ export const MultichainDesktopShell: FC<{
 
     return (
         <div className="flex h-screen gap-6 overflow-hidden bg-backgroundPage py-6 pl-6">
-            <MultichainDesktopSidebar account={account} totalFiat={assets?.totalFiat} />
+            <MultichainDesktopSidebar
+                account={account}
+                totalFiat={assets?.totalFiat}
+                footer={sidebarFooter}
+            />
             <main className="flex flex-1 justify-center">
                 <div className="flex h-full w-full max-w-[520px] flex-col">
                     {/* The tab bar overlaps the bottom 36px of the scroll area
