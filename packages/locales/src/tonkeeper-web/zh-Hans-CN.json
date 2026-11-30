@@ -515,7 +515,7 @@
     "protect_wallet_backup_show": "显示助记词",
     "protect_wallet_backup_title": "保存您的助记词",
     "protect_wallet_description": "为了保护您的钱包，现在必须设置密码。请设置密码以继续。",
-    "protect_wallet_finish_description": "请输入一次密码，以完成对钱包的保护。",
+    "protect_wallet_finish_description": "我们正在加强对您钱包的保护。请输入一次密码以继续。",
     "protect_wallet_finish_failed": "部分钱包未能受到保护，请重试。",
     "protect_wallet_set_password": "设置密码",
     "protect_wallet_title": "保护您的钱包",

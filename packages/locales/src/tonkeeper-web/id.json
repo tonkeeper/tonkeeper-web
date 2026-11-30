@@ -515,7 +515,7 @@
     "protect_wallet_backup_show": "Tampilkan frasa",
     "protect_wallet_backup_title": "Simpan frasa pemulihan Anda",
     "protect_wallet_description": "Untuk menjaga keamanan dompet Anda, kata sandi kini wajib. Atur kata sandi untuk melanjutkan.",
-    "protect_wallet_finish_description": "Masukkan kata sandi sekali untuk menyelesaikan perlindungan dompet Anda.",
+    "protect_wallet_finish_description": "Kami memperkuat perlindungan dompet Anda. Masukkan kata sandi sekali untuk melanjutkan.",
     "protect_wallet_finish_failed": "Beberapa dompet tidak dapat dilindungi. Coba lagi.",
     "protect_wallet_set_password": "Atur kata sandi",
     "protect_wallet_title": "Lindungi dompet Anda",

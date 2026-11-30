@@ -515,7 +515,7 @@
     "protect_wallet_backup_show": "Показати фразу",
     "protect_wallet_backup_title": "Збережіть секретні фрази",
     "protect_wallet_description": "Щоб надійніше захистити ваш гаманець, пароль тепер обовʼязковий. Встановіть його, щоб продовжити.",
-    "protect_wallet_finish_description": "Введіть пароль один раз, щоб завершити захист гаманців.",
+    "protect_wallet_finish_description": "Ми посилюємо захист ваших гаманців. Введіть пароль один раз, щоб продовжити.",
     "protect_wallet_finish_failed": "Не всі гаманці вдалося захистити. Спробуйте ще раз.",
     "protect_wallet_set_password": "Встановити пароль",
     "protect_wallet_title": "Захистіть гаманець",

@@ -515,7 +515,7 @@
     "protect_wallet_backup_show": "İfadeyi göster",
     "protect_wallet_backup_title": "Kurtarma ifadelerinizi kaydedin",
     "protect_wallet_description": "Cüzdanınızı korumak için artık parola zorunlu. Devam etmek için bir parola belirleyin.",
-    "protect_wallet_finish_description": "Cüzdanlarınızın korunmasını tamamlamak için parolanızı bir kez girin.",
+    "protect_wallet_finish_description": "Cüzdanlarınızın korumasını güçlendiriyoruz. Devam etmek için parolanızı bir kez girin.",
     "protect_wallet_finish_failed": "Bazı cüzdanlar korunamadı. Tekrar deneyin.",
     "protect_wallet_set_password": "Parola belirle",
     "protect_wallet_title": "Cüzdanınızı koruyun",

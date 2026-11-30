@@ -515,7 +515,7 @@
     "protect_wallet_backup_show": "Показване на фразата",
     "protect_wallet_backup_title": "Запазете фразите за възстановяване",
     "protect_wallet_description": "За да защитим портфейла ви, вече се изисква парола. Задайте парола, за да продължите.",
-    "protect_wallet_finish_description": "Въведете паролата си веднъж, за да завършите защитата на портфейлите.",
+    "protect_wallet_finish_description": "Подсилваме защитата на портфейлите ви. Въведете паролата си веднъж, за да продължите.",
     "protect_wallet_finish_failed": "Някои портфейли не можаха да бъдат защитени. Опитайте отново.",
     "protect_wallet_set_password": "Задаване на парола",
     "protect_wallet_title": "Защитете портфейла си",

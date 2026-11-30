@@ -515,7 +515,7 @@
     "protect_wallet_backup_show": "Hiện cụm từ",
     "protect_wallet_backup_title": "Lưu các cụm từ khôi phục",
     "protect_wallet_description": "Để bảo vệ ví của bạn, giờ đây bắt buộc phải có mật khẩu. Hãy đặt mật khẩu để tiếp tục.",
-    "protect_wallet_finish_description": "Nhập mật khẩu một lần để hoàn tất việc bảo vệ các ví của bạn.",
+    "protect_wallet_finish_description": "Chúng tôi đang tăng cường bảo vệ các ví của bạn. Nhập mật khẩu một lần để tiếp tục.",
     "protect_wallet_finish_failed": "Không thể bảo vệ một số ví. Hãy thử lại.",
     "protect_wallet_set_password": "Đặt mật khẩu",
     "protect_wallet_title": "Bảo vệ ví của bạn",

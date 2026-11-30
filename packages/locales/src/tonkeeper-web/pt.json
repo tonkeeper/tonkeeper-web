@@ -515,7 +515,7 @@
     "protect_wallet_backup_show": "Mostrar frase",
     "protect_wallet_backup_title": "Salve suas frases de recuperação",
     "protect_wallet_description": "Para proteger sua carteira, agora é necessário ter uma senha. Defina uma para continuar.",
-    "protect_wallet_finish_description": "Digite sua senha uma vez para concluir a proteção das suas carteiras.",
+    "protect_wallet_finish_description": "Estamos reforçando a proteção das suas carteiras. Digite sua senha uma vez para continuar.",
     "protect_wallet_finish_failed": "Não foi possível proteger algumas carteiras. Tente novamente.",
     "protect_wallet_set_password": "Definir senha",
     "protect_wallet_title": "Proteja sua carteira",

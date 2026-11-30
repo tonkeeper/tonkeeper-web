@@ -515,7 +515,7 @@
     "protect_wallet_backup_show": "顯示助記詞",
     "protect_wallet_backup_title": "儲存您的助記詞",
     "protect_wallet_description": "為了保護您的錢包，現在必須設定密碼。請設定密碼以繼續。",
-    "protect_wallet_finish_description": "請輸入一次密碼，以完成對錢包的保護。",
+    "protect_wallet_finish_description": "我們正在加強對您錢包的保護。請輸入一次密碼以繼續。",
     "protect_wallet_finish_failed": "部分錢包未能受到保護，請重試。",
     "protect_wallet_set_password": "設定密碼",
     "protect_wallet_title": "保護您的錢包",

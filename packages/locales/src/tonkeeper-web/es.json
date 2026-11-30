@@ -515,7 +515,7 @@
     "protect_wallet_backup_show": "Mostrar frase",
     "protect_wallet_backup_title": "Guarda tus frases de recuperación",
     "protect_wallet_description": "Para proteger tu billetera, ahora se requiere una contraseña. Establece una para continuar.",
-    "protect_wallet_finish_description": "Introduce tu contraseña una vez para terminar de proteger tus billeteras.",
+    "protect_wallet_finish_description": "Estamos reforzando la protección de tus billeteras. Introduce tu contraseña una vez para continuar.",
     "protect_wallet_finish_failed": "No se pudieron proteger algunas billeteras. Inténtalo de nuevo.",
     "protect_wallet_set_password": "Establecer contraseña",
     "protect_wallet_title": "Protege tu billetera",

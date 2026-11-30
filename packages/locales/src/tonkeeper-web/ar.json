@@ -515,7 +515,7 @@
     "protect_wallet_backup_show": "عرض العبارة",
     "protect_wallet_backup_title": "احفظ عبارات الاسترداد",
     "protect_wallet_description": "لحماية محفظتك، أصبحت كلمة المرور مطلوبة الآن. عيّن كلمة مرور للمتابعة.",
-    "protect_wallet_finish_description": "أدخل كلمة المرور مرة واحدة لإكمال حماية محافظك.",
+    "protect_wallet_finish_description": "نعمل على تعزيز حماية محافظك. أدخل كلمة المرور مرة واحدة للمتابعة.",
     "protect_wallet_finish_failed": "تعذّرت حماية بعض المحافظ. حاول مرة أخرى.",
     "protect_wallet_set_password": "تعيين كلمة المرور",
     "protect_wallet_title": "احمِ محفظتك",

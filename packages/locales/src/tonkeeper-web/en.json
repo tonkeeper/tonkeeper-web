@@ -250,7 +250,7 @@
     "protect_wallet_backup_show": "Show phrase",
     "protect_wallet_backup_title": "Save your recovery phrases",
     "protect_wallet_description": "To keep your wallet safe, a password is now required. Set one to continue.",
-    "protect_wallet_finish_description": "Enter your password once to finish protecting your wallets.",
+    "protect_wallet_finish_description": "We're strengthening the protection of your wallets. Enter your password once to continue.",
     "protect_wallet_finish_failed": "Some wallets could not be protected. Try again.",
     "protect_wallet_set_password": "Set password",
     "protect_wallet_title": "Protect your wallet",

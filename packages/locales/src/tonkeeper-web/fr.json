@@ -515,7 +515,7 @@
     "protect_wallet_backup_show": "Afficher la phrase",
     "protect_wallet_backup_title": "Enregistrez vos phrases de récupération",
     "protect_wallet_description": "Pour protéger votre portefeuille, un mot de passe est désormais obligatoire. Définissez-en un pour continuer.",
-    "protect_wallet_finish_description": "Saisissez votre mot de passe une fois pour terminer la protection de vos portefeuilles.",
+    "protect_wallet_finish_description": "Nous renforçons la protection de vos portefeuilles. Saisissez votre mot de passe une fois pour continuer.",
     "protect_wallet_finish_failed": "Certains portefeuilles n'ont pas pu être protégés. Réessayez.",
     "protect_wallet_set_password": "Définir un mot de passe",
     "protect_wallet_title": "Protégez votre portefeuille",

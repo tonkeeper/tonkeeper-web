@@ -515,7 +515,7 @@
     "protect_wallet_backup_show": "Показать фразу",
     "protect_wallet_backup_title": "Сохраните секретные фразы",
     "protect_wallet_description": "Чтобы надёжнее защитить ваш кошелёк, пароль теперь обязателен. Установите его, чтобы продолжить.",
-    "protect_wallet_finish_description": "Введите пароль один раз, чтобы завершить защиту кошельков.",
+    "protect_wallet_finish_description": "Мы усиливаем защиту ваших кошельков. Введите пароль один раз, чтобы продолжить.",
     "protect_wallet_finish_failed": "Не все кошельки удалось защитить. Попробуйте ещё раз.",
     "protect_wallet_set_password": "Установить пароль",
     "protect_wallet_title": "Защитите кошелёк",

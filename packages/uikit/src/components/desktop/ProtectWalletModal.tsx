@@ -158,9 +158,11 @@ type Step = 'password' | 'backup' | 'finish';
  * A password alone does not mean the secrets are sealed: the keychain can
  * refuse a read or a write, the app can quit in the middle, and a password
  * set by an earlier version has sealed nothing yet. While the keychain
- * reports that state, the modal says so and offers the password check that
- * repeats the work. It can be put off, because a wallet that still opens
- * must stay usable, and it returns on every start until nothing is left.
+ * reports that state, the modal asks for the password, whose check repeats
+ * the work, and cannot be put off. Only a check that went through and still
+ * left work behind lets the user go on: that is a keychain that refuses, which
+ * another password entry does not fix. The modal then returns on every start
+ * until nothing is left.
  */
 export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false }) => {
     const { t } = useTranslation();
@@ -248,7 +250,7 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
 
     const onClose = () => {
         if (step === 'finish') {
-            if (!isFinishing) setFinishPostponed(true);
+            if (finishTried && !isFinishing) setFinishPostponed(true);
             return;
         }
         if (step === 'backup' || hasStoredSecrets || isLoading) return;
@@ -309,15 +311,17 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
                     >
                         {t('enter_password')}
                     </Button>
-                    <Button
-                        variant="secondary"
-                        size="large"
-                        fullWidth
-                        disabled={isFinishing}
-                        onClick={() => setFinishPostponed(true)}
-                    >
-                        {t('later')}
-                    </Button>
+                    {finishTried && (
+                        <Button
+                            variant="secondary"
+                            size="large"
+                            fullWidth
+                            disabled={isFinishing}
+                            onClick={() => setFinishPostponed(true)}
+                        >
+                            {t('later')}
+                        </Button>
+                    )}
                 </div>
             </Modal>
         );
