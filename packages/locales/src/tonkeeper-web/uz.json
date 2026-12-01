@@ -517,6 +517,8 @@
     "protect_wallet_description": "Hamyoningizni himoyalash uchun endi parol majburiy. Davom etish uchun parol oʻrnating.",
     "protect_wallet_finish_description": "Hamyonlaringiz himoyasini kuchaytirmoqdamiz. Davom etish uchun parolni bir marta kiriting.",
     "protect_wallet_finish_failed": "Ayrim hamyonlarni himoyalab boʻlmadi. Qayta urinib koʻring.",
+    "protect_wallet_forgot_password": "Parolni unutdingizmi? Touch ID dan foydalaning",
+    "touch_id_reset_password": "yangi parol oʻrnatish",
     "protect_wallet_set_password": "Parol oʻrnatish",
     "protect_wallet_title": "Hamyoningizni himoyalang",
     "protect_wallet_touch_id_note": "Touch ID ishlashda davom etadi: ilova har safar ishga tushganda parolni bir marta kiriting, soʻng Touch ID orqali tasdiqlang.",

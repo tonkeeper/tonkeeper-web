@@ -517,6 +517,8 @@
     "protect_wallet_description": "За да защитим портфейла ви, вече се изисква парола. Задайте парола, за да продължите.",
     "protect_wallet_finish_description": "Подсилваме защитата на портфейлите ви. Въведете паролата си веднъж, за да продължите.",
     "protect_wallet_finish_failed": "Някои портфейли не можаха да бъдат защитени. Опитайте отново.",
+    "protect_wallet_forgot_password": "Забравили сте паролата? Използвайте Touch ID",
+    "touch_id_reset_password": "задайте нова парола",
     "protect_wallet_set_password": "Задаване на парола",
     "protect_wallet_title": "Защитете портфейла си",
     "protect_wallet_touch_id_note": "Touch ID продължава да работи: след всяко стартиране на приложението въведете паролата веднъж, след това потвърждавайте с Touch ID.",

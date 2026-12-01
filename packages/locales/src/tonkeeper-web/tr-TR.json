@@ -517,6 +517,8 @@
     "protect_wallet_description": "Cüzdanınızı korumak için artık parola zorunlu. Devam etmek için bir parola belirleyin.",
     "protect_wallet_finish_description": "Cüzdanlarınızın korumasını güçlendiriyoruz. Devam etmek için parolanızı bir kez girin.",
     "protect_wallet_finish_failed": "Bazı cüzdanlar korunamadı. Tekrar deneyin.",
+    "protect_wallet_forgot_password": "Parolanızı mı unuttunuz? Touch ID kullanın",
+    "touch_id_reset_password": "yeni bir parola belirleyin",
     "protect_wallet_set_password": "Parola belirle",
     "protect_wallet_title": "Cüzdanınızı koruyun",
     "protect_wallet_touch_id_note": "Touch ID çalışmaya devam eder: uygulama her açıldığında parolayı bir kez girin, sonra Touch ID ile onaylayın.",

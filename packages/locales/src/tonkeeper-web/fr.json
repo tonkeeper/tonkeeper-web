@@ -517,6 +517,8 @@
     "protect_wallet_description": "Pour protéger votre portefeuille, un mot de passe est désormais obligatoire. Définissez-en un pour continuer.",
     "protect_wallet_finish_description": "Nous renforçons la protection de vos portefeuilles. Saisissez votre mot de passe une fois pour continuer.",
     "protect_wallet_finish_failed": "Certains portefeuilles n'ont pas pu être protégés. Réessayez.",
+    "protect_wallet_forgot_password": "Mot de passe oublié ? Utilisez Touch ID",
+    "touch_id_reset_password": "définir un nouveau mot de passe",
     "protect_wallet_set_password": "Définir un mot de passe",
     "protect_wallet_title": "Protégez votre portefeuille",
     "protect_wallet_touch_id_note": "Touch ID continue de fonctionner : après chaque lancement de l'app, saisissez le mot de passe une fois, puis confirmez avec Touch ID.",

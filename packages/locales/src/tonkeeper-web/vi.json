@@ -517,6 +517,8 @@
     "protect_wallet_description": "Để bảo vệ ví của bạn, giờ đây bắt buộc phải có mật khẩu. Hãy đặt mật khẩu để tiếp tục.",
     "protect_wallet_finish_description": "Chúng tôi đang tăng cường bảo vệ các ví của bạn. Nhập mật khẩu một lần để tiếp tục.",
     "protect_wallet_finish_failed": "Không thể bảo vệ một số ví. Hãy thử lại.",
+    "protect_wallet_forgot_password": "Quên mật khẩu? Dùng Touch ID",
+    "touch_id_reset_password": "đặt mật khẩu mới",
     "protect_wallet_set_password": "Đặt mật khẩu",
     "protect_wallet_title": "Bảo vệ ví của bạn",
     "protect_wallet_touch_id_note": "Touch ID vẫn hoạt động: sau mỗi lần mở ứng dụng, hãy nhập mật khẩu một lần, sau đó xác nhận bằng Touch ID.",

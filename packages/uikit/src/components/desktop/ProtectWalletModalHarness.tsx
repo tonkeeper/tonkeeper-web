@@ -25,8 +25,20 @@ export const KeychainProfileHarness: FC<{
     onCheck?: () => void;
     /** Whether a password check leaves nothing waiting to be sealed. */
     checkSealsAll?: boolean;
+    /** The machine can prompt Touch ID. */
+    touchId?: boolean;
+    onReset?: (password: string) => void;
     children: ReactNode;
-}> = ({ security, withStoredWallet = true, onPassword, onCheck, checkSealsAll, children }) => {
+}> = ({
+    security,
+    withStoredWallet = true,
+    onPassword,
+    onCheck,
+    checkSealsAll,
+    touchId,
+    onReset,
+    children
+}) => {
     const queryClient = useQueryClient();
     const [sdk] = useState(() => {
         const nextSdk = new MockAppSdk();
@@ -42,8 +54,15 @@ export const KeychainProfileHarness: FC<{
                 if (checkSealsAll) {
                     security$.next({ password: true });
                 }
+            },
+            resetPasswordWithBiometry: async (password: string) => {
+                onReset?.(password);
+                security$.next({ password: true, biometry: true });
             }
         } as unknown as IKeychainService;
+        if (touchId) {
+            nextSdk.biometry = { canPrompt: async () => true, prompt: async () => undefined };
+        }
 
         const account = buildActiveMultichainAccount();
         const accounts = withStoredWallet ? [account] : [];

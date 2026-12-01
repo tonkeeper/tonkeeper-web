@@ -140,7 +140,8 @@ describe('keychainSettings', () => {
         expect(keychainSettings.getSecurity()).toEqual({
             biometry: false,
             password: false,
-            encryptionPending: false
+            encryptionPending: false,
+            passwordResetWithBiometry: false
         });
     });
 
@@ -178,7 +179,8 @@ describe('keychainSettings', () => {
         expect(keychainSettings.getSecurity()).toEqual({
             biometry: false,
             password: true,
-            encryptionPending: true
+            encryptionPending: true,
+            passwordResetWithBiometry: false
         });
         expect(await keychainSettings.checkPassword('4321', READ_A, entries)).toBe(false);
         expect(entries.values.get('Wallet-a')).toBe('word one two');
@@ -209,6 +211,103 @@ describe('keychainSettings', () => {
 
         await rendererStorage.clear();
         expect(keychainSettings.getSecurity().password).toBe(true);
+    });
+});
+
+describe('keychainSettings password reset with biometry', () => {
+    beforeEach(resetMocks);
+
+    const legacyProfile = async (biometryEnabled = true) => {
+        const passwordHash = await sha256Hex('1234');
+        stores.set(
+            'config',
+            new Map<string, unknown>([
+                [AppKey.KEYCHAIN_SETTINGS, { passwordHash, biometryEnabled }]
+            ])
+        );
+        biometry.available = true;
+        const { keychainSettings } = await loadModules();
+        return { keychainSettings, entries: keychainEntries({ 'Wallet-a': 'word one two' }) };
+    };
+
+    it('is offered for a password from an earlier version that had biometry on', async () => {
+        const { keychainSettings } = await legacyProfile();
+        expect(keychainSettings.getSecurity().passwordResetWithBiometry).toBe(true);
+    });
+
+    it('is not offered when biometry was off there', async () => {
+        const { keychainSettings } = await legacyProfile(false);
+        expect(keychainSettings.getSecurity().passwordResetWithBiometry).toBe(false);
+    });
+
+    it('sets a new password after the biometry check and seals the secrets with it', async () => {
+        const { keychainSettings, entries } = await legacyProfile();
+
+        await keychainSettings.resetPasswordWithBiometry('5678', 'reason', entries);
+
+        expect(promptTouchID).toHaveBeenCalledTimes(1);
+        const sealed = entries.values.get('Wallet-a')!;
+        expect(sealed.startsWith('v2:')).toBe(true);
+        expect(savedState()?.passwordHash).toBeUndefined();
+        expect(keychainSettings.getSecurity()).toEqual({
+            biometry: true,
+            password: true,
+            encryptionPending: false,
+            passwordResetWithBiometry: false
+        });
+        expect(await keychainSettings.checkPassword('1234', READ_A, entries)).toBe(false);
+        expect(await keychainSettings.checkPassword('5678', READ_A, entries)).toBe(true);
+        expect(await keychainSettings.open(sealed, keychainSettings.authorize(READ_A))).toBe(
+            'word one two'
+        );
+    });
+
+    it('changes nothing when the biometry check fails', async () => {
+        const { keychainSettings, entries } = await legacyProfile();
+        promptTouchID.mockRejectedValueOnce(new Error('cancelled'));
+
+        await expect(
+            keychainSettings.resetPasswordWithBiometry('5678', 'reason', entries)
+        ).rejects.toThrow('cancelled');
+
+        expect(entries.values.get('Wallet-a')).toBe('word one two');
+        expect(savedState()?.sealedKey).toBeUndefined();
+        expect(keychainSettings.getSecurity().passwordResetWithBiometry).toBe(true);
+        expect(await keychainSettings.checkPassword('1234', READ_A, entries)).toBe(true);
+    });
+
+    it('is refused without a prompt once anything is sealed', async () => {
+        const { keychainSettings, entries } = await legacyProfile();
+        expect(await keychainSettings.checkPassword('1234', READ_A, entries)).toBe(true);
+
+        await expect(
+            keychainSettings.resetPasswordWithBiometry('5678', 'reason', entries)
+        ).rejects.toThrow('not available');
+
+        expect(promptTouchID).not.toHaveBeenCalled();
+        expect(await keychainSettings.checkPassword('5678', READ_A, entries)).toBe(false);
+    });
+
+    it('is refused without a prompt when biometry was off there', async () => {
+        const { keychainSettings, entries } = await legacyProfile(false);
+
+        await expect(
+            keychainSettings.resetPasswordWithBiometry('5678', 'reason', entries)
+        ).rejects.toThrow('not available');
+
+        expect(promptTouchID).not.toHaveBeenCalled();
+        expect(entries.values.get('Wallet-a')).toBe('word one two');
+    });
+
+    it('is refused without a prompt for a profile with no password', async () => {
+        biometry.available = true;
+        const { keychainSettings } = await loadModules();
+        const entries = keychainEntries({ 'Wallet-a': 'word one two' });
+
+        await expect(
+            keychainSettings.resetPasswordWithBiometry('5678', 'reason', entries)
+        ).rejects.toThrow('not available');
+        expect(promptTouchID).not.toHaveBeenCalled();
     });
 });
 

@@ -517,6 +517,8 @@
     "protect_wallet_description": "لحماية محفظتك، أصبحت كلمة المرور مطلوبة الآن. عيّن كلمة مرور للمتابعة.",
     "protect_wallet_finish_description": "نعمل على تعزيز حماية محافظك. أدخل كلمة المرور مرة واحدة للمتابعة.",
     "protect_wallet_finish_failed": "تعذّرت حماية بعض المحافظ. حاول مرة أخرى.",
+    "protect_wallet_forgot_password": "نسيت كلمة المرور؟ استخدم Touch ID",
+    "touch_id_reset_password": "تعيين كلمة مرور جديدة",
     "protect_wallet_set_password": "تعيين كلمة المرور",
     "protect_wallet_title": "احمِ محفظتك",
     "protect_wallet_touch_id_note": "سيستمر Touch ID في العمل: بعد كل تشغيل للتطبيق أدخل كلمة المرور مرة واحدة، ثم أكّد باستخدام Touch ID.",

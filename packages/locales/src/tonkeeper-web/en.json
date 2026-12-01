@@ -252,6 +252,8 @@
     "protect_wallet_description": "To keep your wallet safe, a password is now required. Set one to continue.",
     "protect_wallet_finish_description": "We're strengthening the protection of your wallets. Enter your password once to continue.",
     "protect_wallet_finish_failed": "Some wallets could not be protected. Try again.",
+    "protect_wallet_forgot_password": "Forgot your password? Use Touch ID",
+    "touch_id_reset_password": "set a new password",
     "protect_wallet_set_password": "Set password",
     "protect_wallet_title": "Protect your wallet",
     "protect_wallet_touch_id_note": "Touch ID keeps working: after each app start, enter the password once, then confirm with Touch ID.",

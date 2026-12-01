@@ -517,6 +517,8 @@
     "protect_wallet_description": "برای محافظت از کیف پول شما، اکنون داشتن رمز عبور الزامی است. برای ادامه یک رمز عبور تنظیم کنید.",
     "protect_wallet_finish_description": "در حال تقویت محافظت از کیف پول‌هایتان هستیم. برای ادامه، رمز عبور را یک بار وارد کنید.",
     "protect_wallet_finish_failed": "محافظت از برخی کیف پول‌ها انجام نشد. دوباره تلاش کنید.",
+    "protect_wallet_forgot_password": "رمز عبور را فراموش کرده‌اید؟ از Touch ID استفاده کنید",
+    "touch_id_reset_password": "تنظیم رمز عبور جدید",
     "protect_wallet_set_password": "تنظیم رمز عبور",
     "protect_wallet_title": "از کیف پول خود محافظت کنید",
     "protect_wallet_touch_id_note": "Touch ID همچنان کار می‌کند: پس از هر بار اجرای برنامه یک بار رمز عبور را وارد کنید و سپس با Touch ID تأیید کنید.",

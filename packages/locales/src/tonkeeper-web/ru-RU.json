@@ -517,6 +517,8 @@
     "protect_wallet_description": "Чтобы надёжнее защитить ваш кошелёк, пароль теперь обязателен. Установите его, чтобы продолжить.",
     "protect_wallet_finish_description": "Мы усиливаем защиту ваших кошельков. Введите пароль один раз, чтобы продолжить.",
     "protect_wallet_finish_failed": "Не все кошельки удалось защитить. Попробуйте ещё раз.",
+    "protect_wallet_forgot_password": "Забыли пароль? Используйте Touch ID",
+    "touch_id_reset_password": "задать новый пароль",
     "protect_wallet_set_password": "Установить пароль",
     "protect_wallet_title": "Защитите кошелёк",
     "protect_wallet_touch_id_note": "Touch ID продолжит работать: после каждого запуска приложения один раз введите пароль, дальше подтверждайте через Touch ID.",

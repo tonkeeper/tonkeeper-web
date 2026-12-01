@@ -517,6 +517,8 @@
     "protect_wallet_description": "Para proteger sua carteira, agora é necessário ter uma senha. Defina uma para continuar.",
     "protect_wallet_finish_description": "Estamos reforçando a proteção das suas carteiras. Digite sua senha uma vez para continuar.",
     "protect_wallet_finish_failed": "Não foi possível proteger algumas carteiras. Tente novamente.",
+    "protect_wallet_forgot_password": "Esqueceu sua senha? Use o Touch ID",
+    "touch_id_reset_password": "definir uma nova senha",
     "protect_wallet_set_password": "Definir senha",
     "protect_wallet_title": "Proteja sua carteira",
     "protect_wallet_touch_id_note": "O Touch ID continua funcionando: após cada início do app, digite a senha uma vez e depois confirme com o Touch ID.",

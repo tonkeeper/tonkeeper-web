@@ -364,6 +364,17 @@ const sealStoredSecrets = async (key: string, secrets: StoredSecrets) => {
     }
 };
 
+/**
+ * An earlier version opened the secrets with biometry alone. Until anything
+ * is sealed, a biometry check may stand in for that version's password, so a
+ * user who forgot it is not locked out by the update.
+ */
+const canResetWithBiometry = (state: KeychainSettingsState) =>
+    !state.sealedKey &&
+    !!state.passwordHash &&
+    !!state.biometryEnabled &&
+    biometryKeyStore.isAvailable();
+
 const canOpenWithBiometry = (state: KeychainSettingsState) =>
     !!state.biometryEnabled && !!state.biometryKey && biometryKeyStore.canOpen(state.biometryKey);
 
@@ -456,7 +467,8 @@ export const keychainSettings = {
         return {
             biometry: canOpenWithBiometry(state),
             password: !!state.sealedKey || !!state.passwordHash,
-            encryptionPending: (!state.sealedKey && !!state.passwordHash) || !!state.sealPending
+            encryptionPending: (!state.sealedKey && !!state.passwordHash) || !!state.sealPending,
+            passwordResetWithBiometry: canResetWithBiometry(state)
         };
     },
 
@@ -599,6 +611,33 @@ export const keychainSettings = {
                 reportProtectionError('key_not_saved');
                 throw e;
             }
+        }),
+
+    /**
+     * Replaces a password set by an earlier version, after a biometry check
+     * made here. The new password seals the secrets the same way a first
+     * password does; once anything is sealed this is no longer allowed.
+     */
+    resetPasswordWithBiometry: (password: string, reason: string, secrets: StoredSecrets) =>
+        inTurn(async () => {
+            if (typeof password !== 'string' || !password) {
+                throw new Error('Invalid password');
+            }
+            await recoverSealedKey(secrets);
+            if (!canResetWithBiometry(load())) {
+                throw new Error('Password reset is not available');
+            }
+            await systemPreferences.promptTouchID(String(reason));
+            let key: string;
+            try {
+                key = await createKey(password, secrets);
+            } catch (e) {
+                reportProtectionError('key_not_saved');
+                throw e;
+            }
+            await sealStoredSecrets(key, secrets);
+            await restoreBiometryKey(key);
+            grantAuthorization(SETTINGS_SCOPE, key);
         }),
 
     setBiometry: (enabled: boolean) =>

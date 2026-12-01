@@ -517,6 +517,8 @@
     "protect_wallet_description": "আপনার ওয়ালেট সুরক্ষিত রাখতে এখন পাসওয়ার্ড বাধ্যতামূলক। চালিয়ে যেতে একটি পাসওয়ার্ড সেট করুন।",
     "protect_wallet_finish_description": "আমরা আপনার ওয়ালেটগুলোর সুরক্ষা আরও জোরদার করছি। চালিয়ে যেতে একবার পাসওয়ার্ড দিন।",
     "protect_wallet_finish_failed": "কিছু ওয়ালেট সুরক্ষিত করা যায়নি। আবার চেষ্টা করুন।",
+    "protect_wallet_forgot_password": "পাসওয়ার্ড ভুলে গেছেন? Touch ID ব্যবহার করুন",
+    "touch_id_reset_password": "নতুন পাসওয়ার্ড সেট করুন",
     "protect_wallet_set_password": "পাসওয়ার্ড সেট করুন",
     "protect_wallet_title": "আপনার ওয়ালেট সুরক্ষিত করুন",
     "protect_wallet_touch_id_note": "Touch ID কাজ করতে থাকবে: প্রতিবার অ্যাপ চালু করার পর একবার পাসওয়ার্ড দিন, তারপর Touch ID দিয়ে নিশ্চিত করুন।",

@@ -517,6 +517,8 @@
     "protect_wallet_description": "ਤੁਹਾਡੇ ਵਾਲਿਟ ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖਣ ਲਈ ਹੁਣ ਪਾਸਵਰਡ ਲਾਜ਼ਮੀ ਹੈ। ਜਾਰੀ ਰੱਖਣ ਲਈ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ।",
     "protect_wallet_finish_description": "ਅਸੀਂ ਤੁਹਾਡੇ ਵਾਲਿਟਾਂ ਦੀ ਸੁਰੱਖਿਆ ਮਜ਼ਬੂਤ ਕਰ ਰਹੇ ਹਾਂ। ਜਾਰੀ ਰੱਖਣ ਲਈ ਇੱਕ ਵਾਰ ਪਾਸਵਰਡ ਦਰਜ ਕਰੋ।",
     "protect_wallet_finish_failed": "ਕੁਝ ਵਾਲਿਟ ਸੁਰੱਖਿਅਤ ਨਹੀਂ ਹੋ ਸਕੇ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+    "protect_wallet_forgot_password": "ਪਾਸਵਰਡ ਭੁੱਲ ਗਏ? Touch ID ਵਰਤੋ",
+    "touch_id_reset_password": "ਨਵਾਂ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ",
     "protect_wallet_set_password": "ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ",
     "protect_wallet_title": "ਆਪਣੇ ਵਾਲਿਟ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰੋ",
     "protect_wallet_touch_id_note": "Touch ID ਕੰਮ ਕਰਦਾ ਰਹੇਗਾ: ਹਰ ਵਾਰ ਐਪ ਖੋਲ੍ਹਣ ਤੋਂ ਬਾਅਦ ਇੱਕ ਵਾਰ ਪਾਸਵਰਡ ਦਰਜ ਕਰੋ, ਫਿਰ Touch ID ਨਾਲ ਪੁਸ਼ਟੀ ਕਰੋ।",

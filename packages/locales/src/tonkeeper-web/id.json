@@ -517,6 +517,8 @@
     "protect_wallet_description": "Untuk menjaga keamanan dompet Anda, kata sandi kini wajib. Atur kata sandi untuk melanjutkan.",
     "protect_wallet_finish_description": "Kami memperkuat perlindungan dompet Anda. Masukkan kata sandi sekali untuk melanjutkan.",
     "protect_wallet_finish_failed": "Beberapa dompet tidak dapat dilindungi. Coba lagi.",
+    "protect_wallet_forgot_password": "Lupa kata sandi? Gunakan Touch ID",
+    "touch_id_reset_password": "mengatur kata sandi baru",
     "protect_wallet_set_password": "Atur kata sandi",
     "protect_wallet_title": "Lindungi dompet Anda",
     "protect_wallet_touch_id_note": "Touch ID tetap berfungsi: setiap kali aplikasi dibuka, masukkan kata sandi sekali, lalu konfirmasi dengan Touch ID.",

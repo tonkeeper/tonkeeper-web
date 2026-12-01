@@ -138,6 +138,12 @@ export const handleBackgroundMessage = async (
             return keychainSettings.checkPassword(message.password, message.scope, storedSecrets);
         case 'keychain-settings-set-password':
             return keychainSettings.setPassword(message.password, storedSecrets);
+        case 'keychain-settings-reset-password-with-biometry':
+            return keychainSettings.resetPasswordWithBiometry(
+                message.password,
+                message.reason,
+                storedSecrets
+            );
         case 'keychain-settings-set-biometry':
             return keychainSettings.setBiometry(message.enabled);
         case 'keychain-settings-reset':

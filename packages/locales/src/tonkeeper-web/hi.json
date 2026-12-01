@@ -517,6 +517,8 @@
     "protect_wallet_description": "आपके वॉलेट को सुरक्षित रखने के लिए अब पासवर्ड ज़रूरी है। जारी रखने के लिए पासवर्ड सेट करें।",
     "protect_wallet_finish_description": "हम आपके वॉलेट की सुरक्षा मज़बूत कर रहे हैं। जारी रखने के लिए एक बार पासवर्ड डालें।",
     "protect_wallet_finish_failed": "कुछ वॉलेट सुरक्षित नहीं किए जा सके। फिर से कोशिश करें।",
+    "protect_wallet_forgot_password": "पासवर्ड भूल गए? Touch ID का उपयोग करें",
+    "touch_id_reset_password": "नया पासवर्ड सेट करें",
     "protect_wallet_set_password": "पासवर्ड सेट करें",
     "protect_wallet_title": "अपने वॉलेट को सुरक्षित करें",
     "protect_wallet_touch_id_note": "Touch ID काम करता रहेगा: ऐप हर बार खोलने पर एक बार पासवर्ड डालें, फिर Touch ID से पुष्टि करें।",

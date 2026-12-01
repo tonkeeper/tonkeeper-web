@@ -517,6 +517,8 @@
     "protect_wallet_description": "Per proteggere il tuo wallet, ora è richiesta una password. Impostane una per continuare.",
     "protect_wallet_finish_description": "Stiamo rafforzando la protezione dei tuoi wallet. Inserisci la password una volta per continuare.",
     "protect_wallet_finish_failed": "Non è stato possibile proteggere alcuni wallet. Riprova.",
+    "protect_wallet_forgot_password": "Password dimenticata? Usa Touch ID",
+    "touch_id_reset_password": "imposta una nuova password",
     "protect_wallet_set_password": "Imposta password",
     "protect_wallet_title": "Proteggi il tuo wallet",
     "protect_wallet_touch_id_note": "Touch ID continua a funzionare: dopo ogni avvio dell'app inserisci la password una volta, poi conferma con Touch ID.",

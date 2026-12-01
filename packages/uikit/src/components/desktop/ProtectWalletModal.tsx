@@ -189,6 +189,7 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
     const [finishPostponed, setFinishPostponed] = useState(false);
     const [finishTried, setFinishTried] = useState(false);
     const [isFinishing, setIsFinishing] = useState(false);
+    const [resetting, setResetting] = useState(false);
     const showIntro = hasStoredSecrets && !introPassed;
     const needsFinish = hasPassword && encryptionPending && !finishPostponed;
 
@@ -234,6 +235,23 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
     }, [modalState]);
     useEffect(() => () => keychainPasswordModal$.next('unknown'), []);
 
+    const canResetWithBiometry =
+        !!security?.passwordResetWithBiometry &&
+        !!canPromptTouchId &&
+        !!sdk.keychain?.resetPasswordWithBiometry;
+
+    const { mutate: resetWithBiometry, isLoading: isResetting } = useMutation(
+        (password: string) => sdk.keychain!.resetPasswordWithBiometry!(password),
+        {
+            onSuccess: () => {
+                setResetting(false);
+                // The user who forgot the password may rely on these phrases now.
+                setBackupOffered(backupAccounts.length > 0);
+            },
+            onError: toastError
+        }
+    );
+
     const finish = async () => {
         setIsFinishing(true);
         try {
@@ -250,7 +268,7 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
 
     const onClose = () => {
         if (step === 'finish') {
-            if (finishTried && !isFinishing) setFinishPostponed(true);
+            if (finishTried && !isFinishing && !resetting) setFinishPostponed(true);
             return;
         }
         if (step === 'backup' || hasStoredSecrets || isLoading) return;
@@ -261,6 +279,7 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
         setIntroPassed(false);
         setRevealed(undefined);
         setFinishTried(false);
+        setResetting(false);
     };
 
     if (step === 'backup') {
@@ -281,6 +300,20 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
                         setBackupOffered(false);
                     }}
                 />
+            </Modal>
+        );
+    }
+
+    if (step === 'finish' && resetting) {
+        return (
+            <Modal
+                isOpen={isOpen}
+                onClose={onClose}
+                afterClose={afterClose}
+                hideCloseButton
+                onBack={isResetting ? undefined : () => setResetting(false)}
+            >
+                <CreateForm onSubmit={resetWithBiometry} isLoading={isResetting} />
             </Modal>
         );
     }
@@ -320,6 +353,17 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
                             onClick={() => setFinishPostponed(true)}
                         >
                             {t('later')}
+                        </Button>
+                    )}
+                    {canResetWithBiometry && (
+                        <Button
+                            variant="tertiary"
+                            size="large"
+                            fullWidth
+                            disabled={isFinishing}
+                            onClick={() => setResetting(true)}
+                        >
+                            {t('protect_wallet_forgot_password')}
                         </Button>
                     )}
                 </div>
