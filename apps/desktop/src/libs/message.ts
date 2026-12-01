@@ -42,10 +42,14 @@ export interface SetKeychainPasswordMessage {
     password: string;
 }
 
+export interface ConfirmKeychainPasswordResetMessage {
+    king: 'keychain-settings-confirm-password-reset';
+    reason: string;
+}
+
 export interface ResetKeychainPasswordWithBiometryMessage {
     king: 'keychain-settings-reset-password-with-biometry';
     password: string;
-    reason: string;
 }
 
 export interface SetKeychainBiometryMessage {
@@ -139,6 +143,7 @@ export type Message =
     | GetKeychainSettingsMessage
     | CheckKeychainPasswordMessage
     | SetKeychainPasswordMessage
+    | ConfirmKeychainPasswordResetMessage
     | ResetKeychainPasswordWithBiometryMessage
     | SetKeychainBiometryMessage
     | ResetKeychainSettingsMessage

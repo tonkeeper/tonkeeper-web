@@ -518,6 +518,7 @@
     "protect_wallet_finish_description": "हम आपके वॉलेट की सुरक्षा मज़बूत कर रहे हैं। जारी रखने के लिए एक बार पासवर्ड डालें।",
     "protect_wallet_finish_failed": "कुछ वॉलेट सुरक्षित नहीं किए जा सके। फिर से कोशिश करें।",
     "protect_wallet_forgot_password": "पासवर्ड भूल गए? Touch ID का उपयोग करें",
+    "protect_wallet_new_password_note": "यह पासवर्ड याद रखें: हर बार शुरू होने के बाद Keeper इसे एक बार पूछेगा, फिर Touch ID काम करेगा। Touch ID से इसे दोबारा रीसेट नहीं किया जा सकता।",
     "touch_id_reset_password": "नया पासवर्ड सेट करें",
     "protect_wallet_set_password": "पासवर्ड सेट करें",
     "protect_wallet_title": "अपने वॉलेट को सुरक्षित करें",

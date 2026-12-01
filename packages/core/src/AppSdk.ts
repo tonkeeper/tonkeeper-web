@@ -159,7 +159,9 @@ export interface IKeychainService {
 
     checkPassword: (password: string) => Promise<boolean>;
     updatePassword: (password: string) => Promise<void>;
-    /** Sets a new password after a biometry check, where `security` allows it. */
+    /** Asks for the biometry check that `resetPasswordWithBiometry` needs first. */
+    confirmPasswordResetWithBiometry?: () => Promise<void>;
+    /** Sets a new password shortly after that check, where `security` allows it. */
     resetPasswordWithBiometry?: (password: string) => Promise<void>;
     setBiometry: (enabled: boolean) => Promise<void>;
     resetSecuritySettings: () => Promise<void>;

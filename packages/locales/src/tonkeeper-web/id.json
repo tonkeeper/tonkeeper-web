@@ -518,6 +518,7 @@
     "protect_wallet_finish_description": "Kami memperkuat perlindungan dompet Anda. Masukkan kata sandi sekali untuk melanjutkan.",
     "protect_wallet_finish_failed": "Beberapa dompet tidak dapat dilindungi. Coba lagi.",
     "protect_wallet_forgot_password": "Lupa kata sandi? Gunakan Touch ID",
+    "protect_wallet_new_password_note": "Ingat kata sandi ini: Keeper memintanya sekali setelah setiap kali dibuka, lalu Touch ID berfungsi. Touch ID tidak bisa mengaturnya ulang lagi.",
     "touch_id_reset_password": "mengatur kata sandi baru",
     "protect_wallet_set_password": "Atur kata sandi",
     "protect_wallet_title": "Lindungi dompet Anda",

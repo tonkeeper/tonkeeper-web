@@ -35,14 +35,18 @@ const UNLOCK_FORM_ID = 'unlock-password-form';
  * at all — secrets land in the OS keychain. The caller is expected to
  * skip mounting this step on those platforms.
  */
-type PasswordStepProps = { onSubmit: (password: string) => void; isLoading?: boolean };
+type PasswordStepProps = {
+    onSubmit: (password: string) => void;
+    isLoading?: boolean;
+    note?: string;
+};
 
 export const PasswordStep: FC<PasswordStepProps> = props => {
     const isPasswordSet = useIsPasswordSet();
     return isPasswordSet ? <UnlockForm {...props} /> : <CreateForm {...props} />;
 };
 
-export const CreateForm: FC<PasswordStepProps> = ({ onSubmit, isLoading }) => {
+export const CreateForm: FC<PasswordStepProps> = ({ onSubmit, isLoading, note }) => {
     const { t } = useTranslation();
     const sdk = useAppSdk();
     const [password, setPassword] = useState('');
@@ -76,6 +80,7 @@ export const CreateForm: FC<PasswordStepProps> = ({ onSubmit, isLoading }) => {
             <div className="flex flex-col gap-1 px-8 pb-2">
                 <h2 className="text-h2 text-textPrimary">{t('Create_password')}</h2>
                 <p className="text-balance text-body1 text-textSecondary">{t('MinPassword')}</p>
+                {note && <p className="pt-2 text-balance text-body2 text-textSecondary">{note}</p>}
             </div>
             <PasswordInput
                 id="create-password"

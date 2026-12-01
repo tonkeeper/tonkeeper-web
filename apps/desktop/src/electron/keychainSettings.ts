@@ -375,6 +375,13 @@ const canResetWithBiometry = (state: KeychainSettingsState) =>
     !!state.biometryEnabled &&
     biometryKeyStore.isAvailable();
 
+/**
+ * A biometry check for a password reset lets the new password through for a
+ * few minutes, enough to type it twice. The reset uses it up.
+ */
+const RESET_CHECK_TTL_MS = 5 * 60_000;
+let resetCheckedUntil = 0;
+
 const canOpenWithBiometry = (state: KeychainSettingsState) =>
     !!state.biometryEnabled && !!state.biometryKey && biometryKeyStore.canOpen(state.biometryKey);
 
@@ -613,21 +620,38 @@ export const keychainSettings = {
             }
         }),
 
-    /**
-     * Replaces a password set by an earlier version, after a biometry check
-     * made here. The new password seals the secrets the same way a first
-     * password does; once anything is sealed this is no longer allowed.
-     */
-    resetPasswordWithBiometry: (password: string, reason: string, secrets: StoredSecrets) =>
+    /** The biometry check, made here, that a password reset needs first. */
+    confirmPasswordResetWithBiometry: (reason: string, secrets: StoredSecrets) =>
         inTurn(async () => {
-            if (typeof password !== 'string' || !password) {
-                throw new Error('Invalid password');
-            }
+            resetCheckedUntil = 0;
             await recoverSealedKey(secrets);
             if (!canResetWithBiometry(load())) {
                 throw new Error('Password reset is not available');
             }
             await systemPreferences.promptTouchID(String(reason));
+            resetCheckedUntil = Date.now() + RESET_CHECK_TTL_MS;
+        }),
+
+    /**
+     * Replaces a password set by an earlier version, shortly after the
+     * biometry check above. The new password seals the secrets the same way
+     * a first password does; once anything is sealed this is no longer
+     * allowed.
+     */
+    resetPasswordWithBiometry: (password: string, secrets: StoredSecrets) =>
+        inTurn(async () => {
+            if (typeof password !== 'string' || !password) {
+                throw new Error('Invalid password');
+            }
+            const checked = Date.now() < resetCheckedUntil;
+            resetCheckedUntil = 0;
+            if (!checked) {
+                throw new Error(AUTHORIZATION_REQUIRED);
+            }
+            await recoverSealedKey(secrets);
+            if (!canResetWithBiometry(load())) {
+                throw new Error('Password reset is not available');
+            }
             let key: string;
             try {
                 key = await createKey(password, secrets);

@@ -518,6 +518,7 @@
     "protect_wallet_finish_description": "Ми посилюємо захист ваших гаманців. Введіть пароль один раз, щоб продовжити.",
     "protect_wallet_finish_failed": "Не всі гаманці вдалося захистити. Спробуйте ще раз.",
     "protect_wallet_forgot_password": "Забули пароль? Скористайтеся Touch ID",
+    "protect_wallet_new_password_note": "Запамʼятайте цей пароль: Keeper запитає його один раз після кожного запуску, далі працює Touch ID. Ще раз скинути його через Touch ID не вийде.",
     "touch_id_reset_password": "встановити новий пароль",
     "protect_wallet_set_password": "Встановити пароль",
     "protect_wallet_title": "Захистіть гаманець",

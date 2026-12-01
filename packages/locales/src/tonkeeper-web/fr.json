@@ -518,6 +518,7 @@
     "protect_wallet_finish_description": "Nous renforçons la protection de vos portefeuilles. Saisissez votre mot de passe une fois pour continuer.",
     "protect_wallet_finish_failed": "Certains portefeuilles n'ont pas pu être protégés. Réessayez.",
     "protect_wallet_forgot_password": "Mot de passe oublié ? Utilisez Touch ID",
+    "protect_wallet_new_password_note": "Retenez ce mot de passe : Keeper le demande une fois après chaque démarrage, puis Touch ID fonctionne. Touch ID ne pourra plus le réinitialiser.",
     "touch_id_reset_password": "définir un nouveau mot de passe",
     "protect_wallet_set_password": "Définir un mot de passe",
     "protect_wallet_title": "Protégez votre portefeuille",

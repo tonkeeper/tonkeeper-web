@@ -518,6 +518,7 @@
     "protect_wallet_finish_description": "Stiamo rafforzando la protezione dei tuoi wallet. Inserisci la password una volta per continuare.",
     "protect_wallet_finish_failed": "Non è stato possibile proteggere alcuni wallet. Riprova.",
     "protect_wallet_forgot_password": "Password dimenticata? Usa Touch ID",
+    "protect_wallet_new_password_note": "Ricorda questa password: Keeper la chiede una volta dopo ogni avvio, poi funziona Touch ID. Touch ID non potrà reimpostarla di nuovo.",
     "touch_id_reset_password": "imposta una nuova password",
     "protect_wallet_set_password": "Imposta password",
     "protect_wallet_title": "Proteggi il tuo wallet",

@@ -220,23 +220,47 @@ test('secrets waiting to be sealed: Touch ID from an earlier version sets a new 
     page
 }) => {
     let reset: string | undefined;
+    let checks = 0;
     await mount(
         <KeychainProfileHarness
             security={{ password: true, encryptionPending: true, passwordResetWithBiometry: true }}
             touchId
             onReset={p => (reset = p)}
+            onResetCheck={() => (checks += 1)}
         >
             <ProtectWalletModal />
         </KeychainProfileHarness>
     );
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Forgot your password? Use Touch ID' }).click();
+    await expect.poll(() => checks).toBe(1);
+    await expect(dialog).toContainText('Remember this password');
     await dialog.locator('#create-password').fill('654321');
     await dialog.locator('#create-password-confirm').fill('654321');
     await dialog.getByRole('button', { name: 'Continue' }).click();
 
     await expect.poll(() => reset).toBe('654321');
     await expect(dialog).toContainText('Save your recovery phrases');
+});
+
+test('secrets waiting to be sealed: a failed Touch ID check opens no password form', async ({
+    mount,
+    page
+}) => {
+    await mount(
+        <KeychainProfileHarness
+            security={{ password: true, encryptionPending: true, passwordResetWithBiometry: true }}
+            touchId
+            resetCheck="fail"
+        >
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Forgot your password? Use Touch ID' }).click();
+    await page.waitForTimeout(300);
+    await expect(dialog.locator('#create-password')).toHaveCount(0);
+    await expect(dialog).toContainText('strengthening the protection of your wallets');
 });
 
 test('secrets waiting to be sealed: no Touch ID way without it in the earlier version', async ({

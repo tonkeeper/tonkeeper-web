@@ -518,6 +518,7 @@
     "protect_wallet_finish_description": "ਅਸੀਂ ਤੁਹਾਡੇ ਵਾਲਿਟਾਂ ਦੀ ਸੁਰੱਖਿਆ ਮਜ਼ਬੂਤ ਕਰ ਰਹੇ ਹਾਂ। ਜਾਰੀ ਰੱਖਣ ਲਈ ਇੱਕ ਵਾਰ ਪਾਸਵਰਡ ਦਰਜ ਕਰੋ।",
     "protect_wallet_finish_failed": "ਕੁਝ ਵਾਲਿਟ ਸੁਰੱਖਿਅਤ ਨਹੀਂ ਹੋ ਸਕੇ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
     "protect_wallet_forgot_password": "ਪਾਸਵਰਡ ਭੁੱਲ ਗਏ? Touch ID ਵਰਤੋ",
+    "protect_wallet_new_password_note": "ਇਹ ਪਾਸਵਰਡ ਯਾਦ ਰੱਖੋ: ਹਰ ਵਾਰ ਸ਼ੁਰੂ ਹੋਣ ਤੋਂ ਬਾਅਦ Keeper ਇਸਨੂੰ ਇੱਕ ਵਾਰ ਪੁੱਛੇਗਾ, ਫਿਰ Touch ID ਕੰਮ ਕਰੇਗਾ। Touch ID ਨਾਲ ਇਸਨੂੰ ਦੁਬਾਰਾ ਰੀਸੈੱਟ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਦਾ।",
     "touch_id_reset_password": "ਨਵਾਂ ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ",
     "protect_wallet_set_password": "ਪਾਸਵਰਡ ਸੈੱਟ ਕਰੋ",
     "protect_wallet_title": "ਆਪਣੇ ਵਾਲਿਟ ਨੂੰ ਸੁਰੱਖਿਅਤ ਕਰੋ",

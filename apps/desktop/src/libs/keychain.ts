@@ -182,12 +182,18 @@ export class KeychainDesktop extends BaseKeychainService implements IKeychainSer
         }
     }
 
+    confirmPasswordResetWithBiometry = async () => {
+        await sendBackground<void>({
+            king: 'keychain-settings-confirm-password-reset',
+            reason: i18next.t('touch_id_reset_password')
+        });
+    };
+
     resetPasswordWithBiometry = async (password: string) => {
         try {
             await sendBackground<void>({
                 king: 'keychain-settings-reset-password-with-biometry',
-                password,
-                reason: i18next.t('touch_id_reset_password')
+                password
             });
         } finally {
             this.security.next(await this.loadSecurity());

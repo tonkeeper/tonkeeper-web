@@ -518,6 +518,7 @@
     "protect_wallet_finish_description": "در حال تقویت محافظت از کیف پول‌هایتان هستیم. برای ادامه، رمز عبور را یک بار وارد کنید.",
     "protect_wallet_finish_failed": "محافظت از برخی کیف پول‌ها انجام نشد. دوباره تلاش کنید.",
     "protect_wallet_forgot_password": "رمز عبور را فراموش کرده‌اید؟ از Touch ID استفاده کنید",
+    "protect_wallet_new_password_note": "این رمز عبور را به خاطر بسپارید: Keeper پس از هر بار اجرا یک بار آن را می‌پرسد و سپس Touch ID کار می‌کند. دیگر نمی‌توان آن را با Touch ID بازنشانی کرد.",
     "touch_id_reset_password": "تنظیم رمز عبور جدید",
     "protect_wallet_set_password": "تنظیم رمز عبور",
     "protect_wallet_title": "از کیف پول خود محافظت کنید",

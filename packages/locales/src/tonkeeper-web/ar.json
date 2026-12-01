@@ -518,6 +518,7 @@
     "protect_wallet_finish_description": "نعمل على تعزيز حماية محافظك. أدخل كلمة المرور مرة واحدة للمتابعة.",
     "protect_wallet_finish_failed": "تعذّرت حماية بعض المحافظ. حاول مرة أخرى.",
     "protect_wallet_forgot_password": "نسيت كلمة المرور؟ استخدم Touch ID",
+    "protect_wallet_new_password_note": "تذكّر كلمة المرور هذه: يطلبها Keeper مرة واحدة بعد كل تشغيل، ثم يعمل Touch ID. لا يمكن إعادة تعيينها مرة أخرى عبر Touch ID.",
     "touch_id_reset_password": "تعيين كلمة مرور جديدة",
     "protect_wallet_set_password": "تعيين كلمة المرور",
     "protect_wallet_title": "احمِ محفظتك",

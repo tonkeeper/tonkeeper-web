@@ -518,6 +518,7 @@
     "protect_wallet_finish_description": "Cüzdanlarınızın korumasını güçlendiriyoruz. Devam etmek için parolanızı bir kez girin.",
     "protect_wallet_finish_failed": "Bazı cüzdanlar korunamadı. Tekrar deneyin.",
     "protect_wallet_forgot_password": "Parolanızı mı unuttunuz? Touch ID kullanın",
+    "protect_wallet_new_password_note": "Bu parolayı unutmayın: Keeper her açılıştan sonra bir kez ister, ardından Touch ID çalışır. Touch ID ile tekrar sıfırlanamaz.",
     "touch_id_reset_password": "yeni bir parola belirleyin",
     "protect_wallet_set_password": "Parola belirle",
     "protect_wallet_title": "Cüzdanınızı koruyun",

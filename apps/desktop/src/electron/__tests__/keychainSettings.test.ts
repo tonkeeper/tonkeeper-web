@@ -243,7 +243,9 @@ describe('keychainSettings password reset with biometry', () => {
     it('sets a new password after the biometry check and seals the secrets with it', async () => {
         const { keychainSettings, entries } = await legacyProfile();
 
-        await keychainSettings.resetPasswordWithBiometry('5678', 'reason', entries);
+        await keychainSettings.confirmPasswordResetWithBiometry('reason', entries);
+        expect(promptTouchID).toHaveBeenCalledTimes(1);
+        await keychainSettings.resetPasswordWithBiometry('5678', entries);
 
         expect(promptTouchID).toHaveBeenCalledTimes(1);
         const sealed = entries.values.get('Wallet-a')!;
@@ -267,8 +269,11 @@ describe('keychainSettings password reset with biometry', () => {
         promptTouchID.mockRejectedValueOnce(new Error('cancelled'));
 
         await expect(
-            keychainSettings.resetPasswordWithBiometry('5678', 'reason', entries)
+            keychainSettings.confirmPasswordResetWithBiometry('reason', entries)
         ).rejects.toThrow('cancelled');
+        await expect(keychainSettings.resetPasswordWithBiometry('5678', entries)).rejects.toThrow(
+            'Authorization required'
+        );
 
         expect(entries.values.get('Wallet-a')).toBe('word one two');
         expect(savedState()?.sealedKey).toBeUndefined();
@@ -281,7 +286,7 @@ describe('keychainSettings password reset with biometry', () => {
         expect(await keychainSettings.checkPassword('1234', READ_A, entries)).toBe(true);
 
         await expect(
-            keychainSettings.resetPasswordWithBiometry('5678', 'reason', entries)
+            keychainSettings.confirmPasswordResetWithBiometry('reason', entries)
         ).rejects.toThrow('not available');
 
         expect(promptTouchID).not.toHaveBeenCalled();
@@ -292,7 +297,7 @@ describe('keychainSettings password reset with biometry', () => {
         const { keychainSettings, entries } = await legacyProfile(false);
 
         await expect(
-            keychainSettings.resetPasswordWithBiometry('5678', 'reason', entries)
+            keychainSettings.confirmPasswordResetWithBiometry('reason', entries)
         ).rejects.toThrow('not available');
 
         expect(promptTouchID).not.toHaveBeenCalled();
@@ -305,9 +310,41 @@ describe('keychainSettings password reset with biometry', () => {
         const entries = keychainEntries({ 'Wallet-a': 'word one two' });
 
         await expect(
-            keychainSettings.resetPasswordWithBiometry('5678', 'reason', entries)
+            keychainSettings.confirmPasswordResetWithBiometry('reason', entries)
         ).rejects.toThrow('not available');
         expect(promptTouchID).not.toHaveBeenCalled();
+    });
+
+    it('needs the Touch ID check first and takes the new password only once after it', async () => {
+        const { keychainSettings, entries } = await legacyProfile();
+
+        await expect(keychainSettings.resetPasswordWithBiometry('5678', entries)).rejects.toThrow(
+            'Authorization required'
+        );
+        expect(entries.values.get('Wallet-a')).toBe('word one two');
+
+        await keychainSettings.confirmPasswordResetWithBiometry('reason', entries);
+        await keychainSettings.resetPasswordWithBiometry('5678', entries);
+        await expect(keychainSettings.resetPasswordWithBiometry('9999', entries)).rejects.toThrow(
+            'Authorization required'
+        );
+        expect(await keychainSettings.checkPassword('5678', READ_A, entries)).toBe(true);
+    });
+
+    it('does not take the new password once the Touch ID check is too old', async () => {
+        const { keychainSettings, entries } = await legacyProfile();
+        await keychainSettings.confirmPasswordResetWithBiometry('reason', entries);
+        const now = Date.now();
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 5 * 60_000 + 1);
+        try {
+            await expect(
+                keychainSettings.resetPasswordWithBiometry('5678', entries)
+            ).rejects.toThrow('Authorization required');
+        } finally {
+            clock.mockRestore();
+        }
+        expect(entries.values.get('Wallet-a')).toBe('word one two');
+        expect(keychainSettings.getSecurity().passwordResetWithBiometry).toBe(true);
     });
 });
 

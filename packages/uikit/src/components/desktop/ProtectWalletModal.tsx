@@ -190,6 +190,7 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
     const [finishTried, setFinishTried] = useState(false);
     const [isFinishing, setIsFinishing] = useState(false);
     const [resetting, setResetting] = useState(false);
+    const [confirmingReset, setConfirmingReset] = useState(false);
     const showIntro = hasStoredSecrets && !introPassed;
     const needsFinish = hasPassword && encryptionPending && !finishPostponed;
 
@@ -238,7 +239,21 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
     const canResetWithBiometry =
         !!security?.passwordResetWithBiometry &&
         !!canPromptTouchId &&
+        !!sdk.keychain?.confirmPasswordResetWithBiometry &&
         !!sdk.keychain?.resetPasswordWithBiometry;
+
+    // Touch ID comes first: the form for the new password opens only after it.
+    const startReset = async () => {
+        setConfirmingReset(true);
+        try {
+            await sdk.keychain!.confirmPasswordResetWithBiometry!();
+            setResetting(true);
+        } catch (e) {
+            toastError(e);
+        } finally {
+            setConfirmingReset(false);
+        }
+    };
 
     const { mutate: resetWithBiometry, isLoading: isResetting } = useMutation(
         (password: string) => sdk.keychain!.resetPasswordWithBiometry!(password),
@@ -248,7 +263,11 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
                 // The user who forgot the password may rely on these phrases now.
                 setBackupOffered(backupAccounts.length > 0);
             },
-            onError: toastError
+            onError: e => {
+                // The Touch ID check is used up by any attempt; a new one starts over.
+                setResetting(false);
+                toastError(e);
+            }
         }
     );
 
@@ -313,7 +332,11 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
                 hideCloseButton
                 onBack={isResetting ? undefined : () => setResetting(false)}
             >
-                <CreateForm onSubmit={resetWithBiometry} isLoading={isResetting} />
+                <CreateForm
+                    onSubmit={resetWithBiometry}
+                    isLoading={isResetting}
+                    note={t('protect_wallet_new_password_note')}
+                />
             </Modal>
         );
     }
@@ -340,6 +363,7 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
                         size="large"
                         fullWidth
                         loading={isFinishing}
+                        disabled={confirmingReset}
                         onClick={finish}
                     >
                         {t('enter_password')}
@@ -361,7 +385,8 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
                             size="large"
                             fullWidth
                             disabled={isFinishing}
-                            onClick={() => setResetting(true)}
+                            loading={confirmingReset}
+                            onClick={startReset}
                         >
                             {t('protect_wallet_forgot_password')}
                         </Button>

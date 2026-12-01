@@ -518,6 +518,7 @@
     "protect_wallet_finish_description": "Hamyonlaringiz himoyasini kuchaytirmoqdamiz. Davom etish uchun parolni bir marta kiriting.",
     "protect_wallet_finish_failed": "Ayrim hamyonlarni himoyalab boʻlmadi. Qayta urinib koʻring.",
     "protect_wallet_forgot_password": "Parolni unutdingizmi? Touch ID dan foydalaning",
+    "protect_wallet_new_password_note": "Bu parolni eslab qoling: Keeper har ishga tushgandan keyin uni bir marta soʻraydi, keyin Touch ID ishlaydi. Uni Touch ID orqali qayta tiklab boʻlmaydi.",
     "touch_id_reset_password": "yangi parol oʻrnatish",
     "protect_wallet_set_password": "Parol oʻrnatish",
     "protect_wallet_title": "Hamyoningizni himoyalang",

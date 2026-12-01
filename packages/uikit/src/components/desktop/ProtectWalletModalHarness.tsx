@@ -28,6 +28,9 @@ export const KeychainProfileHarness: FC<{
     /** The machine can prompt Touch ID. */
     touchId?: boolean;
     onReset?: (password: string) => void;
+    /** What the Touch ID check for a reset does: pass (default) or fail. */
+    resetCheck?: 'pass' | 'fail';
+    onResetCheck?: () => void;
     children: ReactNode;
 }> = ({
     security,
@@ -37,6 +40,8 @@ export const KeychainProfileHarness: FC<{
     checkSealsAll,
     touchId,
     onReset,
+    resetCheck = 'pass',
+    onResetCheck,
     children
 }) => {
     const queryClient = useQueryClient();
@@ -53,6 +58,12 @@ export const KeychainProfileHarness: FC<{
                 onCheck?.();
                 if (checkSealsAll) {
                     security$.next({ password: true });
+                }
+            },
+            confirmPasswordResetWithBiometry: async () => {
+                onResetCheck?.();
+                if (resetCheck === 'fail') {
+                    throw new Error('Touch ID was cancelled');
                 }
             },
             resetPasswordWithBiometry: async (password: string) => {

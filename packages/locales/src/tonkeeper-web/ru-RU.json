@@ -518,6 +518,7 @@
     "protect_wallet_finish_description": "Мы усиливаем защиту ваших кошельков. Введите пароль один раз, чтобы продолжить.",
     "protect_wallet_finish_failed": "Не все кошельки удалось защитить. Попробуйте ещё раз.",
     "protect_wallet_forgot_password": "Забыли пароль? Используйте Touch ID",
+    "protect_wallet_new_password_note": "Запомните этот пароль: Keeper спросит его один раз после каждого запуска, дальше работает Touch ID. Ещё раз сбросить его через Touch ID не получится.",
     "touch_id_reset_password": "задать новый пароль",
     "protect_wallet_set_password": "Установить пароль",
     "protect_wallet_title": "Защитите кошелёк",

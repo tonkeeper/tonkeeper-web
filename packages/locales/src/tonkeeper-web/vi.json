@@ -518,6 +518,7 @@
     "protect_wallet_finish_description": "Chúng tôi đang tăng cường bảo vệ các ví của bạn. Nhập mật khẩu một lần để tiếp tục.",
     "protect_wallet_finish_failed": "Không thể bảo vệ một số ví. Hãy thử lại.",
     "protect_wallet_forgot_password": "Quên mật khẩu? Dùng Touch ID",
+    "protect_wallet_new_password_note": "Hãy nhớ mật khẩu này: Keeper sẽ hỏi một lần sau mỗi lần khởi động, sau đó Touch ID hoạt động. Không thể đặt lại mật khẩu bằng Touch ID lần nữa.",
     "touch_id_reset_password": "đặt mật khẩu mới",
     "protect_wallet_set_password": "Đặt mật khẩu",
     "protect_wallet_title": "Bảo vệ ví của bạn",
