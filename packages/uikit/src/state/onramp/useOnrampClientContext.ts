@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { Platform } from '@tonkeeper/core/dist/onrampApi';
+import { trimBuildVersion } from '@tonkeeper/core/dist/utils/appVersion';
 import { useAppSdk } from '../../hooks/appSdk';
 import { useTranslation } from '../../hooks/translation';
 import { useUserCountry } from '../country';
@@ -40,7 +41,8 @@ export const useOnrampClientContext = (): OnrampClientContext => {
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || undefined,
             lang: i18n.language || undefined,
             platform: isCapacitor ? 'ios' : 'desktop',
-            build: sdk.version || undefined,
+            // The backend gates chains by plain version; "26.12.0-rc.1" ranks below 26.12.0.
+            build: sdk.version ? trimBuildVersion(sdk.version) : undefined,
             walletId
         };
     }, [country, i18n.language, sdk.targetEnv, sdk.version, walletId]);
