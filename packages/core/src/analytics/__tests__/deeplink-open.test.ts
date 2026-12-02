@@ -49,6 +49,9 @@ describe('toDeeplinkOpenEvent', () => {
             linkType(`tonkeeper://wc?uri=${encodeURIComponent(`wc:${topic}@2?relay-protocol=irn`)}`)
         ).toBe('wallet_connect');
         expect(linkType('ethereum:0x' + '1'.repeat(40))).toBe('transfer');
+        expect(linkType('solana:HLT1cw2FTfgMJ2DNZHQpcr19n5bqrfqBGxEuFSEWgE4r?amount=1')).toBe(
+            'transfer'
+        );
     });
 
     it('skips links that only bring the app to the foreground', () => {

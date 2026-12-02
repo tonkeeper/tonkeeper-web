@@ -59,10 +59,7 @@ export const CopyNotification: FC<{ hideSimpleCopyNotifications?: boolean }> = R
                 >
                     <div
                         ref={nodeRef}
-                        onClick={() => {
-                            sdk.copyToClipboard(text);
-                            setOpen(false);
-                        }}
+                        onClick={() => setOpen(false)}
                         className={cn(
                             'fixed left-1/2 top-[env(safe-area-inset-top)] z-[200] -translate-x-1/2 scale-[0.8] transition-all duration-100 ease-in-out',
                             restingOffset,

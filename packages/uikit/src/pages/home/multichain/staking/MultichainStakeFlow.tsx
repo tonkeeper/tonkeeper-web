@@ -10,6 +10,8 @@ import {
     stakeTemporaryReserveTon
 } from '@tonkeeper/core/dist/service/ton-blockchain/encoder/staking-encoder';
 import { shiftedDecimals } from '@tonkeeper/core/dist/utils/balance';
+import { Network } from '@tonkeeper/core/dist/entries/network';
+import { tonCoinAssetId } from '@tonkeeper/core/dist/analytics/asset-id';
 import { formatAmount, formatDecimal } from '@tonkeeper/core/dist/utils/numberFormat';
 
 import { useTranslation } from '../../../../hooks/translation';
@@ -17,7 +19,6 @@ import { useAppSdk } from '../../../../hooks/appSdk';
 import { useActiveConfig, useTonBalance } from '../../../../state/wallet';
 import { useStakingPools } from '../../../../state/staking/useStakingPools';
 import { usePromotedStakingPool } from '../../../../state/staking/usePromotedStakingPool';
-import { usePoolStakedBalance } from '../../../../state/staking/usePoolStakedBalance';
 import { useEncodeStakingDeposit } from '../../../../state/staking/useEncodeStaking';
 import {
     StakingSource,
@@ -39,6 +40,10 @@ import {
 } from './StakePoolScreens';
 import { AccentTag, StakingPoolLogo, formatCoinAmount } from './staking-shared';
 import { MultichainHeaderIconButton } from '../MultichainHeaderIconButton';
+import {
+    useLeaveForAddFunds,
+    useNativeAsset
+} from '../../../../components/transfer/multichain/SendConfirmShell';
 
 export interface MultichainStakeFlowProps {
     isOpen: boolean;
@@ -56,12 +61,16 @@ type Step = 'amount' | 'options' | 'pool_list' | 'pool_detail' | 'confirm';
 const yearlyEarnings = (staked: BigNumber, apy: number): BigNumber =>
     staked.multipliedBy(apy).div(100);
 
-/** Selected-pool cell on the amount screen; taps open the pool picker. */
+/**
+ * Selected-pool cell on the amount screen with the yearly earnings of the
+ * typed amount. With `onClick` it opens the pool picker; without it (a flow
+ * fixed to one pool) it is a plain row.
+ */
 const SelectedPoolCell: FC<{
     pool: PoolInfo;
     showMaxApyTag: boolean;
     tonAmount: BigNumber;
-    onClick: () => void;
+    onClick?: () => void;
 }> = ({ pool, showMaxApyTag, tonAmount, onClick }) => {
     const { t } = useTranslation();
     const earnings = yearlyEarnings(tonAmount, pool.apy);
@@ -69,7 +78,8 @@ const SelectedPoolCell: FC<{
         <button
             type="button"
             onClick={onClick}
-            className="flex w-full cursor-pointer items-center rounded-medium bg-backgroundContent text-left transition-colors duration-100 hover:bg-backgroundContentTint"
+            disabled={!onClick}
+            className="flex w-full items-center rounded-medium bg-backgroundContent text-left transition-colors duration-100 enabled:cursor-pointer hover:enabled:bg-backgroundContentTint"
         >
             <span className="py-4 pl-4">
                 <StakingPoolLogo pool={pool} className="size-11" />
@@ -83,53 +93,18 @@ const SelectedPoolCell: FC<{
                     {t('staking_pools_apy', { apy: formatDecimal(pool.apy) })}
                     {earnings.gt(0) && (
                         <>
-                            <span className="text-textTertiary">{' · '}</span>≈{' '}
+                            <span className="text-textTertiary">{' · '}</span>
                             {formatAmount(earnings)} {BRAND_CONFIG.coinSymbol}
                         </>
                     )}
                 </span>
             </span>
-            <span className="py-4 pl-4 pr-[22px] text-iconTertiary">
-                <IcSwitch16 className="size-4" />
-            </span>
+            {onClick && (
+                <span className="py-4 pl-4 pr-[22px] text-iconTertiary">
+                    <IcSwitch16 className="size-4" />
+                </span>
+            )}
         </button>
-    );
-};
-
-/** "Your APY" projection rows for the fixed-pool (top-up) variant. */
-const YourApySection: FC<{ pool: PoolInfo; tonAmount: BigNumber }> = ({ pool, tonAmount }) => {
-    const { t } = useTranslation();
-    const { tonAmount: staked } = usePoolStakedBalance(pool);
-    const current = yearlyEarnings(staked ?? new BigNumber(0), pool.apy);
-    const afterStake = yearlyEarnings((staked ?? new BigNumber(0)).plus(tonAmount), pool.apy);
-    return (
-        <section>
-            <h3 className="pb-3.5 text-h3 text-textPrimary">{t('staking_your_apy_title')}</h3>
-            <div className="rounded-medium bg-backgroundContent py-2">
-                {tonAmount.gt(0) && (
-                    <div className="flex items-start gap-2 px-4 py-2">
-                        <span className="text-body2 text-textSecondary">
-                            {t('staking_rewards_after_stake')}
-                        </span>
-                        <span className="flex-1 text-right text-body2 text-textPrimary">
-                            {t('staking_rewards_value', {
-                                value: formatAmount(afterStake)
-                            })}
-                        </span>
-                    </div>
-                )}
-                <div className="flex items-start gap-2 px-4 py-2">
-                    <span className="text-body2 text-textSecondary">
-                        {t('staking_rewards_current')}
-                    </span>
-                    <span className="flex-1 text-right text-body2 text-textPrimary">
-                        {t('staking_rewards_value', {
-                            value: formatAmount(current)
-                        })}
-                    </span>
-                </div>
-            </div>
-        </section>
     );
 };
 
@@ -153,6 +128,8 @@ export const MultichainStakeFlow: FC<MultichainStakeFlowProps> = ({
     const promotedPool = usePromotedStakingPool();
     const { data: tonBalance } = useTonBalance();
     const encodeDeposit = useEncodeStakingDeposit();
+    const nativeTon = useNativeAsset('ton');
+    const addFunds = useLeaveForAddFunds(onClose, 'staking');
 
     const [step, setStep] = useState<Step>('amount');
     const [pickedPool, setPickedPool] = useState<PoolInfo | undefined>();
@@ -238,18 +215,19 @@ export const MultichainStakeFlow: FC<MultichainStakeFlowProps> = ({
                 maxAmount={maxAmount}
                 getAmountError={tonAmount => {
                     if (isInsufficient(tonAmount)) {
-                        return t('staking_insufficient_balance');
+                        return maxAmount
+                            ? t('staking_amount_max', { value: formatCoinAmount(maxAmount) })
+                            : t('staking_insufficient_balance');
                     }
                     if (minStakeTon && tonAmount.lt(minStakeTon)) {
-                        return t('staking_minimum_deposit_line', {
-                            minDeposit: formatAmount(minStakeTon)
-                        });
+                        return t('staking_amount_min', { value: formatCoinAmount(minStakeTon) });
                     }
                     return undefined;
                 }}
+                // Within the balance but past MAX: the reserve is what is missing.
                 getAmountErrorHint={tonAmount =>
-                    holdsReserve && isInsufficient(tonAmount)
-                        ? t('staking_leave_reserve_hint', { value: balanceReserveText })
+                    holdsReserve && isInsufficient(tonAmount) && balance?.gte(tonAmount)
+                        ? t('staking_max_reserve_hint', { value: balanceReserveText })
                         : undefined
                 }
                 maxHint={
@@ -257,22 +235,20 @@ export const MultichainStakeFlow: FC<MultichainStakeFlowProps> = ({
                         ? t('staking_max_reserve_hint', { value: balanceReserveText })
                         : undefined
                 }
+                onAddFunds={() => addFunds(nativeTon?.assetId ?? tonCoinAssetId(Network.MAINNET))}
                 initialAmount={amount.gt(0) ? amount.toFixed() : undefined}
                 continueLoading={encodeDeposit.isLoading}
                 onContinue={onContinueAmount}
             >
                 {tonAmount =>
-                    selectedPool &&
-                    (fixedPool ? (
-                        <YourApySection pool={fixedPool} tonAmount={tonAmount} />
-                    ) : (
+                    selectedPool && (
                         <SelectedPoolCell
                             pool={selectedPool}
                             showMaxApyTag={maxApyPool?.address === selectedPool.address}
                             tonAmount={tonAmount}
-                            onClick={() => setStep('options')}
+                            onClick={fixedPool ? undefined : () => setStep('options')}
                         />
-                    ))
+                    )
                 }
             </StakingAmountScreen>
 

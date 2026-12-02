@@ -1,5 +1,6 @@
 import { inspectTronTransaction } from '../tron-blockchain/tron-transaction';
 import { WalletConnectNetwork, networkOfCaipChain } from './wcChains';
+import { solanaMessageText } from './wcRequestSummary';
 
 export interface WalletConnectVerification {
     origin: string;
@@ -32,7 +33,11 @@ interface WalletConnectRequestBase {
     id: number;
     network: WalletConnectNetwork;
     caipChain: string;
-    /** Address the dApp addressed the request to, as sent (not normalized). */
+    /**
+     * Address the dApp addressed the request to, as sent (not normalized).
+     * Empty for a Solana request that leaves its optional `pubkey` out —
+     * it is then addressed to the session account.
+     */
     address: string;
     verification?: WalletConnectVerification;
 }
@@ -45,6 +50,10 @@ export type WalletConnectRequestPayload = WalletConnectRequestBase &
         | { kind: 'eth_sendTransaction'; transaction: WalletConnectEvmTransaction }
         | { kind: 'tron_signMessage'; message: string }
         | { kind: 'tron_signTransaction'; transaction: Record<string, unknown> }
+        | { kind: 'solana_signMessage'; message: string }
+        | { kind: 'solana_signTransaction'; transaction: string }
+        | { kind: 'solana_signAndSendTransaction'; transaction: string }
+        | { kind: 'solana_signAllTransactions'; transactions: string[] }
     );
 
 export type WalletConnectRequestKind = WalletConnectRequestPayload['kind'];
@@ -113,6 +122,20 @@ const tronParams = (
     };
 };
 
+/** Base58 of plain text: the only `solana_signMessage` payload the wallet signs. */
+const isBase58Text = (value: string): boolean => solanaMessageText(value) !== undefined;
+
+const isBase64Bytes = (value: string): boolean =>
+    value.length > 0 && value.length % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(value);
+
+/**
+ * Solana methods carry one `{pubkey?, …}` object; some adapters wrap it in
+ * an array. `pubkey` is optional — without it the request is addressed to
+ * the session account.
+ */
+const solanaParams = (params: unknown): Record<string, unknown> | null =>
+    asRecord(Array.isArray(params) ? params[0] : params);
+
 /**
  * Refused up front: the signature would not commit to the bytes the confirm
  * sheet reads, or the transaction is sent from an account other than the one
@@ -155,6 +178,9 @@ export const decodeSessionRequest = (
     };
 
     const { method, params } = event.params.request;
+    if (method.startsWith('solana_') !== (network === 'sol')) {
+        return { ok: false, error: 'unsupported_method' };
+    }
 
     switch (method) {
         case 'personal_sign': {
@@ -240,6 +266,53 @@ export const decodeSessionRequest = (
             return {
                 ok: true,
                 payload: { ...base, kind: 'tron_signTransaction', address, transaction: record }
+            };
+        }
+        case 'solana_signMessage': {
+            const record = solanaParams(params);
+            const message = asString(record?.message);
+            const pubkey = record?.pubkey === undefined ? '' : asString(record.pubkey);
+            if (message === null || pubkey === null || !isBase58Text(message)) {
+                return { ok: false, error: 'invalid_params' };
+            }
+            return {
+                ok: true,
+                payload: { ...base, kind: 'solana_signMessage', address: pubkey, message }
+            };
+        }
+        case 'solana_signTransaction':
+        case 'solana_signAndSendTransaction': {
+            const record = solanaParams(params);
+            const transaction = asString(record?.transaction);
+            const pubkey = record?.pubkey === undefined ? '' : asString(record.pubkey);
+            if (transaction === null || pubkey === null || !isBase64Bytes(transaction)) {
+                return { ok: false, error: 'invalid_params' };
+            }
+            return {
+                ok: true,
+                payload: { ...base, kind: method, address: pubkey, transaction }
+            };
+        }
+        case 'solana_signAllTransactions': {
+            const record = solanaParams(params);
+            const transactions = record?.transactions;
+            const pubkey = record?.pubkey === undefined ? '' : asString(record.pubkey);
+            if (
+                pubkey === null ||
+                !Array.isArray(transactions) ||
+                transactions.length === 0 ||
+                !transactions.every(t => typeof t === 'string' && isBase64Bytes(t))
+            ) {
+                return { ok: false, error: 'invalid_params' };
+            }
+            return {
+                ok: true,
+                payload: {
+                    ...base,
+                    kind: 'solana_signAllTransactions',
+                    address: pubkey,
+                    transactions: transactions as string[]
+                }
             };
         }
         default:

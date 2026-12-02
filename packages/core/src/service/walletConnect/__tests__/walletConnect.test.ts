@@ -1,12 +1,21 @@
 /* eslint-disable import/no-extraneous-dependencies */
+import type { ProposalTypes } from '@walletconnect/types';
 import { buildApprovedNamespaces } from '@walletconnect/utils';
-import { describe, expect, it } from 'vitest';
+import { encodeBase58 } from 'ethers';
+import { describe, expect, it, vi } from 'vitest';
 
 import { AppKey } from '../../../Keys';
 import { MemoryStorage } from '../../../Storage';
 import { AccountMultichain } from '../../../entries/account';
 import { WalletVersion } from '../../../entries/wallet';
-import { buildSupportedNamespaces, networkOfCaipChain, sessionNetworks } from '../wcChains';
+import { WalletConnectService } from '../walletConnectService';
+import {
+    buildSupportedNamespaces,
+    networkOfCaipChain,
+    proposalNetworks,
+    sessionAddressesOn,
+    sessionNetworks
+} from '../wcChains';
 import { decodeSessionRequest } from '../wcRequestTypes';
 import { WalletConnectStorage } from '../wcStorageAdapter';
 import { isWalletConnectRedirectUrl, parseWalletConnectUri } from '../wcUri';
@@ -82,8 +91,11 @@ describe('isWalletConnectRedirectUrl', () => {
 
 const EVM_ADDRESS = '0x8ba1f109551bD432803012645Ac136ddd64DBA72';
 const TRON_ADDRESS = 'TJRabPrwbZy45sbavfcjinPJC18kjpRTv8';
+const SOL_ADDRESS = 'DRpbCBMxVnDK7maPM5tGv6MvB3v1sRMC86PZ8okm21hy';
+const SOL_MAINNET = 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp';
+const SOL_MAINNET_LEGACY = 'solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ';
 
-const makeAccount = (chains: ('evm' | 'tron')[] = ['evm', 'tron']) =>
+const makeAccount = (chains: ('evm' | 'tron' | 'sol')[] = ['evm', 'tron']) =>
     new AccountMultichain(
         'test-account',
         'Test',
@@ -93,7 +105,8 @@ const makeAccount = (chains: ('evm' | 'tron')[] = ['evm', 'tron']) =>
         {
             ton: 'ton-wallet',
             ...(chains.includes('evm') ? { evm: 'evm-wallet' } : {}),
-            ...(chains.includes('tron') ? { tron: 'tron-wallet' } : {})
+            ...(chains.includes('tron') ? { tron: 'tron-wallet' } : {}),
+            ...(chains.includes('sol') ? { sol: 'sol-wallet' } : {})
         },
         [
             {
@@ -123,9 +136,36 @@ const makeAccount = (chains: ('evm' | 'tron')[] = ['evm', 'tron']) =>
                           derivationPath: "m/44'/195'/0'/0/0"
                       }
                   ]
+                : []),
+            ...(chains.includes('sol')
+                ? [
+                      {
+                          id: 'sol-wallet',
+                          chain: 'sol' as const,
+                          rawAddress: SOL_ADDRESS,
+                          publicKey: 'ab'.repeat(32),
+                          derivationPath: "m/44'/501'/0'/0'"
+                      }
+                  ]
                 : [])
         ]
     );
+
+const proposalWith = (
+    requiredNamespaces: ProposalTypes.RequiredNamespaces,
+    optionalNamespaces: ProposalTypes.OptionalNamespaces = {}
+) => ({
+    id: 1,
+    relays: [{ protocol: 'irn' }],
+    proposer: {
+        publicKey: '00',
+        metadata: { name: '', description: '', url: '', icons: [] }
+    },
+    expiryTimestamp: 0,
+    pairingTopic: '00',
+    requiredNamespaces,
+    optionalNamespaces
+});
 
 describe('buildSupportedNamespaces', () => {
     it('offers every eip155 chain from the single EVM wallet plus tron', () => {
@@ -133,9 +173,12 @@ describe('buildSupportedNamespaces', () => {
 
         expect(namespaces.eip155.chains).toEqual([
             'eip155:1',
-            'eip155:8453',
             'eip155:56',
-            'eip155:42161'
+            'eip155:42161',
+            'eip155:4663',
+            'eip155:137',
+            'eip155:8453',
+            'eip155:43114'
         ]);
         expect(namespaces.eip155.accounts).toContain(`eip155:1:${EVM_ADDRESS}`);
         expect(namespaces.eip155.methods).toContain('eth_sendTransaction');
@@ -148,6 +191,32 @@ describe('buildSupportedNamespaces', () => {
 
         expect(namespaces.eip155).toBeDefined();
         expect(namespaces.tron).toBeUndefined();
+        expect(namespaces.solana).toBeUndefined();
+    });
+
+    it('offers the Solana wallet under both mainnet identifiers', () => {
+        const namespaces = buildSupportedNamespaces(makeAccount(['sol']));
+
+        expect(namespaces.solana.accounts).toEqual([
+            `${SOL_MAINNET}:${SOL_ADDRESS}`,
+            `${SOL_MAINNET_LEGACY}:${SOL_ADDRESS}`
+        ]);
+        expect(namespaces.solana.methods).toContain('solana_signAndSendTransaction');
+    });
+
+    it('approves a Solana proposal only under the identifier the dApp requested', () => {
+        const approved = buildApprovedNamespaces({
+            proposal: proposalWith({
+                solana: {
+                    chains: [SOL_MAINNET_LEGACY],
+                    methods: ['solana_signMessage', 'solana_signTransaction'],
+                    events: []
+                }
+            }),
+            supportedNamespaces: buildSupportedNamespaces(makeAccount(['sol']))
+        });
+
+        expect(approved.solana.accounts).toEqual([`${SOL_MAINNET_LEGACY}:${SOL_ADDRESS}`]);
     });
 
     it('satisfies buildApprovedNamespaces for an eip155 proposal', () => {
@@ -177,6 +246,31 @@ describe('buildSupportedNamespaces', () => {
     });
 });
 
+describe('proposalNetworks', () => {
+    it('grants Solana for the legacy identifier and CAIP-keyed namespaces', () => {
+        const account = makeAccount(['evm', 'sol']);
+
+        expect(
+            proposalNetworks(
+                {
+                    requiredNamespaces: { solana: { chains: [SOL_MAINNET_LEGACY] } },
+                    optionalNamespaces: { 'eip155:137': {} }
+                },
+                account
+            )
+        ).toEqual(['sol', 'polygon']);
+    });
+
+    it('grants nothing on a network the account has no wallet on', () => {
+        expect(
+            proposalNetworks(
+                { requiredNamespaces: { solana: { chains: [SOL_MAINNET] } } },
+                makeAccount()
+            )
+        ).toEqual([]);
+    });
+});
+
 describe('sessionNetworks', () => {
     it('derives granted network codes from namespace accounts in stable order', () => {
         expect(
@@ -184,20 +278,54 @@ describe('sessionNetworks', () => {
                 tron: { accounts: [`tron:0x2b6653dc:${TRON_ADDRESS}`] },
                 eip155: {
                     accounts: [`eip155:56:${EVM_ADDRESS}`, `eip155:1:${EVM_ADDRESS}`]
-                }
+                },
+                solana: { accounts: [`${SOL_MAINNET_LEGACY}:${SOL_ADDRESS}`] }
             })
-        ).toEqual(['tron', 'eth', 'bsc']);
+        ).toEqual(['eth', 'bsc', 'sol', 'tron']);
     });
 
     it('resolves CAIP chains back to network codes', () => {
         expect(networkOfCaipChain('eip155:8453')).toBe('base');
-        expect(networkOfCaipChain('eip155:137')).toBeUndefined();
+        expect(networkOfCaipChain('eip155:137')).toBe('polygon');
+        expect(networkOfCaipChain('eip155:43114')).toBe('avax');
+        expect(networkOfCaipChain('eip155:4663')).toBe('robinhood');
+        expect(networkOfCaipChain('eip155:10')).toBeUndefined();
+    });
+
+    it('matches Solana identifiers case-sensitively', () => {
+        expect(networkOfCaipChain(SOL_MAINNET)).toBe('sol');
+        expect(networkOfCaipChain(SOL_MAINNET_LEGACY)).toBe('sol');
+        expect(networkOfCaipChain(SOL_MAINNET.toLowerCase())).toBeUndefined();
     });
 });
 
-const requestEvent = (method: string, params: unknown, chainId = 'eip155:1') => ({
-    id: 42,
-    topic: 'topic-1',
+describe('sessionAddressesOn', () => {
+    it('collects the session addresses of every identifier of the network once', () => {
+        expect(
+            sessionAddressesOn(
+                {
+                    solana: {
+                        accounts: [
+                            `${SOL_MAINNET}:${SOL_ADDRESS}`,
+                            `${SOL_MAINNET_LEGACY}:${SOL_ADDRESS}`
+                        ]
+                    },
+                    eip155: { accounts: [`eip155:1:${EVM_ADDRESS}`] }
+                },
+                'sol'
+            )
+        ).toEqual([SOL_ADDRESS]);
+    });
+});
+
+const requestEvent = (
+    method: string,
+    params: unknown,
+    chainId = 'eip155:1',
+    { id = 42, topic = 'topic-1' }: { id?: number; topic?: string } = {}
+) => ({
+    id,
+    topic,
     params: { request: { method, params }, chainId },
     verifyContext: {
         verified: { origin: 'https://app.uniswap.org', validation: 'VALID' as const }
@@ -387,7 +515,7 @@ describe('decodeSessionRequest', () => {
             error: 'unsupported_method'
         });
         expect(
-            decodeSessionRequest(requestEvent('personal_sign', ['0x00', EVM_ADDRESS], 'eip155:137'))
+            decodeSessionRequest(requestEvent('personal_sign', ['0x00', EVM_ADDRESS], 'eip155:10'))
         ).toEqual({ ok: false, error: 'unsupported_chain' });
         expect(decodeSessionRequest(requestEvent('personal_sign', 'not-an-array'))).toEqual({
             ok: false,
@@ -399,6 +527,96 @@ describe('decodeSessionRequest', () => {
                 error: 'invalid_params'
             }
         );
+    });
+});
+
+describe('decodeSessionRequest for Solana', () => {
+    const solanaEvent = (method: string, params: unknown, chainId = SOL_MAINNET) =>
+        requestEvent(method, params, chainId);
+    const TX = 'AQABAg==';
+
+    it('decodes a base58 message with or without a pubkey', () => {
+        expect(
+            decodeSessionRequest(
+                solanaEvent('solana_signMessage', { pubkey: SOL_ADDRESS, message: '3yZe7d' })
+            )
+        ).toMatchObject({
+            ok: true,
+            payload: { kind: 'solana_signMessage', network: 'sol', address: SOL_ADDRESS }
+        });
+        expect(
+            decodeSessionRequest(
+                solanaEvent('solana_signMessage', { message: '3yZe7d' }, SOL_MAINNET_LEGACY)
+            )
+        ).toMatchObject({ ok: true, payload: { address: '', network: 'sol' } });
+    });
+
+    it('rejects a message that is not base58', () => {
+        expect(
+            decodeSessionRequest(solanaEvent('solana_signMessage', { message: '0OIl' }))
+        ).toEqual({ ok: false, error: 'invalid_params' });
+        expect(decodeSessionRequest(solanaEvent('solana_signMessage', { message: '' }))).toEqual({
+            ok: false,
+            error: 'invalid_params'
+        });
+    });
+
+    it('signs only plain text: transaction messages and other bytes are refused', () => {
+        const key = new Uint8Array(32).fill(7);
+        const legacyMessage = new Uint8Array([1, 0, 1, 2, ...key, ...key]);
+        const versionedMessage = new Uint8Array([0x80, ...legacyMessage]);
+        const refused = [
+            encodeBase58(legacyMessage),
+            encodeBase58(versionedMessage),
+            encodeBase58(new Uint8Array([0xff, 0xfe])),
+            encodeBase58(new TextEncoder().encode('\u0001hi')),
+            '18wr'
+        ];
+        for (const message of refused) {
+            expect(decodeSessionRequest(solanaEvent('solana_signMessage', { message }))).toEqual({
+                ok: false,
+                error: 'invalid_params'
+            });
+        }
+        expect(
+            decodeSessionRequest(
+                solanaEvent('solana_signMessage', {
+                    message: encodeBase58(
+                        new TextEncoder().encode('Sign in to example.com\nNonce: 42 ✓')
+                    )
+                })
+            )
+        ).toMatchObject({ ok: true, payload: { kind: 'solana_signMessage' } });
+    });
+
+    it('decodes base64 transactions and refuses anything else', () => {
+        expect(
+            decodeSessionRequest(solanaEvent('solana_signAndSendTransaction', { transaction: TX }))
+        ).toMatchObject({
+            ok: true,
+            payload: { kind: 'solana_signAndSendTransaction', transaction: TX }
+        });
+        expect(
+            decodeSessionRequest(solanaEvent('solana_signTransaction', { transaction: '%%' }))
+        ).toEqual({ ok: false, error: 'invalid_params' });
+        expect(
+            decodeSessionRequest(solanaEvent('solana_signAllTransactions', { transactions: [] }))
+        ).toEqual({ ok: false, error: 'invalid_params' });
+        expect(
+            decodeSessionRequest(
+                solanaEvent('solana_signAllTransactions', { transactions: [TX, TX] })
+            )
+        ).toMatchObject({ ok: true, payload: { transactions: [TX, TX] } });
+    });
+
+    it('keeps Solana methods on the Solana network and others off it', () => {
+        expect(
+            decodeSessionRequest(requestEvent('solana_signMessage', { message: '3yZe7d' }))
+        ).toEqual({ ok: false, error: 'unsupported_method' });
+        expect(decodeSessionRequest(solanaEvent('personal_sign', ['0x00', EVM_ADDRESS]))).toEqual({
+            ok: false,
+            error: 'unsupported_method'
+        });
     });
 });
 
@@ -461,5 +679,55 @@ describe('WalletConnectStorage', () => {
         await Promise.all(Array.from({ length: 20 }, (_, i) => storage.setItem(`key-${i}`, i)));
 
         expect((await storage.getKeys()).length).toBe(20);
+    });
+});
+
+describe('WalletConnectService session request queue', () => {
+    const signEvent = (ids: { id?: number; topic?: string }) =>
+        requestEvent('personal_sign', ['0xdeadbeef', EVM_ADDRESS], 'eip155:1', ids);
+
+    const createService = () => {
+        const service = new WalletConnectService();
+        const internals = service as unknown as {
+            walletKit: unknown;
+            onSessionRequest(event: unknown): void;
+        };
+        internals.walletKit = { respondSessionRequest: vi.fn().mockResolvedValue(undefined) };
+        const onRequest = (event: ReturnType<typeof signEvent>) =>
+            internals.onSessionRequest(event);
+        const queue = () => service.pendingRequestsSnapshot().map(r => `${r.topic}#${r.id}`);
+        return { service, onRequest, queue };
+    };
+
+    it('drops a request re-sent with the same topic and id', () => {
+        const { onRequest, queue } = createService();
+
+        onRequest(signEvent({ id: 1 }));
+        onRequest(signEvent({ id: 1 }));
+
+        expect(queue()).toEqual(['topic-1#1']);
+    });
+
+    it('queues distinct requests in arrival order', () => {
+        const { onRequest, queue } = createService();
+
+        onRequest(signEvent({ id: 1 }));
+        onRequest(signEvent({ id: 2 }));
+        onRequest(signEvent({ id: 1, topic: 'topic-2' }));
+        onRequest(signEvent({ id: 2 }));
+
+        expect(queue()).toEqual(['topic-1#1', 'topic-1#2', 'topic-2#1']);
+    });
+
+    it('shows an answered request again when WalletKit re-emits it', async () => {
+        const { service, onRequest, queue } = createService();
+
+        onRequest(signEvent({ id: 1 }));
+        onRequest(signEvent({ id: 1, topic: 'topic-2' }));
+        await service.respondSuccess('topic-1', 1, '0xsig');
+        expect(queue()).toEqual(['topic-2#1']);
+
+        onRequest(signEvent({ id: 1 }));
+        expect(queue()).toEqual(['topic-2#1', 'topic-1#1']);
     });
 });

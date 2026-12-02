@@ -150,6 +150,8 @@ export const SendFormScreen: FC<SendFormScreenProps> = ({
     const addressError = isTon
         ? resolution.status === 'scam'
             ? t('send_address_blacklisted')
+            : resolution.status === 'wrong_network'
+            ? t('address_network_mismatch')
             : addressTouched && resolution.status === 'not_found'
             ? t('send_address_domain_not_found')
             : addressTouched && resolution.status === 'invalid'

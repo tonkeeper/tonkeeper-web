@@ -7,11 +7,18 @@ const JETTON_FRIENDLY = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
 const JETTON_RAW = '0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe';
 
 describe('normalizeAnalyticsAssetId', () => {
-    it('spells the chain the way analytics does', () => {
-        expect(normalizeAnalyticsAssetId('bsc/mainnet/coin')).toBe('bnb/mainnet/coin');
-        expect(normalizeAnalyticsAssetId('bsc/mainnet/token/0xAbC')).toBe(
-            'bnb/mainnet/token/0xAbC'
+    it('keeps the chain segment as the backend spells it', () => {
+        expect(normalizeAnalyticsAssetId('bsc/mainnet/bep20/0xAbC')).toBe(
+            'bsc/mainnet/bep20/0xAbC'
         );
+        expect(normalizeAnalyticsAssetId('polygon/mainnet/coin')).toBe('polygon/mainnet/coin');
+        expect(normalizeAnalyticsAssetId('avax/mainnet/coin')).toBe('avax/mainnet/coin');
+        expect(normalizeAnalyticsAssetId('robinhood/mainnet/coin')).toBe('robinhood/mainnet/coin');
+        expect(
+            normalizeAnalyticsAssetId(
+                'sol/mainnet/spl/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+            )
+        ).toBe('sol/mainnet/spl/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
     });
 
     it('leaves chains the analytics vocabulary already agrees on', () => {
@@ -44,8 +51,8 @@ describe('normalizeAnalyticsAssetId', () => {
 });
 
 describe('nativeCoinAssetId', () => {
-    it('spells the chain the way analytics does', () => {
-        expect(nativeCoinAssetId('bsc', Network.MAINNET)).toBe('bnb/mainnet/coin');
+    it('uses the network code as the chain segment', () => {
+        expect(nativeCoinAssetId('bsc', Network.MAINNET)).toBe('bsc/mainnet/coin');
         expect(nativeCoinAssetId('eth', Network.MAINNET)).toBe('eth/mainnet/coin');
     });
 

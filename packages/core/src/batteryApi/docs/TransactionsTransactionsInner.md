@@ -1,13 +1,15 @@
+
 # TransactionsTransactionsInner
+
 
 ## Properties
 
-| Name         | Type   |
-| ------------ | ------ |
-| `id`         | string |
-| `paidAmount` | string |
-| `status`     | string |
-| `createdAt`  | string |
+Name | Type
+------------ | -------------
+`id` | string
+`paidAmount` | string
+`status` | string
+`createdAt` | string
 
 ## Example
 
@@ -33,5 +35,6 @@ const exampleParsed = JSON.parse(exampleJSON) as TransactionsTransactionsInner
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

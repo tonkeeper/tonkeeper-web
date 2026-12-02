@@ -28,8 +28,12 @@ vi.mock('../../../entries/account', async () => {
     };
 });
 
-const { sendBadRequestResponse, checkTonConnectFromAndNetwork, checkDappOriginMatchesManifest } =
-    await import('../connectService');
+const {
+    sendBadRequestResponse,
+    checkTonConnectFromAndNetwork,
+    checkDappOriginMatchesManifest,
+    encodeManifestUrlForProxy
+} = await import('../connectService');
 
 const fakeStorage = {} as IStorage;
 
@@ -256,5 +260,21 @@ describe('checkDappOriginMatchesManifest', () => {
                 manifestUrl: 'not-a-url'
             })
         ).toBe(false);
+    });
+});
+
+describe('encodeManifestUrlForProxy', () => {
+    it('maps + to - and / to _ and keeps padding', () => {
+        const url = 'https://a.io/>>>???~~~';
+        expect(btoa(url)).toMatch(/[+/]/);
+        const encoded = encodeManifestUrlForProxy(url);
+        expect(encoded).toMatch(/^[A-Za-z0-9_-]+={0,2}$/);
+        expect(encoded.replace(/-/g, '+').replace(/_/g, '/')).toBe(btoa(url));
+    });
+
+    it('keeps 0, 1 and 2 padding characters', () => {
+        expect(encodeManifestUrlForProxy('abc')).toBe('YWJj');
+        expect(encodeManifestUrlForProxy('ab')).toBe('YWI=');
+        expect(encodeManifestUrlForProxy('a')).toBe('YQ==');
     });
 });

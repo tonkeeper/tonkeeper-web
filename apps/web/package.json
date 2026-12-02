@@ -5,7 +5,7 @@
     "description": "Secure multichain crypto wallet",
     "dependencies": {
         "@tanstack/react-query": "4.3.4",
-        "@tonkeeper/chainkit": "26.11.1",
+        "@tonkeeper/chainkit": "26.11.10",
         "@tonkeeper/core": "0.1.0",
         "@tonkeeper/locales": "0.1.0",
         "@tonkeeper/uikit": "0.1.0",

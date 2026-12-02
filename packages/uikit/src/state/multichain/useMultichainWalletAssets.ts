@@ -8,8 +8,7 @@ import {
     multichainOwnedAccountTypes,
     MultichainOwnedAccountTypes,
     MultichainWalletAsset,
-    parseBackendTotalFiat,
-    sumAssetsFiat
+    parseBackendTotalFiat
 } from '@tonkeeper/core/dist/service/multichainWalletService';
 import {
     MultichainApiWalletCredentials,
@@ -146,15 +145,14 @@ export const useMultichainWalletAssets = () => {
  * the portfolio instantly — no waiting for the POST and the refetch behind
  * it. An asset switched back on can't be added here, since the response the
  * backend already filtered doesn't carry it; it arrives with the refetch.
- * The hidden assets' fiat value is subtracted from the backend total rather
- * than re-summing the remaining rows, so the total stays anchored to the
- * backend's number.
+ * Only the asset list is filtered. The wallet total is always the backend's
+ * number: it keeps the previous value until the refetch brings the new one,
+ * so a failed or cancelled refetch never leaves a locally computed figure.
  *
  * Safe mode piggybacks on the same overlay as a client-side safety net:
  * `verified_only` already asks the backend to drop unverified assets, but
  * until the flag is live on every deployment (Android keeps the same
- * fallback) a row that slips through is filtered — and subtracted from the
- * total — here.
+ * fallback) a row that slips through is filtered here.
  */
 export const applyLocalAssetFilters = (
     data: MultichainWalletAssetsData,
@@ -164,9 +162,7 @@ export const applyLocalAssetFilters = (
     const isShown = (a: MultichainWalletAsset) =>
         isAssetVisible(a, pendingVisibility) &&
         (!safeModeEnabled || isVerifiedMultichainAsset(a.verification));
-    const hiddenAssets = data.assets.filter(a => !isShown(a));
-    if (hiddenAssets.length === 0) return data;
     const assets = data.assets.filter(isShown);
-    const totalFiat = BigNumber.max(data.totalFiat.minus(sumAssetsFiat(hiddenAssets)), 0);
-    return { assets, totalFiat };
+    if (assets.length === data.assets.length) return data;
+    return { ...data, assets };
 };

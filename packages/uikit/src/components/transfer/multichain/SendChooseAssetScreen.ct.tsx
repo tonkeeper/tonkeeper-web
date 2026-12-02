@@ -152,16 +152,7 @@ test('SendChooseAsset offers a chip for every network the wallet holds an addres
 }) => {
     await routeWalletAssets(page, () => []);
     await mount(<SendChooseAssetScreen isOpen onClose={noop} onSelect={noop} onAddFunds={noop} />);
-    for (const label of [
-        'All',
-        'TON',
-        'Tron',
-        'Ethereum',
-        'Bitcoin',
-        'Base',
-        'BNB Smart Chain',
-        'Arbitrum'
-    ]) {
+    for (const label of ['All', 'TON', 'Tron', 'Ethereum', 'Bitcoin', 'Base', 'BSC', 'Arbitrum']) {
         await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
 });

@@ -13,8 +13,10 @@ import { chainkit } from '../../chains/chainkitLoader';
 
 import type { CrossSwapPayload, CrossSwapPrepare, CrossSwapRoute } from '../../swapsApiGenerated';
 import type { CrossSwapAsset } from '../../swapsApi/SwapService';
+import { normalizeCrossSwapAsset } from '../../swapsApi/SwapService';
 import {
     CrossSwapAggregator,
+    CrossSwapChainFamily,
     CrossSwapCalldataPayloadType,
     CrossSwapPayloadKind,
     CrossSwapPayloadType,
@@ -36,7 +38,8 @@ const TOKEN_TYPE: Record<string, () => TokenType> = {
     bep20: () => chainkit().TokenType.Bep20,
     trc20: () => chainkit().TokenType.Trc20,
     trc10: () => chainkit().TokenType.Trc10,
-    jetton: () => chainkit().TokenType.Jetton
+    jetton: () => chainkit().TokenType.Jetton,
+    spl: () => chainkit().TokenType.Spl
 };
 
 export interface MultichainSwapWalletAddresses {
@@ -44,6 +47,8 @@ export interface MultichainSwapWalletAddresses {
     evm: string;
     btc: string;
     tron: string;
+    /** Absent until the account gains its Solana wallet. */
+    sol?: string;
 }
 
 export interface MultichainSwapEstimation {
@@ -99,6 +104,38 @@ const networkOf = (chainId: string): ChainKitNetwork => {
     return network;
 };
 
+const CHAIN_FAMILY: Record<string, CrossSwapChainFamily> = {
+    ton: CrossSwapChainFamily.Ton,
+    tron: CrossSwapChainFamily.Tron,
+    btc: CrossSwapChainFamily.Utxo,
+    sol: CrossSwapChainFamily.Solana
+};
+
+/**
+ * A swap asset built from the multichain backend's own description of it —
+ * a wallet asset row or trading asset details. The pickers list those rather
+ * than the swaps catalog, so no pair restrictions come with the asset: a pair
+ * no route serves surfaces as the quote's `pair_not_allowed`.
+ */
+export const crossSwapAssetOf = (asset: {
+    assetId: string;
+    symbol: string;
+    name: string;
+    decimals: number;
+    image?: string;
+}): CrossSwapAsset => {
+    const network = normalizeSwapNetwork(asset.assetId.split('/')[0]);
+    return normalizeCrossSwapAsset({
+        assetId: asset.assetId,
+        symbol: asset.symbol,
+        name: asset.name,
+        decimals: asset.decimals,
+        image: asset.image || undefined,
+        chainFamily: CHAIN_FAMILY[network] ?? CrossSwapChainFamily.Evm,
+        supportedAggregators: []
+    });
+};
+
 export const isChainKitSwapAsset = (asset: CrossSwapAsset): boolean => {
     const network = normalizeSwapNetwork(asset.chainId.split('/')[0]);
     return isSupportedChainKitNetwork(network);
@@ -143,7 +180,8 @@ const TOKEN_TYPE_SPELLINGS: ReadonlySet<string> = new Set([
     'erc-20',
     'bep20',
     'trc20',
-    'trc10'
+    'trc10',
+    'spl'
 ]);
 
 /**
@@ -162,7 +200,15 @@ export const isSameAssetId = (a: string, b: string): boolean => {
     return key(a) === key(b);
 };
 
-const EVM_SWAP_NETWORKS: ReadonlySet<string> = new Set(['eth', 'base', 'bsc', 'arb']);
+const EVM_SWAP_NETWORKS: ReadonlySet<string> = new Set([
+    'eth',
+    'base',
+    'bsc',
+    'arb',
+    'polygon',
+    'avax',
+    'robinhood'
+]);
 
 export const isEvmSwapNetwork = (network: string): boolean =>
     EVM_SWAP_NETWORKS.has(normalizeSwapNetwork(network));
@@ -175,6 +221,10 @@ export const swapWalletAddress = (
     if (network === 'ton') return addresses.ton;
     if (network === 'btc') return addresses.btc;
     if (network === 'tron') return addresses.tron;
+    if (network === 'sol') {
+        if (!addresses.sol) throw new Error('The account has no Solana wallet');
+        return addresses.sol;
+    }
     return addresses.evm;
 };
 
@@ -182,6 +232,7 @@ const normalizedTokenType = (network: ChainKitNetwork, type: string): string => 
     if (type !== 'token') return type;
     if (network === 'ton') return 'jetton';
     if (network === 'tron') return 'trc20';
+    if (network === 'sol') return 'spl';
     return 'erc20';
 };
 
@@ -346,9 +397,18 @@ export const isSplitTonSwapRoute = (prepared: CrossSwapPrepare): boolean => {
 export const isTokenDepositSwapRoute = (
     sourceAsset: CrossSwapAsset,
     payloads: CrossSwapPayload[] | undefined
-): boolean =>
-    sourceAsset.assetId.split('/')[2] !== 'coin' &&
-    mainPayloadOf(payloads)?.payloadType === CrossSwapPayloadType.AltVmDeposit;
+): boolean => {
+    if (sourceAsset.assetId.split('/')[2] === 'coin') return false;
+    const main = mainPayloadOf(payloads);
+    if (!main) return false;
+    if (main.payloadType === CrossSwapPayloadType.AltVmDeposit) return true;
+    // An EVM leg with no calldata of its own is a deposit chain-kit rebuilds as a transfer of the
+    // token, as iOS reads it: its `value` is the token amount, not native coin.
+    if (main.payloadType !== CrossSwapPayloadType.EvmTx) return false;
+    return main.calldataPayloadType
+        ? main.calldataPayloadType === CrossSwapCalldataPayloadType.Flex
+        : !carriesEvmCalldata(main.payload);
+};
 
 const validatePayload = (
     payload: CrossSwapPayload,
@@ -521,7 +581,10 @@ const quotePayloadType = (
     }
 };
 
-const isFlexPayload = (payload: CrossSwapPayload, swap: MultichainSwapConfirmation): boolean =>
+export const isFlexPayload = (
+    payload: CrossSwapPayload,
+    swap: MultichainSwapConfirmation
+): boolean =>
     quotePayloadType(
         payload,
         quoteProviderOf(swap.prepared.aggregator),

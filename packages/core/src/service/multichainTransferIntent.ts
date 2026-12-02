@@ -4,7 +4,12 @@ import { TransferInitParams } from '../AppSdk';
 import { ChainId } from '../chains/types';
 import { BLOCKCHAIN_NAME } from '../entries/crypto';
 import { TRON_USDT_ASSET } from '../entries/crypto/asset/constants';
-import { areEqAddresses, seeIfValidTonAddress, seeIfValidTronAddress } from '../utils/common';
+import {
+    areEqAddresses,
+    seeIfValidSolanaAddress,
+    seeIfValidTonAddress,
+    seeIfValidTronAddress
+} from '../utils/common';
 import { MultichainWalletAsset } from './multichainWalletService';
 
 export interface MultichainTransferIntent {
@@ -120,6 +125,7 @@ export function chainsValidForRecipient(address: string): ChainId[] {
     if (EVM_RECIPIENT_PATTERN.test(address)) return ['evm'];
     if (seeIfValidTronAddress(address)) return ['tron'];
     if (seeIfValidTonAddress(address)) return ['ton'];
+    if (seeIfValidSolanaAddress(address)) return ['sol'];
     if (BTC_RECIPIENT_PATTERN.test(address)) return ['btc'];
     return [];
 }

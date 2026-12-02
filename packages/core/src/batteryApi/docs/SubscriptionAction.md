@@ -1,16 +1,18 @@
+
 # SubscriptionAction
+
 
 ## Properties
 
-| Name           | Type                                |
-| -------------- | ----------------------------------- |
-| `subscriber`   | [AccountAddress](AccountAddress.md) |
-| `subscription` | string                              |
-| `beneficiary`  | [AccountAddress](AccountAddress.md) |
-| `admin`        | [AccountAddress](AccountAddress.md) |
-| `amount`       | number                              |
-| `price`        | [Price](Price.md)                   |
-| `initial`      | boolean                             |
+Name | Type
+------------ | -------------
+`subscriber` | [AccountAddress](AccountAddress.md)
+`subscription` | string
+`beneficiary` | [AccountAddress](AccountAddress.md)
+`admin` | [AccountAddress](AccountAddress.md)
+`amount` | number
+`price` | [Price](Price.md)
+`initial` | boolean
 
 ## Example
 
@@ -39,5 +41,6 @@ const exampleParsed = JSON.parse(exampleJSON) as SubscriptionAction
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

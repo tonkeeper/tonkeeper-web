@@ -13,12 +13,14 @@ OUTPUT_FILE="./battery-api.yml"
 
 echo "Downloading Swagger files..."
 curl -fsSL "https://raw.githubusercontent.com/tonkeeper/opentonapi/refs/heads/master/api/openapi.yml" -o "$WORKDIR/tonapi.yml"
-# custodial-battery is private: raw.githubusercontent.com ignores a `?token=` query and answers a
-# 404 page, so the file comes through the contents API with the token as a header.
+# The backend spec lives in an internal GitLab; mobile_private/shared/api/battery.yaml is its
+# synced copy that the native apps generate from. The repo is private: raw.githubusercontent.com
+# ignores a `?token=` query and answers a 404 page, so the file comes through the contents API
+# with the token as a header.
 curl -fsSL \
     -H "Authorization: Bearer ${GITHUB_TOKEN}" \
     -H "Accept: application/vnd.github.raw" \
-    "https://api.github.com/repos/tonkeeper/custodial-battery/contents/api/battery-api.yml?ref=master" \
+    "https://api.github.com/repos/tonkeeper/mobile_private/contents/shared/api/battery.yaml?ref=${BATTERY_SPEC_BRANCH:-dev}" \
     -o "$WORKDIR/battery-api.yml"
 
 if [[ ! -s "$WORKDIR/tonapi.yml" || ! -s "$WORKDIR/battery-api.yml" ]]; then

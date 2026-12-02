@@ -1,9 +1,11 @@
 import { FC } from 'react';
 import { AccountMultichain } from '@tonkeeper/core/dist/entries/account';
 import { formatAddress, toShortValue } from '@tonkeeper/core/dist/utils/common';
+import { isNewMultichainNetwork } from '@tonkeeper/core/dist/service/multichainNewNetworks';
 import { cn } from '../../libs/css';
 import { useAppSdk } from '../../hooks/appSdk';
 import { useActiveAccount, useActiveTonNetwork } from '../../state/wallet';
+import { useUnregisteredMultichainNetworks } from '../../state/multichainNewNetworks';
 import { useTranslation } from '../../hooks/translation';
 import IcQrCode28 from '../../icons/components/IcQrCode28';
 import IcCopy16 from '../../icons/components/IcCopy16';
@@ -22,15 +24,20 @@ export interface ReceiveRow {
  * Returns `RECEIVE_CHAINS` augmented with the multichain account's
  * address for each row. EVM L1/L2 rows share the same `rawAddress`.
  * Rows whose `chainId` isn't enabled on the active account are
- * dropped — the user can't receive what they don't have a key for.
+ * dropped — the user can't receive what they don't have a key for — and so
+ * are new networks the backend doesn't index for the wallet yet.
  */
 export const useReceiveRows = (): ReceiveRow[] => {
     const account = useActiveAccount();
     const network = useActiveTonNetwork();
+    const { data: unregistered } = useUnregisteredMultichainNetworks(
+        account instanceof AccountMultichain ? account.multichainWalletId : undefined
+    );
 
     if (!(account instanceof AccountMultichain)) return [];
 
     return RECEIVE_CHAINS.flatMap(chain => {
+        if (unregistered?.some(id => id === chain.id)) return [];
         const wallet = account.getWalletByChain(chain.chainId);
         if (!wallet) return [];
         const address =
@@ -74,8 +81,15 @@ export const ReceiveChainList: FC<ReceiveChainListProps> = ({ onSelect }) => {
                             <div className="h-11 w-11 [&>svg]:h-11 [&>svg]:w-11">{chain.icon}</div>
                         </div>
                         <div className="flex min-w-0 flex-1 flex-col">
-                            <span className="truncate text-label1 text-textPrimary">
-                                {chain.displayName}
+                            <span className="flex min-w-0 items-center gap-1.5">
+                                <span className="truncate text-label1 text-textPrimary">
+                                    {chain.displayName}
+                                </span>
+                                {isNewMultichainNetwork(chain.id) && (
+                                    <span className="inline-flex shrink-0 items-center rounded-extraExtraSmall bg-[color-mix(in_srgb,var(--tk-accent-blue)_16%,transparent)] px-[5px] py-0.5 text-[10px] font-semibold uppercase leading-[14px] text-accentBlue">
+                                        {t('wallet_asset_favorites_new_badge')}
+                                    </span>
+                                )}
                             </span>
                             <span className="truncate text-body2 text-textSecondary">
                                 {toShortValue(address)}

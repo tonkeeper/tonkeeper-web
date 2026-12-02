@@ -120,7 +120,7 @@ const makeWallet = (rawAddress = '0:abc') => ({
 });
 
 const makeSendTransactionRequest = (
-    payload: Record<string, unknown> = { messages: [] }
+    payload: Record<string, unknown> = { valid_until: 9999999999, messages: [] }
 ): TonConnectAppRequest<'http'> => ({
     connection: makeConnection(),
     request: {
@@ -193,7 +193,10 @@ describe('TonConnectSSE.handleMessage', () => {
     describe('sendTransaction', () => {
         it('forwards to listeners.onRequest when validation passes', async () => {
             const { handleMessage, onRequest } = await setupSse();
-            const payload = { messages: [{ address: '0:dead', amount: '1' }] };
+            const payload = {
+                valid_until: 9999999999,
+                messages: [{ address: '0:dead', amount: '1' }]
+            };
 
             await handleMessage(makeSendTransactionRequest(payload));
 
@@ -225,7 +228,8 @@ describe('TonConnectSSE.handleMessage', () => {
 
             await handleMessage(
                 makeSendTransactionRequest({
-                    from: '0:deadbeef',
+                    valid_until: 9999999999,
+                    from: `0:${'d'.repeat(64)}`,
                     messages: []
                 })
             );
@@ -282,6 +286,44 @@ describe('TonConnectSSE.handleMessage', () => {
         });
     });
 
+    describe('payload schema', () => {
+        it('rejects sendTransaction without valid_until', async () => {
+            const { handleMessage, onRequest } = await setupSse();
+
+            await handleMessage(makeSendTransactionRequest({ messages: [] }));
+
+            expect(onRequest).not.toHaveBeenCalled();
+            expect(mocks.checkTonConnectFromAndNetwork).not.toHaveBeenCalled();
+            expect(mocks.replyHttpBadRequestResponse).toHaveBeenCalledWith(
+                expect.objectContaining({ message: 'Invalid payload schema' })
+            );
+        });
+
+        it('rejects sendTransaction with malformed JSON', async () => {
+            const { handleMessage, onRequest } = await setupSse();
+            const request = makeSendTransactionRequest();
+            request.request.params = ['{not json'];
+
+            await handleMessage(request);
+
+            expect(onRequest).not.toHaveBeenCalled();
+            expect(mocks.replyHttpBadRequestResponse).toHaveBeenCalledWith(
+                expect.objectContaining({ message: 'Invalid payload schema' })
+            );
+        });
+
+        it('rejects signData without text for type text', async () => {
+            const { handleMessage, onRequest } = await setupSse();
+
+            await handleMessage(makeSignDataRequest({ type: 'text' }));
+
+            expect(onRequest).not.toHaveBeenCalled();
+            expect(mocks.replyHttpBadRequestResponse).toHaveBeenCalledWith(
+                expect.objectContaining({ message: 'Invalid payload schema' })
+            );
+        });
+    });
+
     describe('signData', () => {
         it('forwards to listeners.onRequest when validation passes', async () => {
             const { handleMessage, onRequest } = await setupSse();
@@ -314,7 +356,7 @@ describe('TonConnectSSE.handleMessage', () => {
                 makeSignDataRequest({
                     type: 'text',
                     text: 'hi',
-                    from: '0:other'
+                    from: `0:${'e'.repeat(64)}`
                 })
             );
 

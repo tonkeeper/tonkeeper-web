@@ -2,6 +2,7 @@ import { Account } from '@tonkeeper/core/dist/entries/account';
 import { MultichainPromo } from '@tonkeeper/uikit/dist/components/modals/MultichainPromoModal';
 import { HomeMultichain } from '@tonkeeper/uikit/dist/pages/home/multichain/HomeMultichain';
 import { MultichainBackgroundElements } from '@tonkeeper/uikit/dist/pages/home/multichain/MultichainBackgroundElements';
+import { MultichainNewNetworksPrompt } from '@tonkeeper/uikit/dist/pages/home/multichain/newNetworks/MultichainNewNetworksPrompt';
 import { MultichainAssetPage } from '@tonkeeper/uikit/dist/pages/home/multichain/asset/MultichainAssetPage';
 import { MultichainHistory } from '@tonkeeper/uikit/dist/pages/home/multichain/history/MultichainHistory';
 import { MultichainCollectiblesPage } from '@tonkeeper/uikit/dist/pages/home/multichain/collectibles/MultichainCollectiblesPage';
@@ -255,6 +256,7 @@ const MultichainMobileContent: FC<{ standalone: boolean }> = ({ standalone }) =>
                 </Switch>
             </MultichainScrollRoot>
             <MultichainBackgroundElements />
+            <MultichainNewNetworksPrompt />
             <Suspense>
                 <UrlTonConnectSubscription />
                 <MultichainConnectSubscription />

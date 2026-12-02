@@ -1,14 +1,16 @@
+
 # PurchaseAction
+
 
 ## Properties
 
-| Name          | Type                                |
-| ------------- | ----------------------------------- |
-| `source`      | [AccountAddress](AccountAddress.md) |
-| `destination` | [AccountAddress](AccountAddress.md) |
-| `invoiceId`   | string                              |
-| `amount`      | [Price](Price.md)                   |
-| `metadata`    | [Metadata](Metadata.md)             |
+Name | Type
+------------ | -------------
+`source` | [AccountAddress](AccountAddress.md)
+`destination` | [AccountAddress](AccountAddress.md)
+`invoiceId` | string
+`amount` | [Price](Price.md)
+`metadata` | [Metadata](Metadata.md)
 
 ## Example
 
@@ -35,5 +37,6 @@ const exampleParsed = JSON.parse(exampleJSON) as PurchaseAction
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

@@ -294,6 +294,43 @@ test('AssetPicker holds a skeleton until the server answers', async ({ mount }) 
     await expect(c.getByText('Not Found')).toHaveCount(0);
 });
 
+test('AssetPicker offers chips for the given networks, not just the listed ones', async ({
+    mount
+}) => {
+    let reported: string | undefined;
+    const c = await mount(
+        <div className="flex h-[560px] w-[358px] flex-col">
+            <AssetPicker
+                assets={[ton]}
+                walletAssets={walletAssets}
+                networks={['ton', 'sol']}
+                counterpart={undefined}
+                selected={undefined}
+                onSelect={() => {}}
+                onSearchChange={(_, chainId) => (reported = chainId)}
+            />
+        </div>
+    );
+    await c.getByRole('button', { name: 'Solana', exact: true }).click();
+    expect(reported).toBe('sol/mainnet');
+});
+
+test('AssetPicker holds a skeleton while its list loads', async ({ mount }) => {
+    const c = await mount(
+        <div className="flex h-[560px] w-[358px] flex-col">
+            <AssetPicker
+                assets={[]}
+                loading
+                walletAssets={walletAssets}
+                counterpart={undefined}
+                selected={undefined}
+                onSelect={() => {}}
+            />
+        </div>
+    );
+    await expect(c.getByText('Not Found')).toHaveCount(0);
+});
+
 test('AssetPicker chain chip narrows the list to one network', async ({ mount }) => {
     let reported: { query: string; chainId: string | undefined } | undefined;
     const c = await mount(

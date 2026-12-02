@@ -5,7 +5,7 @@ import {
     setEvmInjectedConnection
 } from '@tonkeeper/core/dist/service/evmInjectedConnectionsService';
 import {
-    WALLET_CONNECT_NETWORKS,
+    WALLET_CONNECT_EVM_NETWORKS,
     evmHexChainIdOf
 } from '@tonkeeper/core/dist/service/walletConnect/wcChains';
 import { DAppPageMeta } from '../../../entries/message';
@@ -36,7 +36,7 @@ class EvmRpcError extends Error {
     }
 }
 
-const SUPPORTED_CHAIN_IDS = new Set(WALLET_CONNECT_NETWORKS.map(evmHexChainIdOf));
+const SUPPORTED_CHAIN_IDS = new Set(WALLET_CONNECT_EVM_NETWORKS.map(evmHexChainIdOf));
 const DEFAULT_CHAIN_ID = evmHexChainIdOf('eth');
 
 const removeConnection = async (origin: string): Promise<void> => {

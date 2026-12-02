@@ -6,7 +6,6 @@ import {
     crossSwapQuoteRequestOptions,
     decodeCrossSwapJson,
     encodeCrossSwapJson,
-    fetchCrossSwapAsset,
     fetchCrossSwapAssets,
     fetchCrossSwapConfig,
     normalizeCrossSwapAsset,
@@ -102,65 +101,6 @@ describe('normalizeCrossSwapAsset', () => {
         } as unknown as CrossSwapAsset;
 
         expect(normalizeCrossSwapAsset(asset).chainId).toBe('eth/mainnet');
-    });
-});
-
-describe('fetchCrossSwapAsset', () => {
-    it('loads one asset by its snake_case query id and normalizes it', async () => {
-        const fetchMock = vi.fn().mockResolvedValue(
-            new Response(
-                JSON.stringify({
-                    asset_id: 'eth/mainnet/token/0x0e29e5abbb5fd88e28b2d355774e73bd47de3bcd',
-                    chain_family: 'EVM',
-                    symbol: 'HAKKA',
-                    name: 'Hakka.Finance',
-                    decimals: 18,
-                    supported_aggregators: ['swapsxyz']
-                }),
-                { headers: { 'Content-Type': 'application/json; charset=utf-8' } }
-            )
-        );
-        vi.stubGlobal('fetch', fetchMock);
-
-        const asset = await fetchCrossSwapAsset(
-            'https://swap.tonkeeper.com',
-            'eth/mainnet/token/0x0e29e5abbb5fd88e28b2d355774e73bd47de3bcd',
-            { platform: 'web' }
-        );
-
-        expect(asset).toMatchObject({
-            assetId: 'eth/mainnet/token/0x0e29e5abbb5fd88e28b2d355774e73bd47de3bcd',
-            chainId: 'eth/mainnet',
-            symbol: 'HAKKA'
-        });
-        expect(fetchMock).toHaveBeenCalledWith(
-            'https://swap.tonkeeper.com/v2/crosschain/asset?asset_id=eth%2Fmainnet%2Ftoken%2F0x0e29e5abbb5fd88e28b2d355774e73bd47de3bcd&platform=web',
-            expect.any(Object)
-        );
-    });
-
-    it('resolves to undefined for an asset the catalog does not know', async () => {
-        vi.stubGlobal(
-            'fetch',
-            vi.fn().mockResolvedValue(
-                new Response(JSON.stringify({ error: 'not found' }), {
-                    status: 404,
-                    headers: { 'Content-Type': 'application/json' }
-                })
-            )
-        );
-
-        await expect(
-            fetchCrossSwapAsset('https://swap.tonkeeper.com', 'eth/mainnet/token/0xdead')
-        ).resolves.toBeUndefined();
-    });
-
-    it('rethrows other failures', async () => {
-        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('boom', { status: 500 })));
-
-        await expect(
-            fetchCrossSwapAsset('https://swap.tonkeeper.com', 'eth/mainnet/token/0xdead')
-        ).rejects.toBeInstanceOf(Error);
     });
 });
 

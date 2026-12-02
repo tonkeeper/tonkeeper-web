@@ -66,6 +66,7 @@ import { useDebuggingTools } from '@tonkeeper/uikit/dist/hooks/useDebuggingTools
 import { AppProRoute, AppRoute, MultichainRoute } from '@tonkeeper/uikit/dist/libs/routes';
 import { HomeMultichain } from '@tonkeeper/uikit/dist/pages/home/multichain/HomeMultichain';
 import { MultichainBackgroundElements } from '@tonkeeper/uikit/dist/pages/home/multichain/MultichainBackgroundElements';
+import { MultichainNewNetworksPrompt } from '@tonkeeper/uikit/dist/pages/home/multichain/newNetworks/MultichainNewNetworksPrompt';
 import { MultichainAssetPage } from '@tonkeeper/uikit/dist/pages/home/multichain/asset/MultichainAssetPage';
 import { MultichainDesktopShell } from '@tonkeeper/uikit/dist/pages/home/multichain/desktop/MultichainDesktopShell';
 import { MultichainHistory } from '@tonkeeper/uikit/dist/pages/home/multichain/history/MultichainHistory';
@@ -425,6 +426,7 @@ export const Content: FC<{
                     </Switch>
                 </MultichainDesktopShell>
                 <MultichainBackgroundElements />
+                <MultichainNewNetworksPrompt afterKeychainPasswordModal />
                 <TonConnectSubscription />
                 <DeepLinkSubscription />
                 <MultichainConnectSubscription />

@@ -6,7 +6,7 @@ import { useNotifyErrorHandle } from '../useNotification';
 import { EXTERNAL_SENDER_CHOICE, useGetEstimationSender } from './useSender';
 import { useTonAssetTransferService } from './useBlockchainService';
 import { isAccountTonWalletStandard } from '@tonkeeper/core/dist/entries/account';
-import { useActiveAccount } from '../../state/wallet';
+import { useActiveAccount, useActiveApi } from '../../state/wallet';
 import { TonEstimation } from '@tonkeeper/core/dist/entries/send';
 
 export function useEstimateMultiTransfer(form: MultiSendFormTokenized, asset: TonAsset) {
@@ -14,6 +14,7 @@ export function useEstimateMultiTransfer(form: MultiSendFormTokenized, asset: To
     const getSender = useGetEstimationSender(EXTERNAL_SENDER_CHOICE);
     const transferService = useTonAssetTransferService();
     const account = useActiveAccount();
+    const api = useActiveApi();
 
     return useQuery<TonEstimation, Error>(
         ['multi-transfer-estimate'],
@@ -29,7 +30,7 @@ export function useEstimateMultiTransfer(form: MultiSendFormTokenized, asset: To
 
                 return await transferService.estimate(
                     await getSender!(),
-                    multiSendFormToTransferMessages(asset, form)
+                    await multiSendFormToTransferMessages(api, asset, form)
                 );
             } catch (e) {
                 await notifyError(e);

@@ -11,6 +11,7 @@ import {
 } from '@tonkeeper/core/dist/tonkeeperApi/tonendpoint';
 import { setAppVersionHeaders } from '@tonkeeper/core/dist/utils/appVersion';
 import { applyMultichainEndpoints } from '@tonkeeper/core/dist/service/multichainEndpoints';
+import { setTradingClientParams } from '@tonkeeper/core/dist/service/tradingService';
 import { useMemo } from 'react';
 import { useAppContext } from '../hooks/appContext';
 import { QueryKey, TonkeeperApiKey } from '../libs/queryKey';
@@ -36,8 +37,9 @@ export const useTonendpoint = ({
     return useMemo(() => {
         // Seed the X-App-* headers used by the header-based backends (Battery,
         // Pro). The header platform is always 'web'; the per-app platform is
-        // carried by the query-param backends (boot/api/swap) instead.
+        // carried by the query-param backends (boot/api/swap/trading) instead.
         setAppVersionHeaders({ version: build });
+        setTradingClientParams({ platform, build });
         return new Tonendpoint({
             build,
             network,

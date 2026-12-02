@@ -1,11 +1,6 @@
 import { FC, Suspense, useMemo } from 'react';
 import BigNumber from 'bignumber.js';
 
-import {
-    MultichainTransferInput,
-    parseTransferAsset
-} from '@tonkeeper/core/dist/service/chainkit/multichainTransferService';
-import { chainKitAddressTypeOfWallet } from '@tonkeeper/core/dist/service/chainkit/chainKitClient';
 import { isChainKitInsufficientFunds } from '@tonkeeper/core/dist/service/chainkit/chainKitErrors';
 import { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
 
@@ -16,7 +11,11 @@ import { useTranslation } from '../../../hooks/translation';
 import { useAppContext } from '../../../hooks/appContext';
 import IcBatteryFlash44 from '../../../icons/components/IcBatteryFlash44';
 import { TRON_SENDER_TYPE } from '../../../hooks/blockchain/sender/useTronSender';
-import { useActiveWalletForChain } from '../../../state/wallet';
+import { useChainKitTransferInput } from '../../../state/multichain/transfer/useChainKitTransferInput';
+import {
+    isEvmGaslessCandidate,
+    useEvmRelayedChain
+} from '../../../state/multichain/evm-gasless/useEvmGasless';
 import {
     useMultichainEstimateTransfer,
     useMultichainSendTransfer
@@ -45,6 +44,7 @@ import {
 } from '../../../state/multichain/transfer/useMultichainTronUsdtTransfer';
 import { parseAssetIdHead } from '../../../pages/home/multichain/multichain-utils';
 import { NetworkFeeValue } from './NetworkFeeValue';
+import { EvmGaslessSendConfirmScreen } from './EvmGaslessSendConfirmScreen';
 import {
     FeeMethodEstimate,
     RelayedSendConfirm,
@@ -65,8 +65,9 @@ const TON_COIN_ASSET_ID = 'ton/mainnet/coin';
 /**
  * Confirm step of the multichain send flow, forked on the asset the way the
  * native apps do: TON jettons and TRON USD₮ go through the legacy relays and
- * get the fee-method picker; everything else, the TON coin included, pays
- * the fee in the chain coin through chain-kit with a plain fee row.
+ * get the fee-method picker, and so do EVM assets on a chain the relayer
+ * lists; everything else, the TON coin included, pays the fee in the chain
+ * coin through chain-kit with a plain fee row.
  */
 export const SendConfirmScreen: FC<SendConfirmScreenProps> = props => {
     const { asset } = props.state;
@@ -86,37 +87,33 @@ export const SendConfirmScreen: FC<SendConfirmScreenProps> = props => {
             </Suspense>
         );
     }
+    if (isEvmGaslessCandidate(asset.assetId)) {
+        return <EvmSendConfirmScreen {...props} />;
+    }
     return <ChainKitSendConfirmScreen {...props} />;
+};
+
+/** The relayer config decides: a chain it lists gets the fee-method picker, any other the plain coin fee. */
+const EvmSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
+    const { relayed } = useEvmRelayedChain(props.state.asset.assetId);
+    return relayed === false ? (
+        <ChainKitSendConfirmScreen {...props} />
+    ) : (
+        <EvmGaslessSendConfirmScreen {...props} />
+    );
 };
 
 const ChainKitSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
     const { isOpen, state } = props;
     const { t } = useTranslation();
     const { fiat } = useAppContext();
-    const fromWallet = useActiveWalletForChain(state.asset.chain);
 
     const send = useMultichainSendTransfer();
 
     const { asset } = state;
     const network = parseAssetIdHead(asset.assetId).network;
 
-    const input = useMemo<MultichainTransferInput | undefined>(() => {
-        const parsed = parseTransferAsset(asset.assetId, {
-            symbol: asset.symbol,
-            name: asset.name,
-            decimals: asset.decimals
-        });
-        if (!parsed || !fromWallet?.rawAddress) return undefined;
-        return {
-            asset: parsed,
-            fromAddress: fromWallet.rawAddress,
-            fromAddressType: chainKitAddressTypeOfWallet(fromWallet),
-            toAddress: state.toAddress,
-            amount: state.amount,
-            isMax: state.isMax,
-            comment: state.comment
-        };
-    }, [asset, fromWallet, state]);
+    const input = useChainKitTransferInput(asset, state);
 
     const estimate = useMultichainEstimateTransfer({ input, enabled: isOpen && !!input });
     const nativeAsset = useNativeAsset(network);

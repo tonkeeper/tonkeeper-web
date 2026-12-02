@@ -64,6 +64,7 @@ export { default as IcMessageBubble28 } from './IcMessageBubble28';
 export { default as IcMinus28 } from './IcMinus28';
 export { default as IcMinusOutline28 } from './IcMinusOutline28';
 export { default as IcPencilOutline28 } from './IcPencilOutline28';
+export { default as IcPercentOutline28 } from './IcPercentOutline28';
 export { default as IcPlus16 } from './IcPlus16';
 export { default as IcPlus28 } from './IcPlus28';
 export { default as IcPlusOutline28 } from './IcPlusOutline28';

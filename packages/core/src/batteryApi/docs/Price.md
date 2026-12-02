@@ -1,16 +1,18 @@
+
 # Price
+
 
 ## Properties
 
-| Name           | Type                            |
-| -------------- | ------------------------------- |
-| `currencyType` | [CurrencyType](CurrencyType.md) |
-| `value`        | string                          |
-| `decimals`     | number                          |
-| `tokenName`    | string                          |
-| `verification` | [TrustType](TrustType.md)       |
-| `image`        | string                          |
-| `jetton`       | string                          |
+Name | Type
+------------ | -------------
+`currencyType` | [CurrencyType](CurrencyType.md)
+`value` | string
+`decimals` | number
+`tokenName` | string
+`verification` | [TrustType](TrustType.md)
+`image` | string
+`jetton` | string
 
 ## Example
 
@@ -39,5 +41,6 @@ const exampleParsed = JSON.parse(exampleJSON) as Price
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

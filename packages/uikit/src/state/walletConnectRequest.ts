@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { AccountMultichain } from '@tonkeeper/core/dist/entries/account';
 import { walletConnectService } from '@tonkeeper/core/dist/service/walletConnect/walletConnectService';
+import { sessionAddressesOn } from '@tonkeeper/core/dist/service/walletConnect/wcChains';
 import {
     estimateWalletConnectSendFee,
     executeWalletConnectRequest
@@ -57,13 +58,20 @@ export const useWalletConnectRequestAccount = (
         const meta = sessions?.find(s => s.topic === request.topic)?.meta;
         const byMeta = meta && multichain.find(a => a.id === meta.accountId);
         if (byMeta) return byMeta;
-        const chain = request.network === 'tron' ? 'tron' : 'evm';
+        const chain =
+            request.network === 'tron' || request.network === 'sol' ? request.network : 'evm';
+        // Solana requests may leave out the signer; the session then names it.
+        const session = walletConnectService.getActiveSessions()[request.topic];
+        const address =
+            request.address ||
+            (session ? sessionAddressesOn(session.namespaces, request.network)[0] : undefined);
+        if (!address) return undefined;
         return multichain.find(account => {
             const wallet = account.getWalletByChain(chain);
             if (!wallet || !('rawAddress' in wallet)) return false;
-            return chain === 'tron'
-                ? wallet.rawAddress === request.address
-                : wallet.rawAddress.toLowerCase() === request.address.toLowerCase();
+            return chain === 'evm'
+                ? wallet.rawAddress.toLowerCase() === address.toLowerCase()
+                : wallet.rawAddress === address;
         });
     }, [request, accounts, sessions]);
 };

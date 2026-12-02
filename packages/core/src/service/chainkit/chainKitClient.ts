@@ -21,11 +21,19 @@ import { isStandardTonWallet, WalletVersion } from '../../entries/wallet';
  * concrete networks here because chain-kit selects gas rules, chain id,
  * and node provider per network — Ethereum, Base, BSC (`Smartchain`),
  * and Arbitrum are distinct `Chain` constants, not one "EVM" chain.
- *
- * `polygon` / `avalanche` / `sol` are intentionally absent, so a transfer
- * on those networks is never constructed and the caller must surface that.
  */
-export type ChainKitNetwork = 'ton' | 'eth' | 'base' | 'bsc' | 'arb' | 'btc' | 'tron';
+export type ChainKitNetwork =
+    | 'ton'
+    | 'eth'
+    | 'base'
+    | 'bsc'
+    | 'arb'
+    | 'polygon'
+    | 'avax'
+    | 'robinhood'
+    | 'btc'
+    | 'tron'
+    | 'sol';
 
 const CHAINKIT_CHAIN: Record<ChainKitNetwork, () => Chain> = {
     ton: () => chainkit().Chain.Ton.Mainnet,
@@ -33,8 +41,12 @@ const CHAINKIT_CHAIN: Record<ChainKitNetwork, () => Chain> = {
     base: () => chainkit().Chain.Base.Mainnet,
     bsc: () => chainkit().Chain.Smartchain.Mainnet,
     arb: () => chainkit().Chain.Arbitrum.Mainnet,
+    polygon: () => chainkit().Chain.Polygon.Mainnet,
+    avax: () => chainkit().Chain.Avalanche.Mainnet,
+    robinhood: () => chainkit().Chain.Robinhood.Mainnet,
     btc: () => chainkit().Chain.Bitcoin.Mainnet,
-    tron: () => chainkit().Chain.Tron.Mainnet
+    tron: () => chainkit().Chain.Tron.Mainnet,
+    sol: () => chainkit().Chain.Solana.Mainnet
 };
 
 export const isSupportedChainKitNetwork = (head: string): head is ChainKitNetwork =>

@@ -10,10 +10,14 @@ import IcChainBase20 from '../../icons/components/IcChainBase20';
 import IcChainArb20 from '../../icons/components/IcChainArb20';
 import IcChainBsc20 from '../../icons/components/IcChainBsc20';
 import IcChainTron20 from '../../icons/components/IcChainTron20';
+import IcChainSol20 from '../../icons/components/IcChainSol20';
+import IcChainPolygon20 from '../../icons/components/IcChainPolygon20';
+import IcChainAvalanche20 from '../../icons/components/IcChainAvalanche20';
+import IcChainRobinhood20 from '../../icons/components/IcChainRobinhood20';
 
 /**
  * One row per network the user can receive funds on. EVM L1/L2s
- * (Ethereum, BNB Smart Chain, Base, Arbitrum, …) collapse into the single
+ * (Ethereum, BSC, Base, Arbitrum, Polygon, …) collapse into the single
  * `'evm'` `ChainId` at the account-model layer — every EVM row in
  * the picker shows the same `rawAddress` from `getWalletByChain('evm')`.
  *
@@ -68,7 +72,7 @@ const RECEIVE_CHAIN_BY_ID: Record<MultichainChainCode, ReceiveChain> = {
     bsc: {
         id: 'bsc',
         chainId: 'evm',
-        displayName: 'BNB Smart Chain',
+        displayName: 'BSC',
         nativeSymbol: 'BNB',
         icon: <IcChainBsc20 />
     },
@@ -78,6 +82,34 @@ const RECEIVE_CHAIN_BY_ID: Record<MultichainChainCode, ReceiveChain> = {
         displayName: 'Arbitrum',
         nativeSymbol: 'Ether',
         icon: <IcChainArb20 />
+    },
+    sol: {
+        id: 'sol',
+        chainId: 'sol',
+        displayName: 'Solana',
+        nativeSymbol: 'SOL',
+        icon: <IcChainSol20 />
+    },
+    polygon: {
+        id: 'polygon',
+        chainId: 'evm',
+        displayName: 'Polygon',
+        nativeSymbol: 'POL',
+        icon: <IcChainPolygon20 />
+    },
+    avax: {
+        id: 'avax',
+        chainId: 'evm',
+        displayName: 'Avalanche',
+        nativeSymbol: 'AVAX',
+        icon: <IcChainAvalanche20 />
+    },
+    robinhood: {
+        id: 'robinhood',
+        chainId: 'evm',
+        displayName: 'Robinhood',
+        nativeSymbol: 'Ether',
+        icon: <IcChainRobinhood20 />
     }
 };
 
@@ -87,8 +119,8 @@ export const RECEIVE_CHAINS: ReceiveChain[] = MULTICHAIN_CHAIN_DISPLAY_ORDER.map
 
 /**
  * Resolves the backend network head of an asset id (`eth/mainnet/coin` →
- * `'eth'`) to its receive row. Networks the picker doesn't list (Polygon,
- * Solana, …) resolve to `undefined`.
+ * `'eth'`) to its receive row. Networks the picker doesn't list resolve to
+ * `undefined`.
  */
 export function receiveChainForNetwork(network: string): ReceiveChain | undefined {
     return RECEIVE_CHAINS.find(chain => chain.id === network);

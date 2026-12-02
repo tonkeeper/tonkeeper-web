@@ -27,8 +27,8 @@ import { getAccountSecret } from '../../mnemonic';
  * Synchronous per-chain address validator (chain-kit address parsing).
  * Returns `false` until chain-kit has finished its async lifecycle —
  * `ensureReady()` is fired once on mount so the first real keystroke
- * validates. EVM networks (eth/base/bsc/arb) share one address format,
- * so the coarse `ChainId` is the right granularity here.
+ * validates. Every EVM network shares one address format, so the coarse
+ * `ChainId` is the right granularity here.
  */
 export const useChainAddressValidator = (chain: ChainId): ((address: string) => boolean) => {
     return useCallback(

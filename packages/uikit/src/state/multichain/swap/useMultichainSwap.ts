@@ -1,12 +1,16 @@
 import { useMemo, useRef } from 'react';
-import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+    QueryClient,
+    useInfiniteQuery,
+    useMutation,
+    useQuery,
+    useQueryClient
+} from '@tanstack/react-query';
 
 import {
     createCrossSwapQuote,
     CrossSwapApprovalMode,
     crossSwapQuoteRequestOptions,
-    fetchCrossSwapAsset,
-    fetchCrossSwapAssets,
     fetchCrossSwapConfig,
     prepareCrossSwapRoute
 } from '@tonkeeper/core/dist/swapsApi';
@@ -20,6 +24,7 @@ import type {
     CrossSwapRoute
 } from '@tonkeeper/core/dist/swapsApi';
 import {
+    crossSwapAssetOf,
     estimateMultichainSwap,
     executeMultichainSwap,
     isChainKitSwapAsset,
@@ -28,6 +33,14 @@ import {
     swapWalletAddress
 } from '@tonkeeper/core/dist/service/chainkit/multichainSwapService';
 import { multichainApiWalletCredentials } from '@tonkeeper/core/dist/service/chainkit/walletAuthService';
+import {
+    getMultichainWalletAssets,
+    isForeignAccountAsset,
+    multichainOwnedAccountTypes,
+    MultichainWalletAsset
+} from '@tonkeeper/core/dist/service/multichainWalletService';
+import { getAssetDetails } from '@tonkeeper/core/dist/service/tradingService';
+import { ResponseError } from '@tonkeeper/core/dist/tradingApiGenerated';
 import type { Account } from '@tonkeeper/core/dist/entries/account';
 
 import { useAppSdk } from '../../../hooks/appSdk';
@@ -36,6 +49,7 @@ import { runSwapRedOperation, toSwapAnalyticsAssetId } from '../../../hooks/anal
 import { anyOfKeysParts, QueryKey } from '../../../libs/queryKey';
 import { registerPendingActivity, schedulePostBroadcastRefresh } from '../transfer/pendingActivity';
 import { getAccountSecret } from '../../mnemonic';
+import { useUserFiat } from '../../fiat';
 import { useSwapsConfig } from '../../swap/useSwapsConfig';
 import { useActiveAccount } from '../../wallet';
 
@@ -51,7 +65,8 @@ export const useMultichainSwapAddresses = (): MultichainSwapWalletAddresses | un
             ton: account.activeTonWallet.rawAddress,
             evm: evm.rawAddress,
             btc: btc.rawAddress,
-            tron: tron.rawAddress
+            tron: tron.rawAddress,
+            sol: account.getWalletByChain('sol')?.rawAddress
         };
     }, [account]);
 };
@@ -68,39 +83,112 @@ const isSwappableHere = (
     }
 };
 
-export const useCrossSwapAssets = () => {
-    const { baseUrl, queryParams } = useSwapsConfig();
+const SWAP_PICKER_PAGE_SIZE = 50;
+
+export type SwapPickerSide = 'source' | 'destination';
+
+export interface SwapPickerAsset {
+    asset: CrossSwapAsset;
+    /** The wallet's row for it: balance and price, also for assets the wallet has never held. */
+    walletAsset: MultichainWalletAsset;
+}
+
+/**
+ * Picker rows: the wallet's assets carrying the `swap` capability, in the
+ * backend's order and paged by its cursor, as the native pickers list them.
+ * The source side lists only what the wallet can spend; the destination side
+ * lists every swappable asset, hidden and never-held ones included. Rows of
+ * TON versions the account does not hold, and of chains this wallet cannot
+ * swap on, are left out.
+ */
+export const useSwapPickerAssets = (args: {
+    side: SwapPickerSide;
+    search: string;
+    chain?: string;
+    enabled: boolean;
+}) => {
+    const account = useActiveAccount();
+    const fiat = useUserFiat();
     const addresses = useMultichainSwapAddresses();
-    return useQuery<CrossSwapAsset[], Error>(
-        [QueryKey.crossSwapAssets, baseUrl, queryParams],
-        async () => {
-            const assets = await fetchCrossSwapAssets(baseUrl, { limit: 1000 }, queryParams);
-            return assets.filter(asset => isSwappableHere(asset, addresses));
-        },
+    const credentials = multichainApiWalletCredentials(account);
+    const walletId = credentials?.walletId;
+    const ownedAccountTypes = useMemo(
+        () => (account.type === 'multichain' ? multichainOwnedAccountTypes(account) : {}),
+        [account]
+    );
+
+    const query = useInfiniteQuery(
+        [QueryKey.crossSwapAssets, walletId, fiat, args.side, args.search, args.chain],
+        ({ pageParam }) =>
+            getMultichainWalletAssets({
+                walletId: walletId!,
+                walletAuthKey: credentials?.walletAuthKey,
+                currency: fiat,
+                capabilities: ['swap'],
+                chain: args.chain,
+                search: args.search || undefined,
+                ...(args.side === 'source'
+                    ? { availableOnly: true }
+                    : { showHidden: true, showAll: true }),
+                limit: SWAP_PICKER_PAGE_SIZE,
+                cursor: pageParam as string | undefined
+            }),
         {
-            enabled: !!baseUrl && !!addresses,
-            staleTime: 5 * 60_000,
+            enabled: args.enabled && !!walletId && !!addresses,
+            getNextPageParam: last => last.nextCursor || undefined,
+            keepPreviousData: true,
+            refetchOnWindowFocus: false,
+            staleTime: 60_000,
             retry: false
         }
     );
+
+    const assets = useMemo<SwapPickerAsset[] | undefined>(() => {
+        // The wallet-assets call needs a format-2 id; without one the picker is
+        // empty rather than loading forever.
+        if (!walletId) return [];
+        if (!query.data) return undefined;
+        const seen = new Set<string>();
+        const rows: SwapPickerAsset[] = [];
+        for (const walletAsset of query.data.pages.flatMap(page => page.assets)) {
+            if (isForeignAccountAsset(walletAsset, ownedAccountTypes)) continue;
+            if (seen.has(walletAsset.assetId)) continue;
+            const asset = crossSwapAssetOf(walletAsset);
+            if (!isSwappableHere(asset, addresses)) continue;
+            seen.add(walletAsset.assetId);
+            rows.push({ asset, walletAsset });
+        }
+        return rows;
+    }, [walletId, query.data, ownedAccountTypes, addresses]);
+
+    return { ...query, assets };
 };
 
 /**
- * A single catalog asset the capped list may not include. `null` when the
- * catalog doesn't list it or this wallet can't swap on its chain.
+ * An asset an opener names, checked the way the native apps check it: the
+ * trading asset details must carry the `swap` capability and this wallet
+ * must hold an address on its chain. `null` when either fails or the trading
+ * backend does not know the asset.
  */
-export const useCrossSwapAsset = (assetId: string | undefined) => {
-    const { baseUrl, queryParams } = useSwapsConfig();
+export const useSwappableAsset = (assetId: string | undefined) => {
+    const fiat = useUserFiat();
     const addresses = useMultichainSwapAddresses();
     return useQuery<CrossSwapAsset | null, Error>(
-        [QueryKey.crossSwapAsset, baseUrl, queryParams, assetId],
+        [QueryKey.crossSwapAsset, assetId, fiat, addresses],
         async () => {
-            const asset = await fetchCrossSwapAsset(baseUrl, assetId!, queryParams);
-            if (!asset) return null;
+            let details;
+            try {
+                details = await getAssetDetails({ assetId: assetId!, currency: fiat });
+            } catch (e) {
+                if (e instanceof ResponseError && e.response.status === 404) return null;
+                throw e;
+            }
+            if (!details.capabilities?.capabilities.includes('swap')) return null;
+            const asset = crossSwapAssetOf(details.asset);
             return isSwappableHere(asset, addresses) ? asset : null;
         },
         {
-            enabled: !!baseUrl && !!addresses && !!assetId,
+            enabled: !!addresses && !!assetId,
             staleTime: 5 * 60_000,
             retry: false
         }
@@ -144,34 +232,6 @@ export const useCrossSwapConfig = (selection: CrossSwapPairSelection | undefined
         },
         {
             enabled: !!baseUrl && !!addresses && !!walletId && !!selection,
-            staleTime: 60_000,
-            retry: false
-        }
-    );
-};
-
-/**
- * Server-side catalog search for the asset picker: the capped list the
- * picker opens with covers the head of the catalog only, so typed queries
- * and chain filters go to the backend like the native apps' pickers do.
- * `chainId` is the asset id head (`eth/mainnet`), the backend's chain key.
- */
-export const useCrossSwapAssetSearch = (query: string, chainId?: string) => {
-    const { baseUrl, queryParams } = useSwapsConfig();
-    const addresses = useMultichainSwapAddresses();
-    return useQuery<CrossSwapAsset[], Error>(
-        [QueryKey.crossSwapAssets, 'search', baseUrl, queryParams, query, chainId],
-        async () => {
-            const assets = await fetchCrossSwapAssets(
-                baseUrl,
-                { q: query || undefined, limit: query ? 100 : 1000, chain: chainId },
-                queryParams
-            );
-            return assets.filter(asset => isSwappableHere(asset, addresses));
-        },
-        {
-            enabled: !!baseUrl && !!addresses && (query.length > 0 || !!chainId),
-            keepPreviousData: true,
             staleTime: 60_000,
             retry: false
         }

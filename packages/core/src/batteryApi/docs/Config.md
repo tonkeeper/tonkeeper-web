@@ -1,18 +1,20 @@
+
 # Config
+
 
 ## Properties
 
-| Name                    | Type                                                       |
-| ----------------------- | ---------------------------------------------------------- |
-| `chargeCost`            | string                                                     |
-| `fundReceiver`          | string                                                     |
-| `excessAccount`         | string                                                     |
-| `messageTtl`            | number                                                     |
-| `gasProxy`              | [Array&lt;ConfigGasProxyInner&gt;](ConfigGasProxyInner.md) |
-| `meanPrices`            | [ConfigMeanPrices](ConfigMeanPrices.md)                    |
-| `batteryReservedAmount` | string                                                     |
-| `packages`              | [Array&lt;PackageItem&gt;](PackageItem.md)                 |
-| `transferCost`          | [ConfigTransferCost](ConfigTransferCost.md)                |
+Name | Type
+------------ | -------------
+`chargeCost` | string
+`fundReceiver` | string
+`excessAccount` | string
+`messageTtl` | number
+`gasProxy` | [Array&lt;ConfigGasProxyInner&gt;](ConfigGasProxyInner.md)
+`meanPrices` | [ConfigMeanPrices](ConfigMeanPrices.md)
+`batteryReservedAmount` | string
+`packages` | [Array&lt;PackageItem&gt;](PackageItem.md)
+`transferCost` | [ConfigTransferCost](ConfigTransferCost.md)
 
 ## Example
 
@@ -43,5 +45,6 @@ const exampleParsed = JSON.parse(exampleJSON) as Config
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

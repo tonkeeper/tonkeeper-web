@@ -1,11 +1,11 @@
-import { AbiCoder, getBytes, isHexString } from 'ethers';
+import { AbiCoder, decodeBase58, getBytes, isHexString, toBeArray } from 'ethers';
 
 import {
     TronContract,
     inspectTronTransaction,
     tronAddressFromEvmHex
 } from '../tron-blockchain/tron-transaction';
-import { WalletConnectEvmTransaction } from './wcRequestTypes';
+import type { WalletConnectEvmTransaction } from './wcRequestTypes';
 
 /**
  * Allowances from this size up read as unlimited: besides max uint256, dApps
@@ -217,4 +217,33 @@ export const personalSignText = (message: string): string => {
     } catch (e) {
         return message;
     }
+};
+
+/** Base58 bytes, leading `1`s restored as the zero bytes they encode. */
+const base58Bytes = (text: string): Uint8Array => {
+    const zeros = text.length - text.replace(/^1+/, '').length;
+    const value = decodeBase58(text);
+    const body = value === 0n ? new Uint8Array() : toBeArray(value);
+    const bytes = new Uint8Array(zeros + body.length);
+    bytes.set(body, zeros);
+    return bytes;
+};
+
+const CONTROL_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+
+/**
+ * The text a `solana_signMessage` request signs, or `undefined` when the
+ * payload is not plain text; message requests sign plain text only. No
+ * serialized Solana transaction message is plain text: a legacy one starts
+ * with its signer count (a control character), a versioned one with a byte
+ * of 0x80 or more, which cannot start a UTF-8 sequence.
+ */
+export const solanaMessageText = (message: string): string | undefined => {
+    let text: string;
+    try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(base58Bytes(message));
+    } catch (e) {
+        return undefined;
+    }
+    return text === '' || CONTROL_CHARACTERS.test(text) ? undefined : text;
 };

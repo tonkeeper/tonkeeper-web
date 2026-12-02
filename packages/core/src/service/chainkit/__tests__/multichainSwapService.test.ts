@@ -18,6 +18,7 @@ import {
 } from '../../../swapsApiGenerated';
 import {
     canonicalAssetId,
+    crossSwapAssetOf,
     isEvmSwapNetwork,
     isSameAssetId,
     isSplitTonSwapRoute,
@@ -29,6 +30,7 @@ import {
     swapCoinSpend,
     swapMinimumReceiveAmount,
     swapQuotePayloadInput,
+    swapWalletAddress,
     tonSwapPayloadMessages,
     validateAndOrderMultichainSwapPayloads
 } from '../multichainSwapService';
@@ -305,6 +307,59 @@ describe('bnb / bsc network aliasing', () => {
         expect(isEvmSwapNetwork('ton')).toBe(false);
         expect(isEvmSwapNetwork('btc')).toBe(false);
     });
+
+    it('treats the newer EVM networks as EVM and Solana as not', () => {
+        expect(isEvmSwapNetwork('polygon')).toBe(true);
+        expect(isEvmSwapNetwork('avax')).toBe(true);
+        expect(isEvmSwapNetwork('robinhood')).toBe(true);
+        expect(isEvmSwapNetwork('sol')).toBe(false);
+    });
+});
+
+describe('crossSwapAssetOf', () => {
+    it('derives the chain id and family from a wallet asset row', () => {
+        const asset = crossSwapAssetOf({
+            assetId: 'sol/mainnet/spl/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+            symbol: 'USDC',
+            name: 'USD Coin',
+            decimals: 6,
+            image: ''
+        });
+        expect(asset.chainId).toBe('sol/mainnet');
+        expect(asset.chainFamily).toBe('SOLANA');
+        expect(asset.image).toBeUndefined();
+        expect(asset.allowedCounterparts).toBeUndefined();
+    });
+
+    it('reads every other network as EVM', () => {
+        expect(
+            crossSwapAssetOf({
+                assetId: 'polygon/mainnet/coin',
+                symbol: 'POL',
+                name: 'Polygon',
+                decimals: 18
+            }).chainFamily
+        ).toBe('EVM');
+    });
+});
+
+describe('swapWalletAddress', () => {
+    const addresses = { ton: 'UQton', evm: '0xevm', btc: 'bc1btc', tron: 'Ttron', sol: 'Sol1' };
+
+    it('pays every EVM network to the one EVM address', () => {
+        for (const network of ['eth', 'polygon', 'avax', 'robinhood']) {
+            expect(swapWalletAddress(`${network}/mainnet`, addresses)).toBe('0xevm');
+        }
+    });
+
+    it('pays Solana to the Solana wallet', () => {
+        expect(swapWalletAddress('sol/mainnet', addresses)).toBe('Sol1');
+    });
+
+    it('refuses Solana for an account without a Solana wallet', () => {
+        const withoutSol = { ...addresses, sol: undefined };
+        expect(() => swapWalletAddress('sol/mainnet', withoutSol)).toThrow();
+    });
 });
 
 describe('canonicalAssetId', () => {
@@ -371,6 +426,24 @@ describe('isSameAssetId', () => {
 
     it('matches a token type spelled `token` against the minted one', () => {
         expect(isSameAssetId('eth/mainnet/token/0xabc', 'eth/mainnet/erc20/0xABC')).toBe(true);
+        expect(
+            isSameAssetId(
+                'sol/mainnet/token/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+                'sol/mainnet/spl/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
+            )
+        ).toBe(true);
+    });
+
+    it('compares Solana mints case-sensitively', () => {
+        expect(
+            canonicalAssetId('sol/mainnet/spl/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v')
+        ).toBe('sol/mainnet/spl/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
+        expect(
+            isSameAssetId(
+                'sol/mainnet/spl/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+                'sol/mainnet/spl/epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v'
+            )
+        ).toBe(false);
     });
 
     it('tells different assets apart', () => {
@@ -394,7 +467,7 @@ describe('swapCoinSpend', () => {
         payload: JSON.stringify([{ address: 'EQrouter', amount: '1300000000' }])
     });
     const evmMain = payload(CrossSwapPayloadKind.Main, {
-        payload: JSON.stringify({ to: '0xrouter', value: '0x2386f26fc10000' })
+        payload: JSON.stringify({ to: '0xrouter', value: '0x2386f26fc10000', data: '0x5ae401dc' })
     });
 
     it('reads the message value of a TON leg, gas included', () => {
@@ -408,6 +481,45 @@ describe('swapCoinSpend', () => {
             10000000000000000n
         );
         expect(swapCoinSpend(asset('eth/mainnet/token/0xabc'), [evmMain])).toBe(10000000000000000n);
+    });
+
+    it('reads an EVM leg with no calldata from a token as a deposit of that token', () => {
+        // swaps.xyz: 1.5 USDT on BNB Smart Chain to a deposit address, value in the token's units.
+        const deposit = payload(CrossSwapPayloadKind.Main, {
+            chainId: 'bsc/mainnet',
+            payload: JSON.stringify({
+                to: '0x755543E8A5c7a8600a15502E0A88f5F3be359897',
+                toExtra: null,
+                value: '1500000000000000000',
+                chainId: 56
+            })
+        });
+        const usdt = asset('bsc/mainnet/bep20/0x55d398326f99059ff775485246999027b3197955');
+        expect(isTokenDepositSwapRoute(usdt, [deposit])).toBe(true);
+        expect(swapCoinSpend(usdt, [deposit])).toBeUndefined();
+        expect(isTokenDepositSwapRoute(asset('bsc/mainnet/coin'), [deposit])).toBe(false);
+        expect(swapCoinSpend(asset('bsc/mainnet/coin'), [deposit])).toBe(1500000000000000000n);
+    });
+
+    it('follows the calldata type the backend states for an EVM leg', () => {
+        const usdt = asset('bsc/mainnet/bep20/0x55d398326f99059ff775485246999027b3197955');
+        const bare = { payload: JSON.stringify({ to: '0xdeposit', value: '1' }) };
+        expect(
+            isTokenDepositSwapRoute(usdt, [
+                payload(CrossSwapPayloadKind.Main, {
+                    ...bare,
+                    calldataPayloadType: CrossSwapCalldataPayloadType.Exact
+                })
+            ])
+        ).toBe(false);
+        expect(
+            isTokenDepositSwapRoute(usdt, [
+                payload(CrossSwapPayloadKind.Main, {
+                    ...evmMain,
+                    calldataPayloadType: CrossSwapCalldataPayloadType.Flex
+                })
+            ])
+        ).toBe(true);
     });
 
     it('uses the spend amount for other chain coins and skips their tokens', () => {
@@ -522,7 +634,8 @@ describe('parsableSwapPayloadBody', () => {
     });
 
     it('names an EVM deposit amount the way a transaction does', () => {
-        for (const network of ['eth', 'base', 'arb', 'bsc'] as const) {
+        const networks = ['eth', 'base', 'arb', 'bsc', 'polygon', 'avax', 'robinhood'] as const;
+        for (const network of networks) {
             expect(
                 parsableSwapPayloadBody(
                     deposit(`${network}/mainnet`, '{"amount":"42","to":"0x1"}'),
@@ -673,6 +786,20 @@ describe('swapQuotePayloadInput', () => {
         );
         const tron = btcMain({ chainId: 'tron/mainnet', payloadType: CrossSwapPayloadType.TronTx });
         expect(swapQuotePayloadInput(tron, CrossSwapAggregator.Swapkit, 'tron').type).toBe('Exact');
+    });
+
+    it('signs a Solana transaction as built, whoever quoted it', () => {
+        const solana = btcMain({
+            chainId: 'sol/mainnet',
+            payloadType: CrossSwapPayloadType.SolanaTx,
+            payload: 'AQAB'
+        });
+        expect(swapQuotePayloadInput(solana, CrossSwapAggregator.Swapsxyz, 'sol').type).toBe(
+            'Exact'
+        );
+        expect(swapQuotePayloadInput(solana, CrossSwapAggregator.Swapkit, 'sol').type).toBe(
+            'Exact'
+        );
     });
 
     it('signs Omniston routes as swaps.xyz and refuses an unknown aggregator', () => {

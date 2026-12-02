@@ -101,7 +101,6 @@ export interface TonendpointConfig {
     faq_url?: string;
     supportLink?: string;
     tonkeeperNewsUrl?: string;
-    scam_api_url?: string;
     faq_tron_fee_url?: string;
     stakingInfoUrl?: string;
 

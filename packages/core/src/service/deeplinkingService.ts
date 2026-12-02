@@ -1,6 +1,8 @@
 import BigNumber from 'bignumber.js';
 import queryString from 'query-string';
 import { seeIfValidTonAddress, seeIfValidTronAddress } from '../utils/common';
+import { isTonAddressForNetwork, TonAddressNetworkMismatchError } from '../utils/addressNetwork';
+import { Network } from '../entries/network';
 import { networkOfEip155ChainId } from './walletConnect/wcChains';
 import { TON_CONNECT_MSG_VARIANTS_ID, TonConnectTransactionPayload } from '../entries/tonConnect';
 import {
@@ -592,11 +594,13 @@ export async function parseTonTransaction(
     {
         api,
         walletAddress,
+        network,
         batteryResponse,
         gaslessResponse
     }: {
         api: APIConfig;
         walletAddress: string;
+        network: Network;
         batteryResponse: string;
         gaslessResponse?: string;
     }
@@ -627,6 +631,9 @@ export async function parseTonTransaction(
 
         let to = undefined;
         if (seeIfValidTonAddress(addrParam)) {
+            if (!isTonAddressForNetwork(addrParam, network)) {
+                throw new TonAddressNetworkMismatchError();
+            }
             to = addrParam;
         } else {
             const result = await new DNSApi(api.tonApiV2).dnsResolve({ domainName: addrParam });
@@ -747,7 +754,7 @@ export async function parseTonTransaction(
             params
         };
     } catch (e) {
-        if (e instanceof LinkExpiredError) {
+        if (e instanceof LinkExpiredError || e instanceof TonAddressNetworkMismatchError) {
             throw e;
         }
         if (e instanceof JettonWalletNotFound) {

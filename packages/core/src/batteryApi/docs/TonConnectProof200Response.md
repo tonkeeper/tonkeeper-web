@@ -1,10 +1,12 @@
+
 # TonConnectProof200Response
+
 
 ## Properties
 
-| Name    | Type   |
-| ------- | ------ |
-| `token` | string |
+Name | Type
+------------ | -------------
+`token` | string
 
 ## Example
 
@@ -27,5 +29,6 @@ const exampleParsed = JSON.parse(exampleJSON) as TonConnectProof200Response
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

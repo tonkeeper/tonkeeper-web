@@ -18,7 +18,9 @@ import { QueryKey } from '../../libs/queryKey';
 import { useActiveAccount } from '../wallet';
 import { useMultichainActivity } from './useMultichainActivity';
 
-const sameAddress = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+/** Only 0x addresses are case-insensitive; base58 (Solana, TRON, BTC) case is significant. */
+const sameAddress = (a: string, b: string) =>
+    a === b || (/^0x/i.test(a) && a.toLowerCase() === b.toLowerCase());
 
 /**
  * Favorites are compared and shown in the chain's display form (friendly

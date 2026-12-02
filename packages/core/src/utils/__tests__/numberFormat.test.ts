@@ -109,4 +109,12 @@ describe('amount input text', () => {
         expect(toAmountInput('0.5')).toBe('0.5');
         expect(fromAmountInput('0,5')).toBe('0.5');
     });
+
+    it('adds a zero before a leading separator only', () => {
+        expect(fromAmountInput('.')).toBe('0.');
+        expect(fromAmountInput(',')).toBe('0.');
+        expect(fromAmountInput(',5')).toBe('0.5');
+        expect(fromAmountInput('1.5')).toBe('1.5');
+        expect(fromAmountInput('')).toBe('');
+    });
 });

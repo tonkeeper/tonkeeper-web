@@ -20,6 +20,13 @@ import {
     StatusPendingTransactionsInnerToJSON,
     StatusPendingTransactionsInnerToJSONTyped,
 } from './StatusPendingTransactionsInner';
+import type { StatusBusyWalletsInner } from './StatusBusyWalletsInner';
+import {
+    StatusBusyWalletsInnerFromJSON,
+    StatusBusyWalletsInnerFromJSONTyped,
+    StatusBusyWalletsInnerToJSON,
+    StatusBusyWalletsInnerToJSONTyped,
+} from './StatusBusyWalletsInner';
 
 /**
  * 
@@ -31,6 +38,10 @@ export interface Status {
      * 
      */
     pendingTransactions: Array<StatusPendingTransactionsInner>;
+    /**
+     * The user's wallets a message to which /message refuses now (err-gasless-pending-messages): a message of theirs is accepted and has not landed, or a transaction of theirs is still running its trace. A wallet is busy from the moment /message accepts a message. Send the next message to a wallet once it is no longer listed here.
+     */
+    busyWallets: Array<StatusBusyWalletsInner>;
 }
 
 /**
@@ -38,6 +49,7 @@ export interface Status {
  */
 export function instanceOfStatus(value: object): value is Status {
     if ((!('pendingTransactions' in (value as Record<string, any>)) && !('pending_transactions' in (value as Record<string, any>))) || ((value as Record<string, any>)['pendingTransactions'] === undefined && (value as Record<string, any>)['pending_transactions'] === undefined)) return false;
+    if ((!('busyWallets' in (value as Record<string, any>)) && !('busy_wallets' in (value as Record<string, any>))) || ((value as Record<string, any>)['busyWallets'] === undefined && (value as Record<string, any>)['busy_wallets'] === undefined)) return false;
     return true;
 }
 
@@ -52,6 +64,7 @@ export function StatusFromJSONTyped(json: any, ignoreDiscriminator: boolean): St
     return {
         
         'pendingTransactions': ((json['pending_transactions'] as Array<any>).map(StatusPendingTransactionsInnerFromJSON)),
+        'busyWallets': ((json['busy_wallets'] as Array<any>).map(StatusBusyWalletsInnerFromJSON)),
     };
 }
 
@@ -67,6 +80,7 @@ export function StatusToJSONTyped(value?: Status | null, ignoreDiscriminator: bo
     return {
         
         'pending_transactions': ((value['pendingTransactions'] as Array<any>).map(StatusPendingTransactionsInnerToJSON)),
+        'busy_wallets': ((value['busyWallets'] as Array<any>).map(StatusBusyWalletsInnerToJSON)),
     };
 }
 

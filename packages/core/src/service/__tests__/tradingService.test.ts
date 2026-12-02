@@ -1,7 +1,8 @@
 /* eslint-disable import/no-extraneous-dependencies */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+    _resetTradingClientParamsForTests,
     CATALOG_SORTINGS,
     catalogPresetForShelf,
     chartPriceChange,
@@ -10,7 +11,8 @@ import {
     getAssetDetails,
     getShelvesConfig,
     getTradingAssets,
-    getTradingAssetsByIds
+    getTradingAssetsByIds,
+    setTradingClientParams
 } from '../tradingService';
 
 function makeFetch(status: number, body: unknown): typeof fetch {
@@ -546,5 +548,34 @@ describe('chartPriceChange', () => {
     it('reports no percentage when the window starts at a zero price', () => {
         const change = chartPriceChange({ timestamp: 100, price: 0 }, { timestamp: 200, price: 3 });
         expect(change).toEqual({ diffPercent: 0, diffFiat: 3 });
+    });
+});
+
+describe('trading client params', () => {
+    afterEach(() => _resetTradingClientParamsForTests());
+
+    it('sends platform and the trimmed build on the catalog and shelves requests', async () => {
+        setTradingClientParams({ platform: 'desktop', build: '4.6.0-rc.2' });
+
+        const catalogFetch = makeFetch(200, { items: [] });
+        await getTradingAssets({ currency: 'USD', chain: 'sol', fetchImpl: catalogFetch });
+        const catalogUrl = urlOf(catalogFetch);
+        expect(catalogUrl).toContain('platform=desktop');
+        expect(catalogUrl).toContain('build=4.6.0');
+        expect(catalogUrl).toContain('chain=sol');
+
+        const shelvesFetch = makeFetch(200, { groups: [], generated_at: '2026-07-08T00:00:00Z' });
+        await getShelvesConfig({ currency: 'USD', fetchImpl: shelvesFetch });
+        const shelvesUrl = urlOf(shelvesFetch);
+        expect(shelvesUrl).toContain('platform=desktop');
+        expect(shelvesUrl).toContain('build=4.6.0');
+    });
+
+    it('sends neither param before the app sets them', async () => {
+        const fetchImpl = makeFetch(200, { items: [] });
+        await getTradingAssets({ currency: 'USD', fetchImpl });
+        const url = urlOf(fetchImpl);
+        expect(url).not.toContain('platform=');
+        expect(url).not.toContain('build=');
     });
 });

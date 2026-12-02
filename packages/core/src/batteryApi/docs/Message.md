@@ -1,28 +1,30 @@
+
 # Message
+
 
 ## Properties
 
-| Name            | Type                                           |
-| --------------- | ---------------------------------------------- |
-| `msgType`       | string                                         |
-| `createdLt`     | number                                         |
-| `ihrDisabled`   | boolean                                        |
-| `bounce`        | boolean                                        |
-| `bounced`       | boolean                                        |
-| `value`         | number                                         |
-| `valueExtra`    | [Array&lt;ExtraCurrency&gt;](ExtraCurrency.md) |
-| `fwdFee`        | number                                         |
-| `ihrFee`        | number                                         |
-| `destination`   | [AccountAddress](AccountAddress.md)            |
-| `source`        | [AccountAddress](AccountAddress.md)            |
-| `importFee`     | number                                         |
-| `createdAt`     | number                                         |
-| `opCode`        | string                                         |
-| `init`          | [StateInit](StateInit.md)                      |
-| `hash`          | string                                         |
-| `rawBody`       | string                                         |
-| `decodedOpName` | string                                         |
-| `decodedBody`   | any                                            |
+Name | Type
+------------ | -------------
+`msgType` | string
+`createdLt` | number
+`ihrDisabled` | boolean
+`bounce` | boolean
+`bounced` | boolean
+`value` | number
+`valueExtra` | [Array&lt;ExtraCurrency&gt;](ExtraCurrency.md)
+`fwdFee` | number
+`ihrFee` | number
+`destination` | [AccountAddress](AccountAddress.md)
+`source` | [AccountAddress](AccountAddress.md)
+`importFee` | number
+`createdAt` | number
+`opCode` | string
+`init` | [StateInit](StateInit.md)
+`hash` | string
+`rawBody` | string
+`decodedOpName` | string
+`decodedBody` | any
 
 ## Example
 
@@ -63,5 +65,6 @@ const exampleParsed = JSON.parse(exampleJSON) as Message
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

@@ -14,6 +14,11 @@
 
 import * as runtime from '../runtime';
 import {
+    type AddInvisibleUserLiabilityRequest,
+    AddInvisibleUserLiabilityRequestFromJSON,
+    AddInvisibleUserLiabilityRequestToJSON,
+} from '../models/AddInvisibleUserLiabilityRequest';
+import {
     type AndroidBatteryPurchaseRequest,
     AndroidBatteryPurchaseRequestFromJSON,
     AndroidBatteryPurchaseRequestToJSON,
@@ -58,6 +63,11 @@ import {
     BatteryTransferRequestFromJSON,
     BatteryTransferRequestToJSON,
 } from '../models/BatteryTransferRequest';
+import {
+    type ClearUserPublicKey200Response,
+    ClearUserPublicKey200ResponseFromJSON,
+    ClearUserPublicKey200ResponseToJSON,
+} from '../models/ClearUserPublicKey200Response';
 import {
     type Config,
     ConfigFromJSON,
@@ -134,6 +144,31 @@ import {
     EstimatedTronTxToJSON,
 } from '../models/EstimatedTronTx';
 import {
+    type EvmBatteryPurchaseEmulateRequest,
+    EvmBatteryPurchaseEmulateRequestFromJSON,
+    EvmBatteryPurchaseEmulateRequestToJSON,
+} from '../models/EvmBatteryPurchaseEmulateRequest';
+import {
+    type EvmBatteryPurchaseQuote,
+    EvmBatteryPurchaseQuoteFromJSON,
+    EvmBatteryPurchaseQuoteToJSON,
+} from '../models/EvmBatteryPurchaseQuote';
+import {
+    type EvmFeeWalletTopupRequest,
+    EvmFeeWalletTopupRequestFromJSON,
+    EvmFeeWalletTopupRequestToJSON,
+} from '../models/EvmFeeWalletTopupRequest';
+import {
+    type EvmRelayTopupRequest,
+    EvmRelayTopupRequestFromJSON,
+    EvmRelayTopupRequestToJSON,
+} from '../models/EvmRelayTopupRequest';
+import {
+    type EvmSendResponse,
+    EvmSendResponseFromJSON,
+    EvmSendResponseToJSON,
+} from '../models/EvmSendResponse';
+import {
     type GaslessCommissionJettonTransfer,
     GaslessCommissionJettonTransferFromJSON,
     GaslessCommissionJettonTransferToJSON,
@@ -144,6 +179,11 @@ import {
     GaslessEstimationToJSON,
 } from '../models/GaslessEstimation';
 import {
+    type GetManualIndexes200Response,
+    GetManualIndexes200ResponseFromJSON,
+    GetManualIndexes200ResponseToJSON,
+} from '../models/GetManualIndexes200Response';
+import {
     type GetTonConnectPayloadDefaultResponse,
     GetTonConnectPayloadDefaultResponseFromJSON,
     GetTonConnectPayloadDefaultResponseToJSON,
@@ -153,6 +193,16 @@ import {
     GetTronConfig200ResponseFromJSON,
     GetTronConfig200ResponseToJSON,
 } from '../models/GetTronConfig200Response';
+import {
+    type GetUserMergeCandidates200Response,
+    GetUserMergeCandidates200ResponseFromJSON,
+    GetUserMergeCandidates200ResponseToJSON,
+} from '../models/GetUserMergeCandidates200Response';
+import {
+    type GetUserMerges200Response,
+    GetUserMerges200ResponseFromJSON,
+    GetUserMerges200ResponseToJSON,
+} from '../models/GetUserMerges200Response';
 import {
     type IOSBatteryPurchaseStatus,
     IOSBatteryPurchaseStatusFromJSON,
@@ -169,6 +219,21 @@ import {
     IosBatteryPurchaseRequestToJSON,
 } from '../models/IosBatteryPurchaseRequest';
 import {
+    type ManualIndex,
+    ManualIndexFromJSON,
+    ManualIndexToJSON,
+} from '../models/ManualIndex';
+import {
+    type MergeAccountUsersRequest,
+    MergeAccountUsersRequestFromJSON,
+    MergeAccountUsersRequestToJSON,
+} from '../models/MergeAccountUsersRequest';
+import {
+    type MergeUsersRequest,
+    MergeUsersRequestFromJSON,
+    MergeUsersRequestToJSON,
+} from '../models/MergeUsersRequest';
+import {
     type MigrateOldBatteryRequest,
     MigrateOldBatteryRequestFromJSON,
     MigrateOldBatteryRequestToJSON,
@@ -178,6 +243,11 @@ import {
     MigrateRelayerRequestFromJSON,
     MigrateRelayerRequestToJSON,
 } from '../models/MigrateRelayerRequest';
+import {
+    type NetworkFees,
+    NetworkFeesFromJSON,
+    NetworkFeesToJSON,
+} from '../models/NetworkFees';
 import {
     type PromoCodeBatteryPurchaseRequest,
     PromoCodeBatteryPurchaseRequestFromJSON,
@@ -198,6 +268,11 @@ import {
     PurchasesFromJSON,
     PurchasesToJSON,
 } from '../models/Purchases';
+import {
+    type ReassignTonPurchaseRequest,
+    ReassignTonPurchaseRequestFromJSON,
+    ReassignTonPurchaseRequestToJSON,
+} from '../models/ReassignTonPurchaseRequest';
 import {
     type RechargeMethods,
     RechargeMethodsFromJSON,
@@ -234,10 +309,35 @@ import {
     SentTronTxToJSON,
 } from '../models/SentTronTx';
 import {
+    type SolanaBatteryPurchase200Response,
+    SolanaBatteryPurchase200ResponseFromJSON,
+    SolanaBatteryPurchase200ResponseToJSON,
+} from '../models/SolanaBatteryPurchase200Response';
+import {
+    type SolanaBatteryPurchaseEmulateRequest,
+    SolanaBatteryPurchaseEmulateRequestFromJSON,
+    SolanaBatteryPurchaseEmulateRequestToJSON,
+} from '../models/SolanaBatteryPurchaseEmulateRequest';
+import {
+    type SolanaBatteryPurchaseQuote,
+    SolanaBatteryPurchaseQuoteFromJSON,
+    SolanaBatteryPurchaseQuoteToJSON,
+} from '../models/SolanaBatteryPurchaseQuote';
+import {
+    type SolanaRelayTopupRequest,
+    SolanaRelayTopupRequestFromJSON,
+    SolanaRelayTopupRequestToJSON,
+} from '../models/SolanaRelayTopupRequest';
+import {
     type Status,
     StatusFromJSON,
     StatusToJSON,
 } from '../models/Status';
+import {
+    type TonPurchaseReassignment,
+    TonPurchaseReassignmentFromJSON,
+    TonPurchaseReassignmentToJSON,
+} from '../models/TonPurchaseReassignment';
 import {
     type Transactions,
     TransactionsFromJSON,
@@ -249,6 +349,16 @@ import {
     TronAvailableTransfersToJSON,
 } from '../models/TronAvailableTransfers';
 import {
+    type TronBatteryPurchaseEstimate,
+    TronBatteryPurchaseEstimateFromJSON,
+    TronBatteryPurchaseEstimateToJSON,
+} from '../models/TronBatteryPurchaseEstimate';
+import {
+    type TronBatteryPurchaseRequest,
+    TronBatteryPurchaseRequestFromJSON,
+    TronBatteryPurchaseRequestToJSON,
+} from '../models/TronBatteryPurchaseRequest';
+import {
     type TronSendRequest,
     TronSendRequestFromJSON,
     TronSendRequestToJSON,
@@ -259,10 +369,26 @@ import {
     TronTransactionsListToJSON,
 } from '../models/TronTransactionsList';
 import {
+    type UserMerge,
+    UserMergeFromJSON,
+    UserMergeToJSON,
+} from '../models/UserMerge';
+import {
     type VerifyPurchasePromo200Response,
     VerifyPurchasePromo200ResponseFromJSON,
     VerifyPurchasePromo200ResponseToJSON,
 } from '../models/VerifyPurchasePromo200Response';
+
+export interface AddInvisibleUserLiabilityOperationRequest {
+    /**
+     * 
+     */
+    token: string;
+    /**
+     * 
+     */
+    addInvisibleUserLiabilityRequest: AddInvisibleUserLiabilityRequest;
+}
 
 export interface AndroidBatteryPurchaseOperationRequest {
     /**
@@ -274,13 +400,17 @@ export interface AndroidBatteryPurchaseOperationRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
 }
 
 export interface AppStoreNotificationOperationRequest {
@@ -332,6 +462,32 @@ export interface BatteryTransferOperationRequest {
      * 
      */
     batteryTransferRequest: BatteryTransferRequest;
+}
+
+export interface BuildManualIndexRequest {
+    /**
+     * 
+     */
+    token: string;
+    /**
+     * 
+     */
+    name: string;
+}
+
+export interface ClearUserPublicKeyRequest {
+    /**
+     * 
+     */
+    token: string;
+    /**
+     * 
+     */
+    userId: number;
+    /**
+     * 
+     */
+    resetUserBalanceRequest: ResetUserBalanceRequest;
 }
 
 export interface CreateCustomRefundOperationRequest {
@@ -448,13 +604,17 @@ export interface EstimateGaslessCostOperationRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
     /**
      * 
      */
@@ -476,6 +636,74 @@ export interface EstimateGaslessJettonTransferOperationRequest {
     estimateGaslessJettonTransferRequest: EstimateGaslessJettonTransferRequest;
 }
 
+export interface EvmBatteryPurchaseRequest {
+    /**
+     * 
+     */
+    tronBatteryPurchaseRequest: TronBatteryPurchaseRequest;
+    /**
+     * 
+     */
+    acceptLanguage?: string;
+    /**
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     */
+    xWalletID?: string;
+    /**
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     */
+    authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
+}
+
+export interface EvmBatteryPurchaseEmulateOperationRequest {
+    /**
+     * 
+     */
+    evmBatteryPurchaseEmulateRequest: EvmBatteryPurchaseEmulateRequest;
+    /**
+     * 
+     */
+    acceptLanguage?: string;
+    /**
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     */
+    xWalletID?: string;
+    /**
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     */
+    authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
+}
+
+export interface EvmFeeWalletTopupOperationRequest {
+    /**
+     * 
+     */
+    token: string;
+    /**
+     * 
+     */
+    evmFeeWalletTopupRequest: EvmFeeWalletTopupRequest;
+}
+
+export interface EvmRelayTopupOperationRequest {
+    /**
+     * 
+     */
+    token: string;
+    /**
+     * 
+     */
+    evmRelayTopupRequest: EvmRelayTopupRequest;
+}
+
 export interface ExtendRefundPeriodRequest {
     /**
      * 
@@ -493,13 +721,17 @@ export interface GetBalanceRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
     /**
      * 
      */
@@ -517,6 +749,13 @@ export interface GetBatteryChargedRequest {
     accountId: string;
 }
 
+export interface GetManualIndexesRequest {
+    /**
+     * 
+     */
+    token: string;
+}
+
 export interface GetPromoUsedRequest {
     /**
      * 
@@ -530,13 +769,17 @@ export interface GetPurchasesRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
     /**
      * 
      */
@@ -556,6 +799,14 @@ export interface GetRechargeMethodsRequest {
      * 
      */
     includeRechargeOnly?: boolean;
+    /**
+     * Also list the assets the battery is bought with on the other chains: USDT TRC-20, and the dollar tokens and native coins of the EVM chains. Off by default, so that a client which knows only the "jetton" and "ton" types is not sent the others.
+     */
+    multichain?: boolean;
+    /**
+     * Only this asset, looked for on every chain whatever `multichain` says; no methods when the battery is not bought with it.
+     */
+    assetId?: string;
 }
 
 export interface GetStatusRequest {
@@ -564,13 +815,17 @@ export interface GetStatusRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
 }
 
 export interface GetTransactionsRequest {
@@ -579,13 +834,17 @@ export interface GetTransactionsRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
     /**
      * 
      */
@@ -609,13 +868,17 @@ export interface GetTronTransactionsRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
     /**
      * 
      */
@@ -624,6 +887,36 @@ export interface GetTronTransactionsRequest {
      * 
      */
     maxTimestamp?: number;
+}
+
+export interface GetUserMergeCandidatesRequest {
+    /**
+     * 
+     */
+    token: string;
+    /**
+     * Only purchases made since this time are looked at; 30 days back by default.
+     */
+    since?: Date;
+    /**
+     * 
+     */
+    limit?: number;
+}
+
+export interface GetUserMergesRequest {
+    /**
+     * 
+     */
+    token: string;
+    /**
+     * Only the merges this user was merged from or into.
+     */
+    userId?: number;
+    /**
+     * 
+     */
+    limit?: number;
 }
 
 export interface IncreaseUserBalanceOperationRequest {
@@ -651,13 +944,17 @@ export interface IosBatteryPurchaseOperationRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
 }
 
 export interface ItrxIoCallbackRequest {
@@ -673,6 +970,36 @@ export interface ItrxIoCallbackRequest {
      * 
      */
     requestBody: { [key: string]: any; };
+}
+
+export interface MergeAccountUsersOperationRequest {
+    /**
+     * 
+     */
+    token: string;
+    /**
+     * The address the purchases were for, raw or user-friendly.
+     */
+    accountId: string;
+    /**
+     * 
+     */
+    mergeAccountUsersRequest: MergeAccountUsersRequest;
+}
+
+export interface MergeUsersOperationRequest {
+    /**
+     * 
+     */
+    token: string;
+    /**
+     * The public-key user to merge.
+     */
+    userId: number;
+    /**
+     * 
+     */
+    mergeUsersRequest: MergeUsersRequest;
 }
 
 export interface MigrateOldBatteryOperationRequest {
@@ -730,13 +1057,32 @@ export interface PromoCodeBatteryPurchaseOperationRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
+}
+
+export interface ReassignTonPurchaseOperationRequest {
+    /**
+     * 
+     */
+    token: string;
+    /**
+     * 
+     */
+    purchaseId: number;
+    /**
+     * 
+     */
+    reassignTonPurchaseRequest: ReassignTonPurchaseRequest;
 }
 
 export interface RelayerToBatteryOperationRequest {
@@ -771,13 +1117,17 @@ export interface RequestRefundOperationRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
 }
 
 export interface ResetUserBalanceOperationRequest {
@@ -805,17 +1155,140 @@ export interface SendMessageOperationRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
     /**
      * Promo code the client wants applied. For now it is only accepted, nothing is redeemed by it.
      */
     xPromo?: string;
+}
+
+export interface SolanaBatteryPurchaseRequest {
+    /**
+     * 
+     */
+    tronBatteryPurchaseRequest: TronBatteryPurchaseRequest;
+    /**
+     * 
+     */
+    acceptLanguage?: string;
+    /**
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     */
+    xWalletID?: string;
+    /**
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     */
+    authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
+}
+
+export interface SolanaBatteryPurchaseEmulateOperationRequest {
+    /**
+     * 
+     */
+    solanaBatteryPurchaseEmulateRequest: SolanaBatteryPurchaseEmulateRequest;
+    /**
+     * 
+     */
+    acceptLanguage?: string;
+    /**
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     */
+    xWalletID?: string;
+    /**
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     */
+    authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
+}
+
+export interface SolanaRelayTopupOperationRequest {
+    /**
+     * 
+     */
+    token: string;
+    /**
+     * 
+     */
+    solanaRelayTopupRequest: SolanaRelayTopupRequest;
+}
+
+export interface TronBatteryPurchaseOperationRequest {
+    /**
+     * 
+     */
+    tronBatteryPurchaseRequest: TronBatteryPurchaseRequest;
+    /**
+     * 
+     */
+    acceptLanguage?: string;
+    /**
+     * 
+     */
+    xTonConnectAuth?: string;
+    /**
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     */
+    xWalletID?: string;
+    /**
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     */
+    authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
+}
+
+export interface TronBatteryPurchaseEstimateRequest {
+    /**
+     * the TRON address the USDT is sent from
+     */
+    wallet: string;
+    /**
+     * USDT, in whole units
+     */
+    amount: string;
+    /**
+     * 
+     */
+    acceptLanguage?: string;
+    /**
+     * 
+     */
+    xTonConnectAuth?: string;
+    /**
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     */
+    xWalletID?: string;
+    /**
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     */
+    authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
+    /**
+     * 
+     */
+    promo?: string;
 }
 
 export interface TronEstimateRequest {
@@ -828,13 +1301,17 @@ export interface TronEstimateRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
     /**
      * Enterprise access token; use with Tron battery billing for enterprise accounts
      */
@@ -867,13 +1344,17 @@ export interface TronSendOperationRequest {
      */
     xTonConnectAuth?: string;
     /**
-     * Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
      */
     xWalletID?: string;
     /**
-     * Bearer token for WalletID-based requests, "Bearer <token>". The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
      */
     authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
     /**
      * Enterprise access token; use with Tron battery billing for enterprise accounts
      */
@@ -903,11 +1384,36 @@ export interface VerifyPurchasePromoRequest {
  */
 export interface DefaultApiInterface {
     /**
+     * Creates request options for addInvisibleUserLiability without sending the request
+     * @param {string} token 
+     * @param {AddInvisibleUserLiabilityRequest} addInvisibleUserLiabilityRequest 
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    addInvisibleUserLiabilityRequestOpts(requestParameters: AddInvisibleUserLiabilityOperationRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Records TON that left the cold wallet but is still the users\' money -- moved somewhere the on-chain balance does not see. Its amount is added to the cold wallet\'s balance in the assets accounting (battery.invisible_user_liabilities). One record per transaction. 
+     * @param {string} token 
+     * @param {AddInvisibleUserLiabilityRequest} addInvisibleUserLiabilityRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    addInvisibleUserLiabilityRaw(requestParameters: AddInvisibleUserLiabilityOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<{ [key: string]: any; }>>;
+
+    /**
+     * Records TON that left the cold wallet but is still the users\' money -- moved somewhere the on-chain balance does not see. Its amount is added to the cold wallet\'s balance in the assets accounting (battery.invisible_user_liabilities). One record per transaction. 
+     */
+    addInvisibleUserLiability(requestParameters: AddInvisibleUserLiabilityOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: any; }>;
+
+    /**
      * Creates request options for androidBatteryPurchase without sending the request
      * @param {AndroidBatteryPurchaseRequest} androidBatteryPurchaseRequest In-App purchase
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
      */
@@ -917,8 +1423,9 @@ export interface DefaultApiInterface {
      * verify an in-app purchase
      * @param {AndroidBatteryPurchaseRequest} androidBatteryPurchaseRequest In-App purchase
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
@@ -1042,6 +1549,56 @@ export interface DefaultApiInterface {
     /**
      */
     batteryTransfer(requestParameters: BatteryTransferOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: any; }>;
+
+    /**
+     * Creates request options for buildManualIndex without sending the request
+     * @param {string} token 
+     * @param {string} name 
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    buildManualIndexRequestOpts(requestParameters: BuildManualIndexRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Starts building an index of pkg/storage/create_indexes.sql, concurrently and in the background, and answers at once; GET /restricted/indexes follows it. Builds take turns, on every instance: one asked for while another runs waits for it. An invalid index left by an earlier build is dropped and built again; a valid or building one is left as it is.
+     * @param {string} token 
+     * @param {string} name 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    buildManualIndexRaw(requestParameters: BuildManualIndexRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ManualIndex>>;
+
+    /**
+     * Starts building an index of pkg/storage/create_indexes.sql, concurrently and in the background, and answers at once; GET /restricted/indexes follows it. Builds take turns, on every instance: one asked for while another runs waits for it. An invalid index left by an earlier build is dropped and built again; a valid or building one is left as it is.
+     */
+    buildManualIndex(requestParameters: BuildManualIndexRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ManualIndex>;
+
+    /**
+     * Creates request options for clearUserPublicKey without sending the request
+     * @param {string} token 
+     * @param {number} userId 
+     * @param {ResetUserBalanceRequest} resetUserBalanceRequest 
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    clearUserPublicKeyRequestOpts(requestParameters: ClearUserPublicKeyRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Takes the public key off a wallet-id user, so the public-key user of the same wallet can be merged into it (the merge refuses a wallet-id user holding another key). A one-off: only the users in clearPublicKeyUsers are accepted. The key it held is returned, to put it back by hand.
+     * @param {string} token 
+     * @param {number} userId 
+     * @param {ResetUserBalanceRequest} resetUserBalanceRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    clearUserPublicKeyRaw(requestParameters: ClearUserPublicKeyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ClearUserPublicKey200Response>>;
+
+    /**
+     * Takes the public key off a wallet-id user, so the public-key user of the same wallet can be merged into it (the merge refuses a wallet-id user holding another key). A one-off: only the users in clearPublicKeyUsers are accepted. The key it held is returned, to put it back by hand.
+     */
+    clearUserPublicKey(requestParameters: ClearUserPublicKeyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ClearUserPublicKey200Response>;
 
     /**
      * Creates request options for createCustomRefund without sending the request
@@ -1238,8 +1795,9 @@ export interface DefaultApiInterface {
      * @param {string} jettonMaster 
      * @param {EstimateGaslessCostRequest} estimateGaslessCostRequest 
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {string} [walletAddress] 
      * @param {string} [walletPublicKey] 
      * @param {boolean} [enableValidation] 
@@ -1253,8 +1811,9 @@ export interface DefaultApiInterface {
      * @param {string} jettonMaster 
      * @param {EstimateGaslessCostRequest} estimateGaslessCostRequest 
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {string} [walletAddress] 
      * @param {string} [walletPublicKey] 
      * @param {boolean} [enableValidation] 
@@ -1292,6 +1851,124 @@ export interface DefaultApiInterface {
     estimateGaslessJettonTransfer(requestParameters: EstimateGaslessJettonTransferOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GaslessCommissionJettonTransfer>;
 
     /**
+     * Creates request options for evmBatteryPurchase without sending the request
+     * @param {TronBatteryPurchaseRequest} tronBatteryPurchaseRequest 
+     * @param {string} [acceptLanguage] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @deprecated
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    evmBatteryPurchaseRequestOpts(requestParameters: EvmBatteryPurchaseRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Charge the battery with USDT or USDC on an EVM chain: send the operation from /purchase-battery/evm/emulate signed, every payload of it, as for /gasless/send: \"eip7702/authorization/signed\" and \"eip7821/hermes/delegate/signed\". The relay sends the transfer, and the balance grows once it is mined. 
+     * @summary superseded by /gasless/send, which takes the operation of /purchase-battery/emulate
+     * @param {TronBatteryPurchaseRequest} tronBatteryPurchaseRequest 
+     * @param {string} [acceptLanguage] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @param {*} [options] Override http request option.
+     * @deprecated
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    evmBatteryPurchaseRaw(requestParameters: EvmBatteryPurchaseRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<EvmSendResponse>>;
+
+    /**
+     * Charge the battery with USDT or USDC on an EVM chain: send the operation from /purchase-battery/evm/emulate signed, every payload of it, as for /gasless/send: \"eip7702/authorization/signed\" and \"eip7821/hermes/delegate/signed\". The relay sends the transfer, and the balance grows once it is mined. 
+     * superseded by /gasless/send, which takes the operation of /purchase-battery/emulate
+     * @deprecated
+     */
+    evmBatteryPurchase(requestParameters: EvmBatteryPurchaseRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<EvmSendResponse>;
+
+    /**
+     * Creates request options for evmBatteryPurchaseEmulate without sending the request
+     * @param {EvmBatteryPurchaseEmulateRequest} evmBatteryPurchaseEmulateRequest 
+     * @param {string} [acceptLanguage] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @deprecated
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    evmBatteryPurchaseEmulateRequestOpts(requestParameters: EvmBatteryPurchaseEmulateOperationRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Quote a battery purchase paid in USDT or USDC on an EVM chain, and the operation to sign (docs/generic payload). The battery builds the transfer of `amount` from `from` to the purchases wallet as a battery-sponsored batch: `operation` has an \"eip7821/hermes/delegate\" payload, preceded by an \"eip7702/authorization\" one for an account never delegated, as /gasless/emulate gives them. The relay pays the gas, and `gas_charges` of it are taken off what the purchase adds: `charges` is what the balance grows by. Send the signed operation to /purchase-battery/evm before `expires_at`. 
+     * @summary superseded by /purchase-battery/emulate, the same for every chain, sent to /gasless/send
+     * @param {EvmBatteryPurchaseEmulateRequest} evmBatteryPurchaseEmulateRequest 
+     * @param {string} [acceptLanguage] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @param {*} [options] Override http request option.
+     * @deprecated
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    evmBatteryPurchaseEmulateRaw(requestParameters: EvmBatteryPurchaseEmulateOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<EvmBatteryPurchaseQuote>>;
+
+    /**
+     * Quote a battery purchase paid in USDT or USDC on an EVM chain, and the operation to sign (docs/generic payload). The battery builds the transfer of `amount` from `from` to the purchases wallet as a battery-sponsored batch: `operation` has an \"eip7821/hermes/delegate\" payload, preceded by an \"eip7702/authorization\" one for an account never delegated, as /gasless/emulate gives them. The relay pays the gas, and `gas_charges` of it are taken off what the purchase adds: `charges` is what the balance grows by. Send the signed operation to /purchase-battery/evm before `expires_at`. 
+     * superseded by /purchase-battery/emulate, the same for every chain, sent to /gasless/send
+     * @deprecated
+     */
+    evmBatteryPurchaseEmulate(requestParameters: EvmBatteryPurchaseEmulateOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<EvmBatteryPurchaseQuote>;
+
+    /**
+     * Creates request options for evmFeeWalletTopup without sending the request
+     * @param {string} token 
+     * @param {EvmFeeWalletTopupRequest} evmFeeWalletTopupRequest 
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    evmFeeWalletTopupRequestOpts(requestParameters: EvmFeeWalletTopupOperationRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Sends the native coin of an EVM chain from the relay wallet to one of our wallets that pays gas of its own: the fee wallet (EVM_FEE_RECIPIENT), for the daily settlement\'s swaps and transfers, or the purchases wallet (EVM_PURCHASES_WALLET_ADDRESS), for refunds and the purchases settlement. Without confirm it only shows both balances; with confirm it sends. 
+     * @param {string} token 
+     * @param {EvmFeeWalletTopupRequest} evmFeeWalletTopupRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    evmFeeWalletTopupRaw(requestParameters: EvmFeeWalletTopupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<{ [key: string]: any; }>>;
+
+    /**
+     * Sends the native coin of an EVM chain from the relay wallet to one of our wallets that pays gas of its own: the fee wallet (EVM_FEE_RECIPIENT), for the daily settlement\'s swaps and transfers, or the purchases wallet (EVM_PURCHASES_WALLET_ADDRESS), for refunds and the purchases settlement. Without confirm it only shows both balances; with confirm it sends. 
+     */
+    evmFeeWalletTopup(requestParameters: EvmFeeWalletTopupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: any; }>;
+
+    /**
+     * Creates request options for evmRelayTopup without sending the request
+     * @param {string} token 
+     * @param {EvmRelayTopupRequest} evmRelayTopupRequest 
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    evmRelayTopupRequestOpts(requestParameters: EvmRelayTopupOperationRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Swaps TON from the main relayer into the native coin of an EVM chain through Changelly, paid out to the EVM relay wallet. Without confirm it only quotes; with confirm it creates the swap and sends the TON. The relayer keeps at least 2000 TON. 
+     * @param {string} token 
+     * @param {EvmRelayTopupRequest} evmRelayTopupRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    evmRelayTopupRaw(requestParameters: EvmRelayTopupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<{ [key: string]: any; }>>;
+
+    /**
+     * Swaps TON from the main relayer into the native coin of an EVM chain through Changelly, paid out to the EVM relay wallet. Without confirm it only quotes; with confirm it creates the swap and sends the TON. The relayer keeps at least 2000 TON. 
+     */
+    evmRelayTopup(requestParameters: EvmRelayTopupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: any; }>;
+
+    /**
      * Creates request options for extendRefundPeriod without sending the request
      * @param {string} token 
      * @param {number} purchaseId 
@@ -1317,8 +1994,9 @@ export interface DefaultApiInterface {
     /**
      * Creates request options for getBalance without sending the request
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {'usd' | 'ton'} [units] 
      * @param {string} [region] 
      * @throws {RequiredError}
@@ -1329,8 +2007,9 @@ export interface DefaultApiInterface {
     /**
      * This method returns information about a user\'s balance.
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {'usd' | 'ton'} [units] 
      * @param {string} [region] 
      * @param {*} [options] Override http request option.
@@ -1387,6 +2066,48 @@ export interface DefaultApiInterface {
     getConfig(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Config>;
 
     /**
+     * Creates request options for getManualIndexes without sending the request
+     * @param {string} token 
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    getManualIndexesRequestOpts(requestParameters: GetManualIndexesRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * The indexes of pkg/storage/create_indexes.sql, too slow to build in a migration, and the state of each: missing, building (with its phase and progress), valid, or invalid (a concurrent build that stopped half way).
+     * @param {string} token 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    getManualIndexesRaw(requestParameters: GetManualIndexesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetManualIndexes200Response>>;
+
+    /**
+     * The indexes of pkg/storage/create_indexes.sql, too slow to build in a migration, and the state of each: missing, building (with its phase and progress), valid, or invalid (a concurrent build that stopped half way).
+     */
+    getManualIndexes(requestParameters: GetManualIndexesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetManualIndexes200Response>;
+
+    /**
+     * Creates request options for getNetworkFees without sending the request
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    getNetworkFeesRequestOpts(): Promise<runtime.RequestOpts>;
+
+    /**
+     * What a swap and a perps deposit of an asset cost when the wallet pays the gas itself in the chain\'s native coin, for the native coin of every chain /gasless/battery/config serves and every asset it lists on its own chain (not battery charges, nor TON listed under TRON as a way to pay), and for BTC. It is the fee spent, not the balance a transaction needs up front (an EVM gas limit at the max fee, TON attached to a jetton transfer, rent for a new Solana token account). The gas an operation takes is fixed, from our users\' transactions; on EVM chains it is priced at the network\'s current gas price, on Bitcoin at the fee rate our users\' wallets pay now.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    getNetworkFeesRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<NetworkFees>>;
+
+    /**
+     * What a swap and a perps deposit of an asset cost when the wallet pays the gas itself in the chain\'s native coin, for the native coin of every chain /gasless/battery/config serves and every asset it lists on its own chain (not battery charges, nor TON listed under TRON as a way to pay), and for BTC. It is the fee spent, not the balance a transaction needs up front (an EVM gas limit at the max fee, TON attached to a jetton transfer, rent for a new Solana token account). The gas an operation takes is fixed, from our users\' transactions; on EVM chains it is priced at the network\'s current gas price, on Bitcoin at the fee rate our users\' wallets pay now.
+     */
+    getNetworkFees(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<NetworkFees>;
+
+    /**
      * Creates request options for getPromoUsed without sending the request
      * @param {string} promo 
      * @throws {RequiredError}
@@ -1410,8 +2131,9 @@ export interface DefaultApiInterface {
     /**
      * Creates request options for getPurchases without sending the request
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {number} [limit] 
      * @param {number} [offset] 
      * @param {boolean} [includeGiftsOnTheWay] 
@@ -1423,8 +2145,9 @@ export interface DefaultApiInterface {
     /**
      * This method returns a list of purchases made by a specific user.
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {number} [limit] 
      * @param {number} [offset] 
      * @param {boolean} [includeGiftsOnTheWay] 
@@ -1442,6 +2165,8 @@ export interface DefaultApiInterface {
     /**
      * Creates request options for getRechargeMethods without sending the request
      * @param {boolean} [includeRechargeOnly] 
+     * @param {boolean} [multichain] Also list the assets the battery is bought with on the other chains: USDT TRC-20, and the dollar tokens and native coins of the EVM chains. Off by default, so that a client which knows only the \&quot;jetton\&quot; and \&quot;ton\&quot; types is not sent the others.
+     * @param {string} [assetId] Only this asset, looked for on every chain whatever &#x60;multichain&#x60; says; no methods when the battery is not bought with it.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
      */
@@ -1450,6 +2175,8 @@ export interface DefaultApiInterface {
     /**
      * This method returns on-chain recharge methods.
      * @param {boolean} [includeRechargeOnly] 
+     * @param {boolean} [multichain] Also list the assets the battery is bought with on the other chains: USDT TRC-20, and the dollar tokens and native coins of the EVM chains. Off by default, so that a client which knows only the \&quot;jetton\&quot; and \&quot;ton\&quot; types is not sent the others.
+     * @param {string} [assetId] Only this asset, looked for on every chain whatever &#x60;multichain&#x60; says; no methods when the battery is not bought with it.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
@@ -1464,8 +2191,9 @@ export interface DefaultApiInterface {
     /**
      * Creates request options for getStatus without sending the request
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
      */
@@ -1474,8 +2202,9 @@ export interface DefaultApiInterface {
     /**
      * This method returns information about the current status of Battery Service.
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
@@ -1490,8 +2219,9 @@ export interface DefaultApiInterface {
     /**
      * Creates request options for getTransactions without sending the request
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {number} [limit] 
      * @param {number} [offset] 
      * @throws {RequiredError}
@@ -1502,8 +2232,9 @@ export interface DefaultApiInterface {
     /**
      * This method returns a list of transactions made by a specific user.
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {number} [limit] 
      * @param {number} [offset] 
      * @param {*} [options] Override http request option.
@@ -1561,8 +2292,9 @@ export interface DefaultApiInterface {
     /**
      * Creates request options for getTronTransactions without sending the request
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {number} [limit] 
      * @param {number} [maxTimestamp] 
      * @throws {RequiredError}
@@ -1573,8 +2305,9 @@ export interface DefaultApiInterface {
     /**
      * 
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {number} [limit] 
      * @param {number} [maxTimestamp] 
      * @param {*} [options] Override http request option.
@@ -1586,6 +2319,58 @@ export interface DefaultApiInterface {
     /**
      */
     getTronTransactions(requestParameters: GetTronTransactionsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TronTransactionsList>;
+
+    /**
+     * Creates request options for getUserMergeCandidates without sending the request
+     * @param {string} token 
+     * @param {Date} [since] Only purchases made since this time are looked at; 30 days back by default.
+     * @param {number} [limit] 
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    getUserMergeCandidatesRequestOpts(requestParameters: GetUserMergeCandidatesRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Pairs of a public-key user and a wallet-id user tied to the same address since `since`: both have a TON purchase for it, or the public-key user redeemed a promo campaign made out to it (a campaign credits the user of the wallet\'s public key). With several wallet-id users for one public-key user, the one created last is returned. Each pair is a candidate for /restricted/users/{user_id}/merge, which checks the address against multichain before it moves anything.
+     * @param {string} token 
+     * @param {Date} [since] Only purchases made since this time are looked at; 30 days back by default.
+     * @param {number} [limit] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    getUserMergeCandidatesRaw(requestParameters: GetUserMergeCandidatesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetUserMergeCandidates200Response>>;
+
+    /**
+     * Pairs of a public-key user and a wallet-id user tied to the same address since `since`: both have a TON purchase for it, or the public-key user redeemed a promo campaign made out to it (a campaign credits the user of the wallet\'s public key). With several wallet-id users for one public-key user, the one created last is returned. Each pair is a candidate for /restricted/users/{user_id}/merge, which checks the address against multichain before it moves anything.
+     */
+    getUserMergeCandidates(requestParameters: GetUserMergeCandidatesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetUserMergeCandidates200Response>;
+
+    /**
+     * Creates request options for getUserMerges without sending the request
+     * @param {string} token 
+     * @param {number} [userId] Only the merges this user was merged from or into.
+     * @param {number} [limit] 
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    getUserMergesRequestOpts(requestParameters: GetUserMergesRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * The merges recorded in battery.user_merges, newest first: of one user, as either side, or all of them. Each comes with where both users stand now, to check a merge against: the balance and public key of each.
+     * @param {string} token 
+     * @param {number} [userId] Only the merges this user was merged from or into.
+     * @param {number} [limit] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    getUserMergesRaw(requestParameters: GetUserMergesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetUserMerges200Response>>;
+
+    /**
+     * The merges recorded in battery.user_merges, newest first: of one user, as either side, or all of them. Each comes with where both users stand now, to check a merge against: the balance and public key of each.
+     */
+    getUserMerges(requestParameters: GetUserMergesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetUserMerges200Response>;
 
     /**
      * Creates request options for increaseUserBalance without sending the request
@@ -1616,8 +2401,9 @@ export interface DefaultApiInterface {
      * Creates request options for iosBatteryPurchase without sending the request
      * @param {IosBatteryPurchaseRequest} iosBatteryPurchaseRequest In-App purchase
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
      */
@@ -1627,8 +2413,9 @@ export interface DefaultApiInterface {
      * verify an in-app purchase
      * @param {IosBatteryPurchaseRequest} iosBatteryPurchaseRequest In-App purchase
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
@@ -1665,6 +2452,58 @@ export interface DefaultApiInterface {
      * receive callback from itrx.io
      */
     itrxIoCallback(requestParameters: ItrxIoCallbackRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: any; }>;
+
+    /**
+     * Creates request options for mergeAccountUsers without sending the request
+     * @param {string} token 
+     * @param {string} accountId The address the purchases were for, raw or user-friendly.
+     * @param {MergeAccountUsersRequest} mergeAccountUsersRequest 
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    mergeAccountUsersRequestOpts(requestParameters: MergeAccountUsersOperationRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Merges the users of one address: the public-key user with TON purchases for it goes into the wallet-id user with TON purchases for it created last, as /restricted/users/{user_id}/merge does, with the same checks. Refused when the address has no such pair, or more than one public-key user. dry_run checks and reports without changing anything.
+     * @param {string} token 
+     * @param {string} accountId The address the purchases were for, raw or user-friendly.
+     * @param {MergeAccountUsersRequest} mergeAccountUsersRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    mergeAccountUsersRaw(requestParameters: MergeAccountUsersOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<UserMerge>>;
+
+    /**
+     * Merges the users of one address: the public-key user with TON purchases for it goes into the wallet-id user with TON purchases for it created last, as /restricted/users/{user_id}/merge does, with the same checks. Refused when the address has no such pair, or more than one public-key user. dry_run checks and reports without changing anything.
+     */
+    mergeAccountUsers(requestParameters: MergeAccountUsersOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<UserMerge>;
+
+    /**
+     * Creates request options for mergeUsers without sending the request
+     * @param {string} token 
+     * @param {number} userId The public-key user to merge.
+     * @param {MergeUsersRequest} mergeUsersRequest 
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    mergeUsersRequestOpts(requestParameters: MergeUsersOperationRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Merges a public-key user into the wallet-id user of the same wallet: the whole balance, the purchases (TON, iOS, Android, TRON, promo codes), the sent messages of every chain, the linked TON addresses and the public key move over, so a TonConnect sign-in with that key lands on the wallet-id user from then on. The public-key user\'s row stays, with neither a key nor a balance. Other pods may keep signing the key in as the old user for up to 15 minutes (their cache); anything credited to it meanwhile is merged by calling this again. Purchases with a refund stay where they are. Refused when the addresses of the public-key user -- those it bought for, promo campaigns made out to, linked, and the wallets of its key -- and the wallet-id user\'s wallet (as multichain lists it) have none in common, unless the pair was merged before, when another wallet-id user with one of those addresses was created later (the merge goes into the newest one), or while the public-key user has a message or a refund in flight. Everything is applied in one transaction; dry_run checks and reports without changing anything.
+     * @param {string} token 
+     * @param {number} userId The public-key user to merge.
+     * @param {MergeUsersRequest} mergeUsersRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    mergeUsersRaw(requestParameters: MergeUsersOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<UserMerge>>;
+
+    /**
+     * Merges a public-key user into the wallet-id user of the same wallet: the whole balance, the purchases (TON, iOS, Android, TRON, promo codes), the sent messages of every chain, the linked TON addresses and the public key move over, so a TonConnect sign-in with that key lands on the wallet-id user from then on. The public-key user\'s row stays, with neither a key nor a balance. Other pods may keep signing the key in as the old user for up to 15 minutes (their cache); anything credited to it meanwhile is merged by calling this again. Purchases with a refund stay where they are. Refused when the addresses of the public-key user -- those it bought for, promo campaigns made out to, linked, and the wallets of its key -- and the wallet-id user\'s wallet (as multichain lists it) have none in common, unless the pair was merged before, when another wallet-id user with one of those addresses was created later (the merge goes into the newest one), or while the public-key user has a message or a refund in flight. Everything is applied in one transaction; dry_run checks and reports without changing anything.
+     */
+    mergeUsers(requestParameters: MergeUsersOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<UserMerge>;
 
     /**
      * Creates request options for migrateOldBattery without sending the request
@@ -1744,8 +2583,9 @@ export interface DefaultApiInterface {
      * @param {PromoCodeBatteryPurchaseRequest} promoCodeBatteryPurchaseRequest charge battery with promo code
      * @param {string} [acceptLanguage] 
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
      */
@@ -1756,8 +2596,9 @@ export interface DefaultApiInterface {
      * @param {PromoCodeBatteryPurchaseRequest} promoCodeBatteryPurchaseRequest charge battery with promo code
      * @param {string} [acceptLanguage] 
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
@@ -1768,6 +2609,32 @@ export interface DefaultApiInterface {
      * charge battery with promo code
      */
     promoCodeBatteryPurchase(requestParameters: PromoCodeBatteryPurchaseOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PromoCodeBatteryPurchaseStatus>;
+
+    /**
+     * Creates request options for reassignTonPurchase without sending the request
+     * @param {string} token 
+     * @param {number} purchaseId 
+     * @param {ReassignTonPurchaseRequest} reassignTonPurchaseRequest 
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    reassignTonPurchaseRequestOpts(requestParameters: ReassignTonPurchaseOperationRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Moves a TON purchase that was claimed by the wallet\'s public-key user over to the same wallet\'s wallet-id user: the purchase row, its user_purchase_id, and the balance it added. Everything is checked and applied in one transaction; dry_run checks and reports without changing anything.
+     * @param {string} token 
+     * @param {number} purchaseId 
+     * @param {ReassignTonPurchaseRequest} reassignTonPurchaseRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    reassignTonPurchaseRaw(requestParameters: ReassignTonPurchaseOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TonPurchaseReassignment>>;
+
+    /**
+     * Moves a TON purchase that was claimed by the wallet\'s public-key user over to the same wallet\'s wallet-id user: the purchase row, its user_purchase_id, and the balance it added. Everything is checked and applied in one transaction; dry_run checks and reports without changing anything.
+     */
+    reassignTonPurchase(requestParameters: ReassignTonPurchaseOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TonPurchaseReassignment>;
 
     /**
      * Creates request options for relayerToBattery without sending the request
@@ -1819,8 +2686,9 @@ export interface DefaultApiInterface {
      * Creates request options for requestRefund without sending the request
      * @param {RequestRefundRequest} requestRefundRequest 
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
      */
@@ -1830,8 +2698,9 @@ export interface DefaultApiInterface {
      * 
      * @param {RequestRefundRequest} requestRefundRequest 
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
@@ -1871,8 +2740,9 @@ export interface DefaultApiInterface {
      * Creates request options for sendMessage without sending the request
      * @param {SendMessageRequest} sendMessageRequest bag-of-cells serialized to base64, with a proof of the wallet\&#39;s consent
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {string} [xPromo] Promo code the client wants applied. For now it is only accepted, nothing is redeemed by it.
      * @throws {RequiredError}
      * @memberof DefaultApiInterface
@@ -1883,8 +2753,9 @@ export interface DefaultApiInterface {
      * Send message to blockchain
      * @param {SendMessageRequest} sendMessageRequest bag-of-cells serialized to base64, with a proof of the wallet\&#39;s consent
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {string} [xPromo] Promo code the client wants applied. For now it is only accepted, nothing is redeemed by it.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -1898,11 +2769,182 @@ export interface DefaultApiInterface {
     sendMessage(requestParameters: SendMessageOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void>;
 
     /**
+     * Creates request options for solanaBatteryPurchase without sending the request
+     * @param {TronBatteryPurchaseRequest} tronBatteryPurchaseRequest 
+     * @param {string} [acceptLanguage] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @deprecated
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    solanaBatteryPurchaseRequestOpts(requestParameters: SolanaBatteryPurchaseRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Charge the battery on Solana: send the operation from /purchase-battery/solana/emulate signed, its payload as \"prebuild/signed\" with `meta.data` the transaction with the user\'s signature in its slot, base64. The relay adds its own and broadcasts it, and the balance grows once the transaction is finalized. 
+     * @summary superseded by /gasless/send, which takes the operation of /purchase-battery/emulate
+     * @param {TronBatteryPurchaseRequest} tronBatteryPurchaseRequest 
+     * @param {string} [acceptLanguage] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @param {*} [options] Override http request option.
+     * @deprecated
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    solanaBatteryPurchaseRaw(requestParameters: SolanaBatteryPurchaseRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SolanaBatteryPurchase200Response>>;
+
+    /**
+     * Charge the battery on Solana: send the operation from /purchase-battery/solana/emulate signed, its payload as \"prebuild/signed\" with `meta.data` the transaction with the user\'s signature in its slot, base64. The relay adds its own and broadcasts it, and the balance grows once the transaction is finalized. 
+     * superseded by /gasless/send, which takes the operation of /purchase-battery/emulate
+     * @deprecated
+     */
+    solanaBatteryPurchase(requestParameters: SolanaBatteryPurchaseRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SolanaBatteryPurchase200Response>;
+
+    /**
+     * Creates request options for solanaBatteryPurchaseEmulate without sending the request
+     * @param {SolanaBatteryPurchaseEmulateRequest} solanaBatteryPurchaseEmulateRequest 
+     * @param {string} [acceptLanguage] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @deprecated
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    solanaBatteryPurchaseEmulateRequestOpts(requestParameters: SolanaBatteryPurchaseEmulateOperationRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Quote a battery purchase paid on Solana in USDT, USDC or SOL, and the operation to sign (docs/generic payload): one \"prebuild\" payload on sol/mainnet, `meta.data` the transfer of `amount` from `from` to the purchases wallet with the relay as the fee payer, base64, for a wallet\'s signTransaction. The relay pays the network fee, and `gas_charges` of it are taken off what the purchase adds: `charges` is what the balance grows by. Send the signed operation to /purchase-battery/solana before `expires_at`: the transaction carries a recent blockhash and lapses with it, in about a minute. 
+     * @summary superseded by /purchase-battery/emulate, the same for every chain, sent to /gasless/send
+     * @param {SolanaBatteryPurchaseEmulateRequest} solanaBatteryPurchaseEmulateRequest 
+     * @param {string} [acceptLanguage] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @param {*} [options] Override http request option.
+     * @deprecated
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    solanaBatteryPurchaseEmulateRaw(requestParameters: SolanaBatteryPurchaseEmulateOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SolanaBatteryPurchaseQuote>>;
+
+    /**
+     * Quote a battery purchase paid on Solana in USDT, USDC or SOL, and the operation to sign (docs/generic payload): one \"prebuild\" payload on sol/mainnet, `meta.data` the transfer of `amount` from `from` to the purchases wallet with the relay as the fee payer, base64, for a wallet\'s signTransaction. The relay pays the network fee, and `gas_charges` of it are taken off what the purchase adds: `charges` is what the balance grows by. Send the signed operation to /purchase-battery/solana before `expires_at`: the transaction carries a recent blockhash and lapses with it, in about a minute. 
+     * superseded by /purchase-battery/emulate, the same for every chain, sent to /gasless/send
+     * @deprecated
+     */
+    solanaBatteryPurchaseEmulate(requestParameters: SolanaBatteryPurchaseEmulateOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SolanaBatteryPurchaseQuote>;
+
+    /**
+     * Creates request options for solanaRelayTopup without sending the request
+     * @param {string} token 
+     * @param {SolanaRelayTopupRequest} solanaRelayTopupRequest 
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    solanaRelayTopupRequestOpts(requestParameters: SolanaRelayTopupOperationRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Swaps TON from the main relayer into SOL through Changelly, paid out to one of the battery\'s Solana wallets: the relay, the fee payer of gasless transactions (the default), the purchases wallet, or the fee wallet. Without confirm it only quotes; with confirm it creates the swap and sends the TON. The relayer keeps at least 2000 TON. 
+     * @param {string} token 
+     * @param {SolanaRelayTopupRequest} solanaRelayTopupRequest 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    solanaRelayTopupRaw(requestParameters: SolanaRelayTopupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<{ [key: string]: any; }>>;
+
+    /**
+     * Swaps TON from the main relayer into SOL through Changelly, paid out to one of the battery\'s Solana wallets: the relay, the fee payer of gasless transactions (the default), the purchases wallet, or the fee wallet. Without confirm it only quotes; with confirm it creates the swap and sends the TON. The relayer keeps at least 2000 TON. 
+     */
+    solanaRelayTopup(requestParameters: SolanaRelayTopupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: any; }>;
+
+    /**
+     * Creates request options for tronBatteryPurchase without sending the request
+     * @param {TronBatteryPurchaseRequest} tronBatteryPurchaseRequest 
+     * @param {string} [acceptLanguage] 
+     * @param {string} [xTonConnectAuth] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @deprecated
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    tronBatteryPurchaseRequestOpts(requestParameters: TronBatteryPurchaseOperationRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Charge the battery with USDT TRC-20: send the operation from /purchase-battery/tron/estimate signed, its payload as \"prebuild/signed\" with `meta.data` the signed transaction (hex protobuf, as for /wallet/broadcasthex). The battery buys the energy for it, broadcasts it, and credits the balance once the transfer succeeds on chain. 
+     * @summary superseded by /gasless/send, which takes the operation of /purchase-battery/emulate
+     * @param {TronBatteryPurchaseRequest} tronBatteryPurchaseRequest 
+     * @param {string} [acceptLanguage] 
+     * @param {string} [xTonConnectAuth] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @param {*} [options] Override http request option.
+     * @deprecated
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    tronBatteryPurchaseRaw(requestParameters: TronBatteryPurchaseOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TronBatteryPurchaseEstimate>>;
+
+    /**
+     * Charge the battery with USDT TRC-20: send the operation from /purchase-battery/tron/estimate signed, its payload as \"prebuild/signed\" with `meta.data` the signed transaction (hex protobuf, as for /wallet/broadcasthex). The battery buys the energy for it, broadcasts it, and credits the balance once the transfer succeeds on chain. 
+     * superseded by /gasless/send, which takes the operation of /purchase-battery/emulate
+     * @deprecated
+     */
+    tronBatteryPurchase(requestParameters: TronBatteryPurchaseOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TronBatteryPurchaseEstimate>;
+
+    /**
+     * Creates request options for tronBatteryPurchaseEstimate without sending the request
+     * @param {string} wallet the TRON address the USDT is sent from
+     * @param {string} amount USDT, in whole units
+     * @param {string} [acceptLanguage] 
+     * @param {string} [xTonConnectAuth] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @param {string} [promo] 
+     * @deprecated
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    tronBatteryPurchaseEstimateRequestOpts(requestParameters: TronBatteryPurchaseEstimateRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Quote a battery purchase paid in USDT TRC-20, and the operation to sign (docs/generic payload): one \"prebuild\" payload on tron/mainnet, `meta.data` the unsigned USDT transfer of `amount` from `wallet` to `funds_receiver` as TronGrid builds it. The client signs it, does not broadcast it, and sends the signed operation to /purchase-battery/tron before `expires_at`. The energy and bandwidth for that transfer are bought by the battery and paid from the purchase: `charges` is what the balance grows by, `resources_charges` already taken off. 
+     * @param {string} wallet the TRON address the USDT is sent from
+     * @param {string} amount USDT, in whole units
+     * @param {string} [acceptLanguage] 
+     * @param {string} [xTonConnectAuth] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @param {string} [promo] 
+     * @param {*} [options] Override http request option.
+     * @deprecated
+     * @throws {RequiredError}
+     * @memberof DefaultApiInterface
+     */
+    tronBatteryPurchaseEstimateRaw(requestParameters: TronBatteryPurchaseEstimateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TronBatteryPurchaseEstimate>>;
+
+    /**
+     * Quote a battery purchase paid in USDT TRC-20, and the operation to sign (docs/generic payload): one \"prebuild\" payload on tron/mainnet, `meta.data` the unsigned USDT transfer of `amount` from `wallet` to `funds_receiver` as TronGrid builds it. The client signs it, does not broadcast it, and sends the signed operation to /purchase-battery/tron before `expires_at`. The energy and bandwidth for that transfer are bought by the battery and paid from the purchase: `charges` is what the balance grows by, `resources_charges` already taken off. 
+     * @deprecated
+     */
+    tronBatteryPurchaseEstimate(requestParameters: TronBatteryPurchaseEstimateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TronBatteryPurchaseEstimate>;
+
+    /**
      * Creates request options for tronEstimate without sending the request
      * @param {string} wallet 
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {string} [xEnterpriseAuth] Enterprise access token; use with Tron battery billing for enterprise accounts
      * @param {string} [xProAuth] JWT token from Pro service for free charges verification
      * @param {number} [energy] 
@@ -1917,8 +2959,9 @@ export interface DefaultApiInterface {
      * Estimate cost of sending a tx in Tron network
      * @param {string} wallet 
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {string} [xEnterpriseAuth] Enterprise access token; use with Tron battery billing for enterprise accounts
      * @param {string} [xProAuth] JWT token from Pro service for free charges verification
      * @param {number} [energy] 
@@ -1939,8 +2982,9 @@ export interface DefaultApiInterface {
      * Creates request options for tronSend without sending the request
      * @param {TronSendRequest} tronSendRequest 
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {string} [xEnterpriseAuth] Enterprise access token; use with Tron battery billing for enterprise accounts
      * @param {string} [xProAuth] JWT token from Pro service for free charges verification
      * @param {string} [userPublicKey] User public key for commission payments (required when instant_fee_tx is provided)
@@ -1953,8 +2997,9 @@ export interface DefaultApiInterface {
      * send TRON tx
      * @param {TronSendRequest} tronSendRequest 
      * @param {string} [xTonConnectAuth] 
-     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet. Two formats are accepted: hex64 (legacy v1) or base32 lowercase 32-char (v2). When it comes with a valid X-Wallet-Token, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
-     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. The token is compared against the server-configured one (WALLET_ID_TEST_TOKEN). A request that has X-Wallet-ID with a wrong token is rejected with 401 unless it also carries X-TonConnect-Auth.
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
      * @param {string} [xEnterpriseAuth] Enterprise access token; use with Tron battery billing for enterprise accounts
      * @param {string} [xProAuth] JWT token from Pro service for free charges verification
      * @param {string} [userPublicKey] User public key for commission payments (required when instant_fee_tx is provided)
@@ -1998,6 +3043,64 @@ export interface DefaultApiInterface {
 export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
 
     /**
+     * Creates request options for addInvisibleUserLiability without sending the request
+     */
+    async addInvisibleUserLiabilityRequestOpts(requestParameters: AddInvisibleUserLiabilityOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling addInvisibleUserLiability().'
+            );
+        }
+
+        if (requestParameters['addInvisibleUserLiabilityRequest'] == null) {
+            throw new runtime.RequiredError(
+                'addInvisibleUserLiabilityRequest',
+                'Required parameter "addInvisibleUserLiabilityRequest" was null or undefined when calling addInvisibleUserLiability().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['token'] != null) {
+            queryParameters['token'] = requestParameters['token'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/restricted/invisible-user-liabilities`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: AddInvisibleUserLiabilityRequestToJSON(requestParameters['addInvisibleUserLiabilityRequest']),
+        };
+    }
+
+    /**
+     * Records TON that left the cold wallet but is still the users\' money -- moved somewhere the on-chain balance does not see. Its amount is added to the cold wallet\'s balance in the assets accounting (battery.invisible_user_liabilities). One record per transaction. 
+     */
+    async addInvisibleUserLiabilityRaw(requestParameters: AddInvisibleUserLiabilityOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<{ [key: string]: any; }>> {
+        const requestOptions = await this.addInvisibleUserLiabilityRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse<any>(response);
+    }
+
+    /**
+     * Records TON that left the cold wallet but is still the users\' money -- moved somewhere the on-chain balance does not see. Its amount is added to the cold wallet\'s balance in the assets accounting (battery.invisible_user_liabilities). One record per transaction. 
+     */
+    async addInvisibleUserLiability(requestParameters: AddInvisibleUserLiabilityOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: any; }> {
+        const response = await this.addInvisibleUserLiabilityRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
      * Creates request options for androidBatteryPurchase without sending the request
      */
     async androidBatteryPurchaseRequestOpts(requestParameters: AndroidBatteryPurchaseOperationRequest): Promise<runtime.RequestOpts> {
@@ -2024,6 +3127,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
 
         if (requestParameters['authorization'] != null) {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
         }
 
 
@@ -2322,6 +3429,128 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
      */
     async batteryTransfer(requestParameters: BatteryTransferOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: any; }> {
         const response = await this.batteryTransferRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for buildManualIndex without sending the request
+     */
+    async buildManualIndexRequestOpts(requestParameters: BuildManualIndexRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling buildManualIndex().'
+            );
+        }
+
+        if (requestParameters['name'] == null) {
+            throw new runtime.RequiredError(
+                'name',
+                'Required parameter "name" was null or undefined when calling buildManualIndex().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['token'] != null) {
+            queryParameters['token'] = requestParameters['token'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/restricted/indexes/{name}`;
+        urlPath = urlPath.replace('{name}', encodeURIComponent(String(requestParameters['name'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Starts building an index of pkg/storage/create_indexes.sql, concurrently and in the background, and answers at once; GET /restricted/indexes follows it. Builds take turns, on every instance: one asked for while another runs waits for it. An invalid index left by an earlier build is dropped and built again; a valid or building one is left as it is.
+     */
+    async buildManualIndexRaw(requestParameters: BuildManualIndexRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ManualIndex>> {
+        const requestOptions = await this.buildManualIndexRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ManualIndexFromJSON(jsonValue));
+    }
+
+    /**
+     * Starts building an index of pkg/storage/create_indexes.sql, concurrently and in the background, and answers at once; GET /restricted/indexes follows it. Builds take turns, on every instance: one asked for while another runs waits for it. An invalid index left by an earlier build is dropped and built again; a valid or building one is left as it is.
+     */
+    async buildManualIndex(requestParameters: BuildManualIndexRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ManualIndex> {
+        const response = await this.buildManualIndexRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for clearUserPublicKey without sending the request
+     */
+    async clearUserPublicKeyRequestOpts(requestParameters: ClearUserPublicKeyRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling clearUserPublicKey().'
+            );
+        }
+
+        if (requestParameters['userId'] == null) {
+            throw new runtime.RequiredError(
+                'userId',
+                'Required parameter "userId" was null or undefined when calling clearUserPublicKey().'
+            );
+        }
+
+        if (requestParameters['resetUserBalanceRequest'] == null) {
+            throw new runtime.RequiredError(
+                'resetUserBalanceRequest',
+                'Required parameter "resetUserBalanceRequest" was null or undefined when calling clearUserPublicKey().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['token'] != null) {
+            queryParameters['token'] = requestParameters['token'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/restricted/users/{user_id}/clear-public-key`;
+        urlPath = urlPath.replace('{user_id}', encodeURIComponent(String(requestParameters['userId'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: ResetUserBalanceRequestToJSON(requestParameters['resetUserBalanceRequest']),
+        };
+    }
+
+    /**
+     * Takes the public key off a wallet-id user, so the public-key user of the same wallet can be merged into it (the merge refuses a wallet-id user holding another key). A one-off: only the users in clearPublicKeyUsers are accepted. The key it held is returned, to put it back by hand.
+     */
+    async clearUserPublicKeyRaw(requestParameters: ClearUserPublicKeyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ClearUserPublicKey200Response>> {
+        const requestOptions = await this.clearUserPublicKeyRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ClearUserPublicKey200ResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Takes the public key off a wallet-id user, so the public-key user of the same wallet can be merged into it (the merge refuses a wallet-id user holding another key). A one-off: only the users in clearPublicKeyUsers are accepted. The key it held is returned, to put it back by hand.
+     */
+    async clearUserPublicKey(requestParameters: ClearUserPublicKeyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ClearUserPublicKey200Response> {
+        const response = await this.clearUserPublicKeyRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -2831,6 +4060,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
         }
 
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
 
         let urlPath = `/gasless/estimate-cost/{jetton_master}`;
         urlPath = urlPath.replace('{jetton_master}', encodeURIComponent(String(requestParameters['jettonMaster'])));
@@ -2904,6 +4137,258 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
      */
     async estimateGaslessJettonTransfer(requestParameters: EstimateGaslessJettonTransferOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GaslessCommissionJettonTransfer> {
         const response = await this.estimateGaslessJettonTransferRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for evmBatteryPurchase without sending the request
+     * @deprecated
+     */
+    async evmBatteryPurchaseRequestOpts(requestParameters: EvmBatteryPurchaseRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['tronBatteryPurchaseRequest'] == null) {
+            throw new runtime.RequiredError(
+                'tronBatteryPurchaseRequest',
+                'Required parameter "tronBatteryPurchaseRequest" was null or undefined when calling evmBatteryPurchase().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (requestParameters['acceptLanguage'] != null) {
+            headerParameters['Accept-Language'] = String(requestParameters['acceptLanguage']);
+        }
+
+        if (requestParameters['xWalletID'] != null) {
+            headerParameters['X-Wallet-ID'] = String(requestParameters['xWalletID']);
+        }
+
+        if (requestParameters['authorization'] != null) {
+            headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
+
+        let urlPath = `/purchase-battery/evm`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: TronBatteryPurchaseRequestToJSON(requestParameters['tronBatteryPurchaseRequest']),
+        };
+    }
+
+    /**
+     * Charge the battery with USDT or USDC on an EVM chain: send the operation from /purchase-battery/evm/emulate signed, every payload of it, as for /gasless/send: \"eip7702/authorization/signed\" and \"eip7821/hermes/delegate/signed\". The relay sends the transfer, and the balance grows once it is mined. 
+     * superseded by /gasless/send, which takes the operation of /purchase-battery/emulate
+     * @deprecated
+     */
+    async evmBatteryPurchaseRaw(requestParameters: EvmBatteryPurchaseRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<EvmSendResponse>> {
+        const requestOptions = await this.evmBatteryPurchaseRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => EvmSendResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Charge the battery with USDT or USDC on an EVM chain: send the operation from /purchase-battery/evm/emulate signed, every payload of it, as for /gasless/send: \"eip7702/authorization/signed\" and \"eip7821/hermes/delegate/signed\". The relay sends the transfer, and the balance grows once it is mined. 
+     * superseded by /gasless/send, which takes the operation of /purchase-battery/emulate
+     * @deprecated
+     */
+    async evmBatteryPurchase(requestParameters: EvmBatteryPurchaseRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<EvmSendResponse> {
+        const response = await this.evmBatteryPurchaseRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for evmBatteryPurchaseEmulate without sending the request
+     * @deprecated
+     */
+    async evmBatteryPurchaseEmulateRequestOpts(requestParameters: EvmBatteryPurchaseEmulateOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['evmBatteryPurchaseEmulateRequest'] == null) {
+            throw new runtime.RequiredError(
+                'evmBatteryPurchaseEmulateRequest',
+                'Required parameter "evmBatteryPurchaseEmulateRequest" was null or undefined when calling evmBatteryPurchaseEmulate().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (requestParameters['acceptLanguage'] != null) {
+            headerParameters['Accept-Language'] = String(requestParameters['acceptLanguage']);
+        }
+
+        if (requestParameters['xWalletID'] != null) {
+            headerParameters['X-Wallet-ID'] = String(requestParameters['xWalletID']);
+        }
+
+        if (requestParameters['authorization'] != null) {
+            headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
+
+        let urlPath = `/purchase-battery/evm/emulate`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: EvmBatteryPurchaseEmulateRequestToJSON(requestParameters['evmBatteryPurchaseEmulateRequest']),
+        };
+    }
+
+    /**
+     * Quote a battery purchase paid in USDT or USDC on an EVM chain, and the operation to sign (docs/generic payload). The battery builds the transfer of `amount` from `from` to the purchases wallet as a battery-sponsored batch: `operation` has an \"eip7821/hermes/delegate\" payload, preceded by an \"eip7702/authorization\" one for an account never delegated, as /gasless/emulate gives them. The relay pays the gas, and `gas_charges` of it are taken off what the purchase adds: `charges` is what the balance grows by. Send the signed operation to /purchase-battery/evm before `expires_at`. 
+     * superseded by /purchase-battery/emulate, the same for every chain, sent to /gasless/send
+     * @deprecated
+     */
+    async evmBatteryPurchaseEmulateRaw(requestParameters: EvmBatteryPurchaseEmulateOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<EvmBatteryPurchaseQuote>> {
+        const requestOptions = await this.evmBatteryPurchaseEmulateRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => EvmBatteryPurchaseQuoteFromJSON(jsonValue));
+    }
+
+    /**
+     * Quote a battery purchase paid in USDT or USDC on an EVM chain, and the operation to sign (docs/generic payload). The battery builds the transfer of `amount` from `from` to the purchases wallet as a battery-sponsored batch: `operation` has an \"eip7821/hermes/delegate\" payload, preceded by an \"eip7702/authorization\" one for an account never delegated, as /gasless/emulate gives them. The relay pays the gas, and `gas_charges` of it are taken off what the purchase adds: `charges` is what the balance grows by. Send the signed operation to /purchase-battery/evm before `expires_at`. 
+     * superseded by /purchase-battery/emulate, the same for every chain, sent to /gasless/send
+     * @deprecated
+     */
+    async evmBatteryPurchaseEmulate(requestParameters: EvmBatteryPurchaseEmulateOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<EvmBatteryPurchaseQuote> {
+        const response = await this.evmBatteryPurchaseEmulateRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for evmFeeWalletTopup without sending the request
+     */
+    async evmFeeWalletTopupRequestOpts(requestParameters: EvmFeeWalletTopupOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling evmFeeWalletTopup().'
+            );
+        }
+
+        if (requestParameters['evmFeeWalletTopupRequest'] == null) {
+            throw new runtime.RequiredError(
+                'evmFeeWalletTopupRequest',
+                'Required parameter "evmFeeWalletTopupRequest" was null or undefined when calling evmFeeWalletTopup().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['token'] != null) {
+            queryParameters['token'] = requestParameters['token'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/restricted/evm-fee-wallet-topup`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: EvmFeeWalletTopupRequestToJSON(requestParameters['evmFeeWalletTopupRequest']),
+        };
+    }
+
+    /**
+     * Sends the native coin of an EVM chain from the relay wallet to one of our wallets that pays gas of its own: the fee wallet (EVM_FEE_RECIPIENT), for the daily settlement\'s swaps and transfers, or the purchases wallet (EVM_PURCHASES_WALLET_ADDRESS), for refunds and the purchases settlement. Without confirm it only shows both balances; with confirm it sends. 
+     */
+    async evmFeeWalletTopupRaw(requestParameters: EvmFeeWalletTopupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<{ [key: string]: any; }>> {
+        const requestOptions = await this.evmFeeWalletTopupRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse<any>(response);
+    }
+
+    /**
+     * Sends the native coin of an EVM chain from the relay wallet to one of our wallets that pays gas of its own: the fee wallet (EVM_FEE_RECIPIENT), for the daily settlement\'s swaps and transfers, or the purchases wallet (EVM_PURCHASES_WALLET_ADDRESS), for refunds and the purchases settlement. Without confirm it only shows both balances; with confirm it sends. 
+     */
+    async evmFeeWalletTopup(requestParameters: EvmFeeWalletTopupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: any; }> {
+        const response = await this.evmFeeWalletTopupRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for evmRelayTopup without sending the request
+     */
+    async evmRelayTopupRequestOpts(requestParameters: EvmRelayTopupOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling evmRelayTopup().'
+            );
+        }
+
+        if (requestParameters['evmRelayTopupRequest'] == null) {
+            throw new runtime.RequiredError(
+                'evmRelayTopupRequest',
+                'Required parameter "evmRelayTopupRequest" was null or undefined when calling evmRelayTopup().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['token'] != null) {
+            queryParameters['token'] = requestParameters['token'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/restricted/evm-relay-topup`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: EvmRelayTopupRequestToJSON(requestParameters['evmRelayTopupRequest']),
+        };
+    }
+
+    /**
+     * Swaps TON from the main relayer into the native coin of an EVM chain through Changelly, paid out to the EVM relay wallet. Without confirm it only quotes; with confirm it creates the swap and sends the TON. The relayer keeps at least 2000 TON. 
+     */
+    async evmRelayTopupRaw(requestParameters: EvmRelayTopupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<{ [key: string]: any; }>> {
+        const requestOptions = await this.evmRelayTopupRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse<any>(response);
+    }
+
+    /**
+     * Swaps TON from the main relayer into the native coin of an EVM chain through Changelly, paid out to the EVM relay wallet. Without confirm it only quotes; with confirm it creates the swap and sends the TON. The relayer keeps at least 2000 TON. 
+     */
+    async evmRelayTopup(requestParameters: EvmRelayTopupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: any; }> {
+        const response = await this.evmRelayTopupRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -2987,6 +4472,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
 
         if (requestParameters['authorization'] != null) {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
         }
 
 
@@ -3104,6 +4593,91 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
     }
 
     /**
+     * Creates request options for getManualIndexes without sending the request
+     */
+    async getManualIndexesRequestOpts(requestParameters: GetManualIndexesRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling getManualIndexes().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['token'] != null) {
+            queryParameters['token'] = requestParameters['token'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/restricted/indexes`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * The indexes of pkg/storage/create_indexes.sql, too slow to build in a migration, and the state of each: missing, building (with its phase and progress), valid, or invalid (a concurrent build that stopped half way).
+     */
+    async getManualIndexesRaw(requestParameters: GetManualIndexesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetManualIndexes200Response>> {
+        const requestOptions = await this.getManualIndexesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => GetManualIndexes200ResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * The indexes of pkg/storage/create_indexes.sql, too slow to build in a migration, and the state of each: missing, building (with its phase and progress), valid, or invalid (a concurrent build that stopped half way).
+     */
+    async getManualIndexes(requestParameters: GetManualIndexesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetManualIndexes200Response> {
+        const response = await this.getManualIndexesRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getNetworkFees without sending the request
+     */
+    async getNetworkFeesRequestOpts(): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/network-fees`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * What a swap and a perps deposit of an asset cost when the wallet pays the gas itself in the chain\'s native coin, for the native coin of every chain /gasless/battery/config serves and every asset it lists on its own chain (not battery charges, nor TON listed under TRON as a way to pay), and for BTC. It is the fee spent, not the balance a transaction needs up front (an EVM gas limit at the max fee, TON attached to a jetton transfer, rent for a new Solana token account). The gas an operation takes is fixed, from our users\' transactions; on EVM chains it is priced at the network\'s current gas price, on Bitcoin at the fee rate our users\' wallets pay now.
+     */
+    async getNetworkFeesRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<NetworkFees>> {
+        const requestOptions = await this.getNetworkFeesRequestOpts();
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => NetworkFeesFromJSON(jsonValue));
+    }
+
+    /**
+     * What a swap and a perps deposit of an asset cost when the wallet pays the gas itself in the chain\'s native coin, for the native coin of every chain /gasless/battery/config serves and every asset it lists on its own chain (not battery charges, nor TON listed under TRON as a way to pay), and for BTC. It is the fee spent, not the balance a transaction needs up front (an EVM gas limit at the max fee, TON attached to a jetton transfer, rent for a new Solana token account). The gas an operation takes is fixed, from our users\' transactions; on EVM chains it is priced at the network\'s current gas price, on Bitcoin at the fee rate our users\' wallets pay now.
+     */
+    async getNetworkFees(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<NetworkFees> {
+        const response = await this.getNetworkFeesRaw(initOverrides);
+        return await response.value();
+    }
+
+    /**
      * Creates request options for getPromoUsed without sending the request
      */
     async getPromoUsedRequestOpts(requestParameters: GetPromoUsedRequest): Promise<runtime.RequestOpts> {
@@ -3181,6 +4755,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
         }
 
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
 
         let urlPath = `/purchases`;
 
@@ -3218,6 +4796,14 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
 
         if (requestParameters['includeRechargeOnly'] != null) {
             queryParameters['include_recharge_only'] = requestParameters['includeRechargeOnly'];
+        }
+
+        if (requestParameters['multichain'] != null) {
+            queryParameters['multichain'] = requestParameters['multichain'];
+        }
+
+        if (requestParameters['assetId'] != null) {
+            queryParameters['asset_id'] = requestParameters['assetId'];
         }
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -3269,6 +4855,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
 
         if (requestParameters['authorization'] != null) {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
         }
 
 
@@ -3326,6 +4916,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
 
         if (requestParameters['authorization'] != null) {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
         }
 
 
@@ -3468,6 +5062,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
         }
 
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
 
         let urlPath = `/v0/tron/transactions`;
 
@@ -3492,6 +5090,118 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
      */
     async getTronTransactions(requestParameters: GetTronTransactionsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TronTransactionsList> {
         const response = await this.getTronTransactionsRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getUserMergeCandidates without sending the request
+     */
+    async getUserMergeCandidatesRequestOpts(requestParameters: GetUserMergeCandidatesRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling getUserMergeCandidates().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['token'] != null) {
+            queryParameters['token'] = requestParameters['token'];
+        }
+
+        if (requestParameters['since'] != null) {
+            queryParameters['since'] = runtime.serializeDateTime(requestParameters['since'] as any);
+        }
+
+        if (requestParameters['limit'] != null) {
+            queryParameters['limit'] = requestParameters['limit'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/restricted/users/merge-candidates`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Pairs of a public-key user and a wallet-id user tied to the same address since `since`: both have a TON purchase for it, or the public-key user redeemed a promo campaign made out to it (a campaign credits the user of the wallet\'s public key). With several wallet-id users for one public-key user, the one created last is returned. Each pair is a candidate for /restricted/users/{user_id}/merge, which checks the address against multichain before it moves anything.
+     */
+    async getUserMergeCandidatesRaw(requestParameters: GetUserMergeCandidatesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetUserMergeCandidates200Response>> {
+        const requestOptions = await this.getUserMergeCandidatesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => GetUserMergeCandidates200ResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Pairs of a public-key user and a wallet-id user tied to the same address since `since`: both have a TON purchase for it, or the public-key user redeemed a promo campaign made out to it (a campaign credits the user of the wallet\'s public key). With several wallet-id users for one public-key user, the one created last is returned. Each pair is a candidate for /restricted/users/{user_id}/merge, which checks the address against multichain before it moves anything.
+     */
+    async getUserMergeCandidates(requestParameters: GetUserMergeCandidatesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetUserMergeCandidates200Response> {
+        const response = await this.getUserMergeCandidatesRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for getUserMerges without sending the request
+     */
+    async getUserMergesRequestOpts(requestParameters: GetUserMergesRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling getUserMerges().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['token'] != null) {
+            queryParameters['token'] = requestParameters['token'];
+        }
+
+        if (requestParameters['userId'] != null) {
+            queryParameters['user_id'] = requestParameters['userId'];
+        }
+
+        if (requestParameters['limit'] != null) {
+            queryParameters['limit'] = requestParameters['limit'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+
+        let urlPath = `/restricted/user-merges`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * The merges recorded in battery.user_merges, newest first: of one user, as either side, or all of them. Each comes with where both users stand now, to check a merge against: the balance and public key of each.
+     */
+    async getUserMergesRaw(requestParameters: GetUserMergesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetUserMerges200Response>> {
+        const requestOptions = await this.getUserMergesRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => GetUserMerges200ResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * The merges recorded in battery.user_merges, newest first: of one user, as either side, or all of them. Each comes with where both users stand now, to check a merge against: the balance and public key of each.
+     */
+    async getUserMerges(requestParameters: GetUserMergesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetUserMerges200Response> {
+        const response = await this.getUserMergesRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -3586,6 +5296,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
 
         if (requestParameters['authorization'] != null) {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
         }
 
 
@@ -3684,6 +5398,138 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
      */
     async itrxIoCallback(requestParameters: ItrxIoCallbackRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: any; }> {
         const response = await this.itrxIoCallbackRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for mergeAccountUsers without sending the request
+     */
+    async mergeAccountUsersRequestOpts(requestParameters: MergeAccountUsersOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling mergeAccountUsers().'
+            );
+        }
+
+        if (requestParameters['accountId'] == null) {
+            throw new runtime.RequiredError(
+                'accountId',
+                'Required parameter "accountId" was null or undefined when calling mergeAccountUsers().'
+            );
+        }
+
+        if (requestParameters['mergeAccountUsersRequest'] == null) {
+            throw new runtime.RequiredError(
+                'mergeAccountUsersRequest',
+                'Required parameter "mergeAccountUsersRequest" was null or undefined when calling mergeAccountUsers().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['token'] != null) {
+            queryParameters['token'] = requestParameters['token'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/restricted/accounts/{account_id}/merge`;
+        urlPath = urlPath.replace('{account_id}', encodeURIComponent(String(requestParameters['accountId'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: MergeAccountUsersRequestToJSON(requestParameters['mergeAccountUsersRequest']),
+        };
+    }
+
+    /**
+     * Merges the users of one address: the public-key user with TON purchases for it goes into the wallet-id user with TON purchases for it created last, as /restricted/users/{user_id}/merge does, with the same checks. Refused when the address has no such pair, or more than one public-key user. dry_run checks and reports without changing anything.
+     */
+    async mergeAccountUsersRaw(requestParameters: MergeAccountUsersOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<UserMerge>> {
+        const requestOptions = await this.mergeAccountUsersRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => UserMergeFromJSON(jsonValue));
+    }
+
+    /**
+     * Merges the users of one address: the public-key user with TON purchases for it goes into the wallet-id user with TON purchases for it created last, as /restricted/users/{user_id}/merge does, with the same checks. Refused when the address has no such pair, or more than one public-key user. dry_run checks and reports without changing anything.
+     */
+    async mergeAccountUsers(requestParameters: MergeAccountUsersOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<UserMerge> {
+        const response = await this.mergeAccountUsersRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for mergeUsers without sending the request
+     */
+    async mergeUsersRequestOpts(requestParameters: MergeUsersOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling mergeUsers().'
+            );
+        }
+
+        if (requestParameters['userId'] == null) {
+            throw new runtime.RequiredError(
+                'userId',
+                'Required parameter "userId" was null or undefined when calling mergeUsers().'
+            );
+        }
+
+        if (requestParameters['mergeUsersRequest'] == null) {
+            throw new runtime.RequiredError(
+                'mergeUsersRequest',
+                'Required parameter "mergeUsersRequest" was null or undefined when calling mergeUsers().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['token'] != null) {
+            queryParameters['token'] = requestParameters['token'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/restricted/users/{user_id}/merge`;
+        urlPath = urlPath.replace('{user_id}', encodeURIComponent(String(requestParameters['userId'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: MergeUsersRequestToJSON(requestParameters['mergeUsersRequest']),
+        };
+    }
+
+    /**
+     * Merges a public-key user into the wallet-id user of the same wallet: the whole balance, the purchases (TON, iOS, Android, TRON, promo codes), the sent messages of every chain, the linked TON addresses and the public key move over, so a TonConnect sign-in with that key lands on the wallet-id user from then on. The public-key user\'s row stays, with neither a key nor a balance. Other pods may keep signing the key in as the old user for up to 15 minutes (their cache); anything credited to it meanwhile is merged by calling this again. Purchases with a refund stay where they are. Refused when the addresses of the public-key user -- those it bought for, promo campaigns made out to, linked, and the wallets of its key -- and the wallet-id user\'s wallet (as multichain lists it) have none in common, unless the pair was merged before, when another wallet-id user with one of those addresses was created later (the merge goes into the newest one), or while the public-key user has a message or a refund in flight. Everything is applied in one transaction; dry_run checks and reports without changing anything.
+     */
+    async mergeUsersRaw(requestParameters: MergeUsersOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<UserMerge>> {
+        const requestOptions = await this.mergeUsersRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => UserMergeFromJSON(jsonValue));
+    }
+
+    /**
+     * Merges a public-key user into the wallet-id user of the same wallet: the whole balance, the purchases (TON, iOS, Android, TRON, promo codes), the sent messages of every chain, the linked TON addresses and the public key move over, so a TonConnect sign-in with that key lands on the wallet-id user from then on. The public-key user\'s row stays, with neither a key nor a balance. Other pods may keep signing the key in as the old user for up to 15 minutes (their cache); anything credited to it meanwhile is merged by calling this again. Purchases with a refund stay where they are. Refused when the addresses of the public-key user -- those it bought for, promo campaigns made out to, linked, and the wallets of its key -- and the wallet-id user\'s wallet (as multichain lists it) have none in common, unless the pair was merged before, when another wallet-id user with one of those addresses was created later (the merge goes into the newest one), or while the public-key user has a message or a refund in flight. Everything is applied in one transaction; dry_run checks and reports without changing anything.
+     */
+    async mergeUsers(requestParameters: MergeUsersOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<UserMerge> {
+        const response = await this.mergeUsersRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -3911,6 +5757,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
         }
 
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
 
         let urlPath = `/purchase-battery/promo-code`;
 
@@ -3938,6 +5788,72 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
      */
     async promoCodeBatteryPurchase(requestParameters: PromoCodeBatteryPurchaseOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<PromoCodeBatteryPurchaseStatus> {
         const response = await this.promoCodeBatteryPurchaseRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for reassignTonPurchase without sending the request
+     */
+    async reassignTonPurchaseRequestOpts(requestParameters: ReassignTonPurchaseOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling reassignTonPurchase().'
+            );
+        }
+
+        if (requestParameters['purchaseId'] == null) {
+            throw new runtime.RequiredError(
+                'purchaseId',
+                'Required parameter "purchaseId" was null or undefined when calling reassignTonPurchase().'
+            );
+        }
+
+        if (requestParameters['reassignTonPurchaseRequest'] == null) {
+            throw new runtime.RequiredError(
+                'reassignTonPurchaseRequest',
+                'Required parameter "reassignTonPurchaseRequest" was null or undefined when calling reassignTonPurchase().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['token'] != null) {
+            queryParameters['token'] = requestParameters['token'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/restricted/ton-purchases/{purchase_id}/reassign`;
+        urlPath = urlPath.replace('{purchase_id}', encodeURIComponent(String(requestParameters['purchaseId'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: ReassignTonPurchaseRequestToJSON(requestParameters['reassignTonPurchaseRequest']),
+        };
+    }
+
+    /**
+     * Moves a TON purchase that was claimed by the wallet\'s public-key user over to the same wallet\'s wallet-id user: the purchase row, its user_purchase_id, and the balance it added. Everything is checked and applied in one transaction; dry_run checks and reports without changing anything.
+     */
+    async reassignTonPurchaseRaw(requestParameters: ReassignTonPurchaseOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TonPurchaseReassignment>> {
+        const requestOptions = await this.reassignTonPurchaseRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => TonPurchaseReassignmentFromJSON(jsonValue));
+    }
+
+    /**
+     * Moves a TON purchase that was claimed by the wallet\'s public-key user over to the same wallet\'s wallet-id user: the purchase row, its user_purchase_id, and the balance it added. Everything is checked and applied in one transaction; dry_run checks and reports without changing anything.
+     */
+    async reassignTonPurchase(requestParameters: ReassignTonPurchaseOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TonPurchaseReassignment> {
+        const response = await this.reassignTonPurchaseRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -4082,6 +5998,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
         }
 
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
 
         let urlPath = `/request-refund`;
 
@@ -4202,6 +6122,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
         }
 
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
         if (requestParameters['xPromo'] != null) {
             headerParameters['X-Promo'] = String(requestParameters['xPromo']);
         }
@@ -4233,6 +6157,358 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
      */
     async sendMessage(requestParameters: SendMessageOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.sendMessageRaw(requestParameters, initOverrides);
+    }
+
+    /**
+     * Creates request options for solanaBatteryPurchase without sending the request
+     * @deprecated
+     */
+    async solanaBatteryPurchaseRequestOpts(requestParameters: SolanaBatteryPurchaseRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['tronBatteryPurchaseRequest'] == null) {
+            throw new runtime.RequiredError(
+                'tronBatteryPurchaseRequest',
+                'Required parameter "tronBatteryPurchaseRequest" was null or undefined when calling solanaBatteryPurchase().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (requestParameters['acceptLanguage'] != null) {
+            headerParameters['Accept-Language'] = String(requestParameters['acceptLanguage']);
+        }
+
+        if (requestParameters['xWalletID'] != null) {
+            headerParameters['X-Wallet-ID'] = String(requestParameters['xWalletID']);
+        }
+
+        if (requestParameters['authorization'] != null) {
+            headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
+
+        let urlPath = `/purchase-battery/solana`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: TronBatteryPurchaseRequestToJSON(requestParameters['tronBatteryPurchaseRequest']),
+        };
+    }
+
+    /**
+     * Charge the battery on Solana: send the operation from /purchase-battery/solana/emulate signed, its payload as \"prebuild/signed\" with `meta.data` the transaction with the user\'s signature in its slot, base64. The relay adds its own and broadcasts it, and the balance grows once the transaction is finalized. 
+     * superseded by /gasless/send, which takes the operation of /purchase-battery/emulate
+     * @deprecated
+     */
+    async solanaBatteryPurchaseRaw(requestParameters: SolanaBatteryPurchaseRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SolanaBatteryPurchase200Response>> {
+        const requestOptions = await this.solanaBatteryPurchaseRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => SolanaBatteryPurchase200ResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * Charge the battery on Solana: send the operation from /purchase-battery/solana/emulate signed, its payload as \"prebuild/signed\" with `meta.data` the transaction with the user\'s signature in its slot, base64. The relay adds its own and broadcasts it, and the balance grows once the transaction is finalized. 
+     * superseded by /gasless/send, which takes the operation of /purchase-battery/emulate
+     * @deprecated
+     */
+    async solanaBatteryPurchase(requestParameters: SolanaBatteryPurchaseRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SolanaBatteryPurchase200Response> {
+        const response = await this.solanaBatteryPurchaseRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for solanaBatteryPurchaseEmulate without sending the request
+     * @deprecated
+     */
+    async solanaBatteryPurchaseEmulateRequestOpts(requestParameters: SolanaBatteryPurchaseEmulateOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['solanaBatteryPurchaseEmulateRequest'] == null) {
+            throw new runtime.RequiredError(
+                'solanaBatteryPurchaseEmulateRequest',
+                'Required parameter "solanaBatteryPurchaseEmulateRequest" was null or undefined when calling solanaBatteryPurchaseEmulate().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (requestParameters['acceptLanguage'] != null) {
+            headerParameters['Accept-Language'] = String(requestParameters['acceptLanguage']);
+        }
+
+        if (requestParameters['xWalletID'] != null) {
+            headerParameters['X-Wallet-ID'] = String(requestParameters['xWalletID']);
+        }
+
+        if (requestParameters['authorization'] != null) {
+            headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
+
+        let urlPath = `/purchase-battery/solana/emulate`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: SolanaBatteryPurchaseEmulateRequestToJSON(requestParameters['solanaBatteryPurchaseEmulateRequest']),
+        };
+    }
+
+    /**
+     * Quote a battery purchase paid on Solana in USDT, USDC or SOL, and the operation to sign (docs/generic payload): one \"prebuild\" payload on sol/mainnet, `meta.data` the transfer of `amount` from `from` to the purchases wallet with the relay as the fee payer, base64, for a wallet\'s signTransaction. The relay pays the network fee, and `gas_charges` of it are taken off what the purchase adds: `charges` is what the balance grows by. Send the signed operation to /purchase-battery/solana before `expires_at`: the transaction carries a recent blockhash and lapses with it, in about a minute. 
+     * superseded by /purchase-battery/emulate, the same for every chain, sent to /gasless/send
+     * @deprecated
+     */
+    async solanaBatteryPurchaseEmulateRaw(requestParameters: SolanaBatteryPurchaseEmulateOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SolanaBatteryPurchaseQuote>> {
+        const requestOptions = await this.solanaBatteryPurchaseEmulateRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => SolanaBatteryPurchaseQuoteFromJSON(jsonValue));
+    }
+
+    /**
+     * Quote a battery purchase paid on Solana in USDT, USDC or SOL, and the operation to sign (docs/generic payload): one \"prebuild\" payload on sol/mainnet, `meta.data` the transfer of `amount` from `from` to the purchases wallet with the relay as the fee payer, base64, for a wallet\'s signTransaction. The relay pays the network fee, and `gas_charges` of it are taken off what the purchase adds: `charges` is what the balance grows by. Send the signed operation to /purchase-battery/solana before `expires_at`: the transaction carries a recent blockhash and lapses with it, in about a minute. 
+     * superseded by /purchase-battery/emulate, the same for every chain, sent to /gasless/send
+     * @deprecated
+     */
+    async solanaBatteryPurchaseEmulate(requestParameters: SolanaBatteryPurchaseEmulateOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SolanaBatteryPurchaseQuote> {
+        const response = await this.solanaBatteryPurchaseEmulateRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for solanaRelayTopup without sending the request
+     */
+    async solanaRelayTopupRequestOpts(requestParameters: SolanaRelayTopupOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['token'] == null) {
+            throw new runtime.RequiredError(
+                'token',
+                'Required parameter "token" was null or undefined when calling solanaRelayTopup().'
+            );
+        }
+
+        if (requestParameters['solanaRelayTopupRequest'] == null) {
+            throw new runtime.RequiredError(
+                'solanaRelayTopupRequest',
+                'Required parameter "solanaRelayTopupRequest" was null or undefined when calling solanaRelayTopup().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['token'] != null) {
+            queryParameters['token'] = requestParameters['token'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+
+        let urlPath = `/restricted/solana-relay-topup`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: SolanaRelayTopupRequestToJSON(requestParameters['solanaRelayTopupRequest']),
+        };
+    }
+
+    /**
+     * Swaps TON from the main relayer into SOL through Changelly, paid out to one of the battery\'s Solana wallets: the relay, the fee payer of gasless transactions (the default), the purchases wallet, or the fee wallet. Without confirm it only quotes; with confirm it creates the swap and sends the TON. The relayer keeps at least 2000 TON. 
+     */
+    async solanaRelayTopupRaw(requestParameters: SolanaRelayTopupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<{ [key: string]: any; }>> {
+        const requestOptions = await this.solanaRelayTopupRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse<any>(response);
+    }
+
+    /**
+     * Swaps TON from the main relayer into SOL through Changelly, paid out to one of the battery\'s Solana wallets: the relay, the fee payer of gasless transactions (the default), the purchases wallet, or the fee wallet. Without confirm it only quotes; with confirm it creates the swap and sends the TON. The relayer keeps at least 2000 TON. 
+     */
+    async solanaRelayTopup(requestParameters: SolanaRelayTopupOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<{ [key: string]: any; }> {
+        const response = await this.solanaRelayTopupRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for tronBatteryPurchase without sending the request
+     * @deprecated
+     */
+    async tronBatteryPurchaseRequestOpts(requestParameters: TronBatteryPurchaseOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['tronBatteryPurchaseRequest'] == null) {
+            throw new runtime.RequiredError(
+                'tronBatteryPurchaseRequest',
+                'Required parameter "tronBatteryPurchaseRequest" was null or undefined when calling tronBatteryPurchase().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (requestParameters['acceptLanguage'] != null) {
+            headerParameters['Accept-Language'] = String(requestParameters['acceptLanguage']);
+        }
+
+        if (requestParameters['xTonConnectAuth'] != null) {
+            headerParameters['X-TonConnect-Auth'] = String(requestParameters['xTonConnectAuth']);
+        }
+
+        if (requestParameters['xWalletID'] != null) {
+            headerParameters['X-Wallet-ID'] = String(requestParameters['xWalletID']);
+        }
+
+        if (requestParameters['authorization'] != null) {
+            headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
+
+        let urlPath = `/purchase-battery/tron`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: TronBatteryPurchaseRequestToJSON(requestParameters['tronBatteryPurchaseRequest']),
+        };
+    }
+
+    /**
+     * Charge the battery with USDT TRC-20: send the operation from /purchase-battery/tron/estimate signed, its payload as \"prebuild/signed\" with `meta.data` the signed transaction (hex protobuf, as for /wallet/broadcasthex). The battery buys the energy for it, broadcasts it, and credits the balance once the transfer succeeds on chain. 
+     * superseded by /gasless/send, which takes the operation of /purchase-battery/emulate
+     * @deprecated
+     */
+    async tronBatteryPurchaseRaw(requestParameters: TronBatteryPurchaseOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TronBatteryPurchaseEstimate>> {
+        const requestOptions = await this.tronBatteryPurchaseRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => TronBatteryPurchaseEstimateFromJSON(jsonValue));
+    }
+
+    /**
+     * Charge the battery with USDT TRC-20: send the operation from /purchase-battery/tron/estimate signed, its payload as \"prebuild/signed\" with `meta.data` the signed transaction (hex protobuf, as for /wallet/broadcasthex). The battery buys the energy for it, broadcasts it, and credits the balance once the transfer succeeds on chain. 
+     * superseded by /gasless/send, which takes the operation of /purchase-battery/emulate
+     * @deprecated
+     */
+    async tronBatteryPurchase(requestParameters: TronBatteryPurchaseOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TronBatteryPurchaseEstimate> {
+        const response = await this.tronBatteryPurchaseRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for tronBatteryPurchaseEstimate without sending the request
+     * @deprecated
+     */
+    async tronBatteryPurchaseEstimateRequestOpts(requestParameters: TronBatteryPurchaseEstimateRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['wallet'] == null) {
+            throw new runtime.RequiredError(
+                'wallet',
+                'Required parameter "wallet" was null or undefined when calling tronBatteryPurchaseEstimate().'
+            );
+        }
+
+        if (requestParameters['amount'] == null) {
+            throw new runtime.RequiredError(
+                'amount',
+                'Required parameter "amount" was null or undefined when calling tronBatteryPurchaseEstimate().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['wallet'] != null) {
+            queryParameters['wallet'] = requestParameters['wallet'];
+        }
+
+        if (requestParameters['amount'] != null) {
+            queryParameters['amount'] = requestParameters['amount'];
+        }
+
+        if (requestParameters['promo'] != null) {
+            queryParameters['promo'] = requestParameters['promo'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (requestParameters['acceptLanguage'] != null) {
+            headerParameters['Accept-Language'] = String(requestParameters['acceptLanguage']);
+        }
+
+        if (requestParameters['xTonConnectAuth'] != null) {
+            headerParameters['X-TonConnect-Auth'] = String(requestParameters['xTonConnectAuth']);
+        }
+
+        if (requestParameters['xWalletID'] != null) {
+            headerParameters['X-Wallet-ID'] = String(requestParameters['xWalletID']);
+        }
+
+        if (requestParameters['authorization'] != null) {
+            headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
+
+        let urlPath = `/purchase-battery/tron/estimate`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Quote a battery purchase paid in USDT TRC-20, and the operation to sign (docs/generic payload): one \"prebuild\" payload on tron/mainnet, `meta.data` the unsigned USDT transfer of `amount` from `wallet` to `funds_receiver` as TronGrid builds it. The client signs it, does not broadcast it, and sends the signed operation to /purchase-battery/tron before `expires_at`. The energy and bandwidth for that transfer are bought by the battery and paid from the purchase: `charges` is what the balance grows by, `resources_charges` already taken off. 
+     * @deprecated
+     */
+    async tronBatteryPurchaseEstimateRaw(requestParameters: TronBatteryPurchaseEstimateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<TronBatteryPurchaseEstimate>> {
+        const requestOptions = await this.tronBatteryPurchaseEstimateRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => TronBatteryPurchaseEstimateFromJSON(jsonValue));
+    }
+
+    /**
+     * Quote a battery purchase paid in USDT TRC-20, and the operation to sign (docs/generic payload): one \"prebuild\" payload on tron/mainnet, `meta.data` the unsigned USDT transfer of `amount` from `wallet` to `funds_receiver` as TronGrid builds it. The client signs it, does not broadcast it, and sends the signed operation to /purchase-battery/tron before `expires_at`. The energy and bandwidth for that transfer are bought by the battery and paid from the purchase: `charges` is what the balance grows by, `resources_charges` already taken off. 
+     * @deprecated
+     */
+    async tronBatteryPurchaseEstimate(requestParameters: TronBatteryPurchaseEstimateRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<TronBatteryPurchaseEstimate> {
+        const response = await this.tronBatteryPurchaseEstimateRaw(requestParameters, initOverrides);
+        return await response.value();
     }
 
     /**
@@ -4276,6 +6552,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
 
         if (requestParameters['authorization'] != null) {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
         }
 
         if (requestParameters['xEnterpriseAuth'] != null) {
@@ -4346,6 +6626,10 @@ export class DefaultApi extends runtime.BaseAPI implements DefaultApiInterface {
 
         if (requestParameters['authorization'] != null) {
             headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
         }
 
         if (requestParameters['xEnterpriseAuth'] != null) {

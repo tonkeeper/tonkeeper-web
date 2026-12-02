@@ -127,8 +127,13 @@ export const getTonConnectParams = async (
     };
 };
 
+export const encodeManifestUrlForProxy = (manifestUrl: string) =>
+    btoa(manifestUrl).replace(/\+/g, '-').replace(/\//g, '_');
+
 const fetchManifestFromProxy = async (manifestUrl: string) => {
-    return fetch(`https://c.tonapi.io/json?url=${btoa(manifestUrl)}&no-cache=true`);
+    return fetch(
+        `https://c.tonapi.io/json?url=${encodeManifestUrlForProxy(manifestUrl)}&no-cache=true`
+    );
 };
 
 export const getManifest = async (request: ConnectRequest) => {

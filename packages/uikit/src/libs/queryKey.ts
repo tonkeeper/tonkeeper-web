@@ -50,6 +50,7 @@ export enum QueryKey {
     multichainMigrationPrepare = 'multichainMigrationPrepare',
     multichainMigrationOpened = 'multichainMigrationOpened',
     multichainFinishSetup = 'multichainFinishSetup',
+    multichainNewNetworks = 'multichainNewNetworks',
     safeMode = 'safeMode',
     dustFilters = 'dustFilters',
     tradingAssetDetails = 'tradingAssetDetails',
@@ -99,6 +100,7 @@ export enum QueryKey {
     multisigOrder = 'multisigOrder',
 
     batteryServiceConfig = 'batteryServiceConfig',
+    evmGaslessConfig = 'evmGaslessConfig',
     batteryOnchainRechargeMethods = 'batteryOnchainRechargeMethods',
     batteryAuthToken = 'batteryAuthToken',
     batteryBalance = 'batteryBalance',

@@ -110,5 +110,9 @@ export const formatCount = (value: NumberInput): string => {
 export const toAmountInput = (value: string): string =>
     value.replace('.', getNumberSeparators().decimalSeparator);
 
-/** Reads an amount input back to a `.` decimal string; either separator is accepted as typed. */
-export const fromAmountInput = (text: string): string => text.replace(',', '.');
+/**
+ * Reads an amount input back to a `.` decimal string; either separator is accepted as typed.
+ * A leading separator gets a zero in front.
+ */
+export const fromAmountInput = (text: string): string =>
+    text.replace(',', '.').replace(/^\./, '0.');

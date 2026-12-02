@@ -4,7 +4,7 @@ import type { SessionTypes } from '@walletconnect/types';
 import { IStorage } from '../../Storage';
 import { AccountMultichain } from '../../entries/account';
 import { subject } from '../../entries/atom';
-import { buildSupportedNamespaces } from './wcChains';
+import { buildSupportedNamespaces, networkOfCaipChain, sessionAddressesOn } from './wcChains';
 import { REOWN_PROJECT_ID, WALLET_CONNECT_METADATA } from './wcConstants';
 import {
     DecodeSessionRequestError,
@@ -23,6 +23,9 @@ const DECODE_ERROR_SDK_KEY: Record<
     unsupported_chain: 'UNSUPPORTED_CHAINS',
     invalid_params: 'USER_REJECTED'
 };
+
+const isSameRequest = (request: WalletConnectRequestPayload, topic: string, id: number) =>
+    request.topic === topic && request.id === id;
 
 /**
  * Singleton owner of the Reown WalletKit client: relay lifecycle, pairing,
@@ -119,6 +122,17 @@ export class WalletConnectService {
     }
 
     private onSessionRequest(event: WalletKitTypes.SessionRequest): void {
+        const { method } = event.params.request;
+        if (method === 'solana_getAccounts' || method === 'solana_requestAccounts') {
+            void this.answerSolanaAccounts(event);
+            return;
+        }
+        // While a request is unanswered, WalletKit emits it again for every new request the
+        // dApp sends. Only queued requests count: an answer that never reached the relay
+        // comes back as a fresh emission and must open again.
+        if (this.pendingRequests.some(r => isSameRequest(r, event.topic, event.id))) {
+            return;
+        }
         const decoded = decodeSessionRequest(event);
         if (!decoded.ok) {
             void this.respondError(event.topic, event.id, DECODE_ERROR_SDK_KEY[decoded.error]);
@@ -126,6 +140,27 @@ export class WalletConnectService {
         }
         this.pendingRequests = [...this.pendingRequests, decoded.payload];
         this.requestsChanged$.next();
+    }
+
+    /**
+     * Account queries carry nothing to confirm: the session already granted
+     * these addresses, so they are answered without the user.
+     */
+    private async answerSolanaAccounts(event: WalletKitTypes.SessionRequest): Promise<void> {
+        const session = this.getActiveSessions()[event.topic];
+        const addresses =
+            session && networkOfCaipChain(event.params.chainId) === 'sol'
+                ? sessionAddressesOn(session.namespaces, 'sol')
+                : [];
+        if (addresses.length === 0) {
+            await this.respondError(event.topic, event.id, 'UNAUTHORIZED_METHOD');
+            return;
+        }
+        await this.respondSuccess(
+            event.topic,
+            event.id,
+            addresses.map(pubkey => ({ pubkey }))
+        );
     }
 
     async pair(uri: string): Promise<void> {
@@ -198,7 +233,7 @@ export class WalletConnectService {
         try {
             await this.requireKit().respondSessionRequest({ topic, response });
         } finally {
-            this.pendingRequests = this.pendingRequests.filter(r => r.id !== id);
+            this.pendingRequests = this.pendingRequests.filter(r => !isSameRequest(r, topic, id));
             this.requestsChanged$.next();
         }
     }

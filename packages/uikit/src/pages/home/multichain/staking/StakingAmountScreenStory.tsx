@@ -27,11 +27,11 @@ export const StakingAmountScreenStory: FC<{
                         ? '8989898989898989898989898989898989898989'
                         : undefined
                 }
-                getAmountError={amount => (amount.gt(MAX) ? 'Insufficient balance' : undefined)}
+                getAmountError={amount => (amount.gt(MAX) ? 'Max 9999.22 GRAM' : undefined)}
                 getAmountErrorHint={
                     withReserveHints
                         ? () =>
-                              'You need to leave a 1.1 GRAM reserve, which will be returned after staking.'
+                              'Max is your balance minus a 1.1 GRAM reserve, which will be returned after staking.'
                         : undefined
                 }
                 maxHint={
@@ -39,6 +39,7 @@ export const StakingAmountScreenStory: FC<{
                         ? 'Max is your balance minus a 1.1 GRAM reserve, which will be returned after staking.'
                         : undefined
                 }
+                onAddFunds={() => setResult('add-funds')}
                 onContinue={(amount, isMax) => setResult(`${amount.toFixed()}:${isMax}`)}
             />
         </div>

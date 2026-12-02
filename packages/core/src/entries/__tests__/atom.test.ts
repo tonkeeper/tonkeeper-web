@@ -173,3 +173,18 @@ describe('ReplaySubject', () => {
         expect(new ReplaySubject<number>()).toBeInstanceOf(ReplaySubject);
     });
 });
+
+describe('ReplaySubject.clear', () => {
+    it('stops replaying buffered values to new subscribers', () => {
+        const s = replaySubject<number>('all');
+        s.next(1);
+        s.clear();
+        const cb = vi.fn();
+        s.subscribe(cb);
+
+        expect(cb).not.toHaveBeenCalled();
+
+        s.next(2);
+        expect(cb).toHaveBeenCalledWith(2);
+    });
+});

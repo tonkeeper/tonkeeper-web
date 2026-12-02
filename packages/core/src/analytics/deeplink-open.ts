@@ -5,6 +5,7 @@ import {
     parseTronTransferWithAddress,
     seeIfBringToFrontLink
 } from '../service/deeplinkingService';
+import { parseSolanaTransferLink } from '../service/solanaTransferLink';
 import { isWalletConnectRedirectUrl, parseWalletConnectUri } from '../service/walletConnect/wcUri';
 import type { AnalyticsEventDeeplinkOpen } from './events';
 
@@ -65,7 +66,11 @@ const toLinkType = (raw: string, url: URL): DeeplinkLinkType => {
     if (parseWalletConnectUri(raw)) {
         return 'wallet_connect';
     }
-    if (parseEthereumTransferLink(raw) || parseTronTransferWithAddress({ url: raw })) {
+    if (
+        parseEthereumTransferLink(raw) ||
+        parseSolanaTransferLink(raw) ||
+        parseTronTransferWithAddress({ url: raw })
+    ) {
         return 'transfer';
     }
     if (TON_CONNECT_SCHEMES.includes(url.protocol)) {

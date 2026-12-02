@@ -14,10 +14,20 @@
 
 import * as runtime from '../runtime';
 import {
+    type BatteryMigration,
+    BatteryMigrationFromJSON,
+    BatteryMigrationToJSON,
+} from '../models/BatteryMigration';
+import {
     type GetTonConnectPayloadDefaultResponse,
     GetTonConnectPayloadDefaultResponseFromJSON,
     GetTonConnectPayloadDefaultResponseToJSON,
 } from '../models/GetTonConnectPayloadDefaultResponse';
+import {
+    type MigrateBatteryRequest,
+    MigrateBatteryRequestFromJSON,
+    MigrateBatteryRequestToJSON,
+} from '../models/MigrateBatteryRequest';
 import {
     type TonConnectProof200Response,
     TonConnectProof200ResponseFromJSON,
@@ -28,6 +38,29 @@ import {
     TonConnectProofRequestFromJSON,
     TonConnectProofRequestToJSON,
 } from '../models/TonConnectProofRequest';
+
+export interface MigrateBatteryOperationRequest {
+    /**
+     * 
+     */
+    migrateBatteryRequest: MigrateBatteryRequest;
+    /**
+     * 
+     */
+    xTonConnectAuth?: string;
+    /**
+     * Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     */
+    xWalletID?: string;
+    /**
+     * Bearer token for WalletID-based requests, "Bearer <token>". A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     */
+    authorization?: string;
+    /**
+     * Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP("keeper.wallet.auth.v1") | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     */
+    xWalletAuthorization?: string;
+}
 
 export interface TonConnectProofOperationRequest {
     /**
@@ -43,6 +76,36 @@ export interface TonConnectProofOperationRequest {
  * @interface WalletApiInterface
  */
 export interface WalletApiInterface {
+    /**
+     * Creates request options for migrateBattery without sending the request
+     * @param {MigrateBatteryRequest} migrateBatteryRequest 
+     * @param {string} [xTonConnectAuth] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @throws {RequiredError}
+     * @memberof WalletApiInterface
+     */
+    migrateBatteryRequestOpts(requestParameters: MigrateBatteryOperationRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * Moves the battery of a TON wallet\'s old public-key user -- the one X-TonConnect-Auth signs for -- to the new wallet-id user. Only a positive balance moves; a negative one stays with the old user, as does its purchase history. One-way and once: a second request answers 409. The new user\'s purchases show it as one \"migration\" of the charges moved, from `from_address`: the TON wallet migrated, which has to be one of the old key\'s wallets. `proof` shows the old key agrees to this destination: a hex ed25519 signature, by the old wallet\'s key, over LP(\"keeper.battery.migrate.v1\") | LP(X-Wallet-ID) | LP(old public key), where LP(x) is one length byte followed by x and the public key is its 32 raw bytes.
+     * @param {MigrateBatteryRequest} migrateBatteryRequest 
+     * @param {string} [xTonConnectAuth] 
+     * @param {string} [xWalletID] Tonkeeper WalletID identifying the wallet, format 2 only: base32 lowercase 36-char, which carries its own format and kind and is the one X-Wallet-Authorization can be checked against. The earlier hex64 and base32 32-char spellings are no longer accepted — a proof is verified by recovering the signing key from it, which those derivations cannot do, so an id that cannot be proven cannot be trusted to name a wallet. When it comes with a valid access token in Authorization, the request is authenticated by the wallet id; otherwise X-TonConnect-Auth is used as before. The wallet id alone identifies the user; the public key is not sent by the client, it is taken from the message the request carries.
+     * @param {string} [authorization] Bearer token for WalletID-based requests, \&quot;Bearer &lt;token&gt;\&quot;. A keeper-issued access token, verified against the published keys. A request that has X-Wallet-ID with a token that does not verify is rejected with 401 unless it also carries X-TonConnect-Auth. The token is issued to a device and says nothing about which wallet it speaks for, so on its own it does not authenticate the X-Wallet-ID beside it — that is what X-Wallet-Authorization is for.
+     * @param {string} [xWalletAuthorization] Proof that the wallet owns the access token in Authorization, base64url of a 65-byte recoverable secp256k1 signature (R | S | V) over LP(\&quot;keeper.wallet.auth.v1\&quot;) | LP(blake2b256(access_token)), padding optional. It carries no operation of its own and is what guards the replies that would otherwise reveal which addresses sit behind a wallet_id. Mandatory, on every endpoint, whenever the request authenticates by a format 2 wallet_id: the access token belongs to a device and says nothing about which wallet it speaks for, so without this the wallet_id is unauthenticated. A request that names one and cannot prove it is answered with 401. Marked optional here because it is not always applicable, not because it can be skipped: callers authenticating by X-TonConnect-Auth or an enterprise token have no wallet_id to prove and never send it. It is bound to the access token, so it lives exactly as long as that token and has to be signed again after a device refresh.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof WalletApiInterface
+     */
+    migrateBatteryRaw(requestParameters: MigrateBatteryOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BatteryMigration>>;
+
+    /**
+     * Moves the battery of a TON wallet\'s old public-key user -- the one X-TonConnect-Auth signs for -- to the new wallet-id user. Only a positive balance moves; a negative one stays with the old user, as does its purchase history. One-way and once: a second request answers 409. The new user\'s purchases show it as one \"migration\" of the charges moved, from `from_address`: the TON wallet migrated, which has to be one of the old key\'s wallets. `proof` shows the old key agrees to this destination: a hex ed25519 signature, by the old wallet\'s key, over LP(\"keeper.battery.migrate.v1\") | LP(X-Wallet-ID) | LP(old public key), where LP(x) is one length byte followed by x and the public key is its 32 raw bytes.
+     */
+    migrateBattery(requestParameters: MigrateBatteryOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BatteryMigration>;
+
     /**
      * Creates request options for tonConnectProof without sending the request
      * @param {TonConnectProofRequest} tonConnectProofRequest Data that is expected from TON Connect
@@ -71,6 +134,69 @@ export interface WalletApiInterface {
  * 
  */
 export class WalletApi extends runtime.BaseAPI implements WalletApiInterface {
+
+    /**
+     * Creates request options for migrateBattery without sending the request
+     */
+    async migrateBatteryRequestOpts(requestParameters: MigrateBatteryOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['migrateBatteryRequest'] == null) {
+            throw new runtime.RequiredError(
+                'migrateBatteryRequest',
+                'Required parameter "migrateBatteryRequest" was null or undefined when calling migrateBattery().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (requestParameters['xTonConnectAuth'] != null) {
+            headerParameters['X-TonConnect-Auth'] = String(requestParameters['xTonConnectAuth']);
+        }
+
+        if (requestParameters['xWalletID'] != null) {
+            headerParameters['X-Wallet-ID'] = String(requestParameters['xWalletID']);
+        }
+
+        if (requestParameters['authorization'] != null) {
+            headerParameters['Authorization'] = String(requestParameters['authorization']);
+        }
+
+        if (requestParameters['xWalletAuthorization'] != null) {
+            headerParameters['X-Wallet-Authorization'] = String(requestParameters['xWalletAuthorization']);
+        }
+
+
+        let urlPath = `/wallet/migrate`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: MigrateBatteryRequestToJSON(requestParameters['migrateBatteryRequest']),
+        };
+    }
+
+    /**
+     * Moves the battery of a TON wallet\'s old public-key user -- the one X-TonConnect-Auth signs for -- to the new wallet-id user. Only a positive balance moves; a negative one stays with the old user, as does its purchase history. One-way and once: a second request answers 409. The new user\'s purchases show it as one \"migration\" of the charges moved, from `from_address`: the TON wallet migrated, which has to be one of the old key\'s wallets. `proof` shows the old key agrees to this destination: a hex ed25519 signature, by the old wallet\'s key, over LP(\"keeper.battery.migrate.v1\") | LP(X-Wallet-ID) | LP(old public key), where LP(x) is one length byte followed by x and the public key is its 32 raw bytes.
+     */
+    async migrateBatteryRaw(requestParameters: MigrateBatteryOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BatteryMigration>> {
+        const requestOptions = await this.migrateBatteryRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => BatteryMigrationFromJSON(jsonValue));
+    }
+
+    /**
+     * Moves the battery of a TON wallet\'s old public-key user -- the one X-TonConnect-Auth signs for -- to the new wallet-id user. Only a positive balance moves; a negative one stays with the old user, as does its purchase history. One-way and once: a second request answers 409. The new user\'s purchases show it as one \"migration\" of the charges moved, from `from_address`: the TON wallet migrated, which has to be one of the old key\'s wallets. `proof` shows the old key agrees to this destination: a hex ed25519 signature, by the old wallet\'s key, over LP(\"keeper.battery.migrate.v1\") | LP(X-Wallet-ID) | LP(old public key), where LP(x) is one length byte followed by x and the public key is its 32 raw bytes.
+     */
+    async migrateBattery(requestParameters: MigrateBatteryOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BatteryMigration> {
+        const response = await this.migrateBatteryRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
 
     /**
      * Creates request options for tonConnectProof without sending the request

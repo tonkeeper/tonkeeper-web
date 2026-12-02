@@ -14,7 +14,7 @@ import { BtcWallet } from '../entries/btc/btc-wallet';
 import { MultichainTronWallet } from '../entries/tron/multichain-tron-wallet';
 import { SolWallet } from '../entries/sol/sol-wallet';
 
-import { ChainId, getAdapter, NotImplementedError } from '../chains';
+import { ChainId, getAdapter } from '../chains';
 import { loadChainkitWallet } from '../chains/chainkitLoader';
 import { DEFAULT_BIP44_PATH } from '../chains/derivation';
 import { APIConfig } from '../entries/apis';
@@ -40,11 +40,9 @@ import {
  * service routes TON through the existing
  * `createStandardTonAccountByMnemonic` to reuse `walletContract()` rather
  * than re-implementing the version-aware path. Every other chain goes
- * through the chain-kit adapter (`getAdapter(chain).deriveKeys`).
- *
- * `'sol'` is opportunistically skipped only while chain-kit has no
- * Solana module. Other chain-kit errors must fail account creation so a
- * selected chain is never silently dropped.
+ * through the chain-kit adapter (`getAdapter(chain).deriveKeys`). A
+ * chain-kit error fails account creation so a selected chain is never
+ * silently dropped.
  */
 
 interface MultichainCreateContext {
@@ -101,10 +99,10 @@ export const resolveMultichainTonImportVersion = (
 
 /**
  * The canonical account set a multichain wallet registers with the
- * backend — the same eight rows the native apps send for the same
- * mnemonic, in the same address formats (chain-kit's `display` form,
- * e.g. `UQ…` for TON): both TON versions, BTC segwit, and one address
- * for TRON and each EVM network. Fixed regardless of which chains the
+ * backend — the same rows the native apps send for the same mnemonic,
+ * in the same address formats (chain-kit's `display` form, e.g. `UQ…`
+ * for TON): both TON versions, BTC segwit, and one address for TRON,
+ * Solana and each EVM network. Fixed regardless of which chains the
  * user enabled, so the backend indexes one consistent wallet across
  * platforms. Uses the derivation-only web capability — registering a
  * wallet never loads the networked chain-kit SDK.
@@ -124,17 +122,46 @@ export const deriveRegisterAccounts = async (
         { chain: 'btc', address: address('btc', 'segwit'), type: 'p2wpkh' },
         { chain: 'base', address: address('base') },
         { chain: 'bsc', address: address('bsc') },
-        { chain: 'arb', address: address('arb') }
+        { chain: 'arb', address: address('arb') },
+        { chain: 'polygon', address: address('polygon') },
+        { chain: 'avax', address: address('avax') },
+        { chain: 'robinhood', address: address('robinhood') },
+        { chain: 'sol', address: address('sol') }
     ];
 };
 
 /**
- * Build the per-chain wallet objects (with `rawAddress` / `publicKey` /
- * `derivationPath`) for `chains`, *excluding* TON. TON is handled by the
- * caller because its shape is `TonWalletStandard` and its derivation is
- * version-aware. SOL is temporarily skipped when chain-kit reports that
- * the module is not implemented; all other derivation failures propagate.
+ * The wallet object (with `rawAddress` / `publicKey` / `derivationPath`)
+ * for one non-TON chain. TON is handled by the caller because its shape is
+ * `TonWalletStandard` and its derivation is version-aware.
  */
+export const deriveNonTonMultichainWallet = async (
+    chain: Exclude<ChainId, 'ton'>,
+    phrase: string
+): Promise<NonTonMultichainWallet> => {
+    const { address: rawAddress, publicKey } = await getAdapter(chain).deriveKeys({
+        mnemonic: phrase
+    });
+    const id = walletIdForChain(chain, rawAddress);
+    const derivationPath = DEFAULT_BIP44_PATH[chain];
+    switch (chain) {
+        case 'evm':
+            return { id, chain, rawAddress, publicKey, derivationPath } satisfies EvmWallet;
+        case 'btc':
+            return { id, chain, rawAddress, publicKey, derivationPath } satisfies BtcWallet;
+        case 'tron':
+            return {
+                id,
+                chain,
+                rawAddress,
+                publicKey,
+                derivationPath
+            } satisfies MultichainTronWallet;
+        case 'sol':
+            return { id, chain, rawAddress, publicKey, derivationPath } satisfies SolWallet;
+    }
+};
+
 const deriveNonTonMultichainWallets = async (
     chains: ChainId[],
     mnemonic: string[]
@@ -143,48 +170,7 @@ const deriveNonTonMultichainWallets = async (
     const wallets: NonTonMultichainWallet[] = [];
     for (const chain of chains) {
         if (chain === 'ton') continue;
-        try {
-            const adapter = getAdapter(chain);
-            const { address: rawAddress, publicKey } = await adapter.deriveKeys({
-                mnemonic: phrase
-            });
-            const id = walletIdForChain(chain, rawAddress);
-            const derivationPath = DEFAULT_BIP44_PATH[chain];
-            switch (chain) {
-                case 'evm': {
-                    const w: EvmWallet = { id, chain, rawAddress, publicKey, derivationPath };
-                    wallets.push(w);
-                    break;
-                }
-                case 'btc': {
-                    const w: BtcWallet = { id, chain, rawAddress, publicKey, derivationPath };
-                    wallets.push(w);
-                    break;
-                }
-                case 'tron': {
-                    const w: MultichainTronWallet = {
-                        id,
-                        chain,
-                        rawAddress,
-                        publicKey,
-                        derivationPath
-                    };
-                    wallets.push(w);
-                    break;
-                }
-                case 'sol': {
-                    const w: SolWallet = { id, chain, rawAddress, publicKey, derivationPath };
-                    wallets.push(w);
-                    break;
-                }
-            }
-        } catch (e) {
-            if (chain === 'sol' && e instanceof NotImplementedError) {
-                // Chain-kit gap: leave SOL out of the result until the module lands.
-                continue;
-            }
-            throw e;
-        }
+        wallets.push(await deriveNonTonMultichainWallet(chain, phrase));
     }
     return wallets;
 };
@@ -198,12 +184,8 @@ const deriveNonTonMultichainWallets = async (
  * `AccountMultichain` whose `wallets` list includes the per-chain
  * entries derived via chain-kit.
  *
- * `enabledChains` always carries `'ton'` (constructor invariant). The
- * caller's selection is intersected with the chains the adapter could
- * actually derive — a chain the user selected but that chain-kit can't
- * handle (SOL today) is silently dropped from `enabledChains` and
- * `activeWalletByChain`, but the account still creates so the flow
- * doesn't dead-end.
+ * `enabledChains` always carries `'ton'` (constructor invariant), plus
+ * every selected chain the adapter derived a wallet for.
  */
 export const createAccountMultichainByMnemonic = async (
     context: MultichainCreateContext,

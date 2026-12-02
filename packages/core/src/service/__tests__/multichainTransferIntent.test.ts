@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 
 import { BLOCKCHAIN_NAME } from '../../entries/crypto';
 import { MultichainWalletAsset } from '../multichainWalletService';
-import { resolveMultichainTransferIntent } from '../multichainTransferIntent';
+import {
+    chainsValidForRecipient,
+    resolveMultichainTransferIntent
+} from '../multichainTransferIntent';
 
 const USDT_JETTON_RAW = '0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe';
 const USDT_JETTON_FRIENDLY = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
@@ -384,5 +387,30 @@ describe('resolveMultichainTransferIntent', () => {
         expect(result.asset).toBeUndefined();
         expect(result.pickerNetworks).toEqual(['eth']);
         expect(result.form).toEqual({ toAddress: EVM_RECIPIENT });
+    });
+});
+
+describe('chainsValidForRecipient', () => {
+    it('reads a 0x address as EVM', () => {
+        expect(chainsValidForRecipient(EVM_RECIPIENT)).toEqual(['evm']);
+    });
+
+    it('reads a 32-byte base58 key as Solana', () => {
+        expect(chainsValidForRecipient('So11111111111111111111111111111111111111112')).toEqual([
+            'sol'
+        ]);
+    });
+
+    it('reads an all-zero Solana key as Solana despite the legacy Bitcoin shape', () => {
+        expect(chainsValidForRecipient('11111111111111111111111111111111')).toEqual(['sol']);
+    });
+
+    it('keeps legacy Bitcoin addresses on Bitcoin', () => {
+        expect(chainsValidForRecipient('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa')).toEqual(['btc']);
+        expect(chainsValidForRecipient('3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy')).toEqual(['btc']);
+    });
+
+    it('keeps TRON addresses on TRON', () => {
+        expect(chainsValidForRecipient('TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t')).toEqual(['tron']);
     });
 });

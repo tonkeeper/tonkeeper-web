@@ -1,11 +1,13 @@
+
 # SendMessageRequest
+
 
 ## Properties
 
-| Name    | Type   |
-| ------- | ------ |
-| `boc`   | string |
-| `proof` | string |
+Name | Type
+------------ | -------------
+`boc` | string
+`proof` | string
 
 ## Example
 
@@ -29,5 +31,6 @@ const exampleParsed = JSON.parse(exampleJSON) as SendMessageRequest
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

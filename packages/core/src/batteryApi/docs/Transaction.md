@@ -1,34 +1,36 @@
+
 # Transaction
+
 
 ## Properties
 
-| Name              | Type                                  |
-| ----------------- | ------------------------------------- |
-| `hash`            | string                                |
-| `lt`              | number                                |
-| `account`         | [AccountAddress](AccountAddress.md)   |
-| `success`         | boolean                               |
-| `utime`           | number                                |
-| `origStatus`      | [AccountStatus](AccountStatus.md)     |
-| `endStatus`       | [AccountStatus](AccountStatus.md)     |
-| `totalFees`       | number                                |
-| `endBalance`      | number                                |
-| `transactionType` | [TransactionType](TransactionType.md) |
-| `stateUpdateOld`  | string                                |
-| `stateUpdateNew`  | string                                |
-| `inMsg`           | [Message](Message.md)                 |
-| `outMsgs`         | [Array&lt;Message&gt;](Message.md)    |
-| `block`           | string                                |
-| `prevTransHash`   | string                                |
-| `prevTransLt`     | number                                |
-| `computePhase`    | [ComputePhase](ComputePhase.md)       |
-| `storagePhase`    | [StoragePhase](StoragePhase.md)       |
-| `creditPhase`     | [CreditPhase](CreditPhase.md)         |
-| `actionPhase`     | [ActionPhase](ActionPhase.md)         |
-| `bouncePhase`     | [BouncePhaseType](BouncePhaseType.md) |
-| `aborted`         | boolean                               |
-| `destroyed`       | boolean                               |
-| `raw`             | string                                |
+Name | Type
+------------ | -------------
+`hash` | string
+`lt` | number
+`account` | [AccountAddress](AccountAddress.md)
+`success` | boolean
+`utime` | number
+`origStatus` | [AccountStatus](AccountStatus.md)
+`endStatus` | [AccountStatus](AccountStatus.md)
+`totalFees` | number
+`endBalance` | number
+`transactionType` | [TransactionType](TransactionType.md)
+`stateUpdateOld` | string
+`stateUpdateNew` | string
+`inMsg` | [Message](Message.md)
+`outMsgs` | [Array&lt;Message&gt;](Message.md)
+`block` | string
+`prevTransHash` | string
+`prevTransLt` | number
+`computePhase` | [ComputePhase](ComputePhase.md)
+`storagePhase` | [StoragePhase](StoragePhase.md)
+`creditPhase` | [CreditPhase](CreditPhase.md)
+`actionPhase` | [ActionPhase](ActionPhase.md)
+`bouncePhase` | [BouncePhaseType](BouncePhaseType.md)
+`aborted` | boolean
+`destroyed` | boolean
+`raw` | string
 
 ## Example
 
@@ -75,5 +77,6 @@ const exampleParsed = JSON.parse(exampleJSON) as Transaction
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

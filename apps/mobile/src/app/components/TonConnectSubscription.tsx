@@ -25,6 +25,10 @@ import {
     isAccountConnectionHttp,
     isAccountConnectionInjected
 } from '@tonkeeper/core/dist/service/tonConnect/connectionService';
+import {
+    isRequestHandled,
+    markRequestHandled
+} from '@tonkeeper/core/dist/service/tonConnect/handledRequests';
 import { CapacitorDappBrowser } from '../../libs/plugins/dapp-browser-plugin';
 import { useValueRef } from '@tonkeeper/uikit/dist/libs/common';
 
@@ -86,6 +90,9 @@ export const TonConnectSubscription = () => {
 
     const onTransaction = useCallback(
         async (r: TonConnectAppRequestPayload) => {
+            if (r.connection.type === 'http' && isRequestHandled(r.connection, r.id)) {
+                return;
+            }
             if (requestRef.current) {
                 throw new Error('Request already in progress');
             }
@@ -156,6 +163,7 @@ export const TonConnectSubscription = () => {
                 try {
                     await responseAsync({ connection: request.connection, response });
                 } finally {
+                    markRequestHandled(request.connection, request.id);
                     setRequest(undefined);
                 }
             }

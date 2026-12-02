@@ -175,6 +175,31 @@ describe('getMultichainWalletAssets', () => {
         expect(url).toContain('available_only=true');
     });
 
+    it('sends the capability filter and show_all for catalog listings', async () => {
+        const fetchImpl = vi.fn(async () => {
+            return {
+                ok: true,
+                status: 200,
+                statusText: 'OK',
+                json: async () => ({ assets: [], fiat_price: {}, next_cursor: '' })
+            } as Response;
+        }) as unknown as typeof fetch;
+
+        await getMultichainWalletAssets({
+            walletId: 'w',
+            currency: 'USD',
+            capabilities: ['swap'],
+            showAll: true,
+            fetchImpl
+        });
+        await getMultichainWalletAssets({ walletId: 'w', currency: 'USD', fetchImpl });
+        const calls = (fetchImpl as unknown as ReturnType<typeof vi.fn>).mock.calls;
+        expect(calls[0][0]).toContain('capabilities=swap');
+        expect(calls[0][0]).toContain('show_all=true');
+        expect(calls[1][0]).not.toContain('capabilities');
+        expect(calls[1][0]).not.toContain('show_all');
+    });
+
     it('sends hide_dust only when the filter is on', async () => {
         const fetchImpl = vi.fn(async () => {
             return {

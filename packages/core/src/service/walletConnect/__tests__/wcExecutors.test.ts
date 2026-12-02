@@ -1,7 +1,15 @@
 /* eslint-disable import/no-extraneous-dependencies */
-import { Transaction, verifyMessage, verifyTypedData } from 'ethers';
+import {
+    Transaction,
+    decodeBase58,
+    encodeBase58,
+    toBeArray,
+    verifyMessage,
+    verifyTypedData
+} from 'ethers';
+import nacl from 'tweetnacl';
 import { TronWeb, utils } from 'tronweb';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 // Neutralize ESM-resolution failures from sub-modules pulled in transitively
 // by the secrets module. The mnemonic-level executor under test never
@@ -9,6 +17,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 vi.mock('@ton-keychain/core', () => ({}));
 vi.mock('@ton-keychain/trx', () => ({}));
 
+import { loadChainkitWallet } from '../../../chains/chainkitLoader';
 import { ensureReady } from '../../../chains/ready';
 import { WalletConnectRequestPayload } from '../wcRequestTypes';
 import { executeWalletConnectRequestWithMnemonic } from '../wcExecutors';
@@ -244,6 +253,88 @@ describe('request address', () => {
                 address: 'TN9RRaXkCFtTXRso2GdTZxSxxwufzxLQPP',
                 kind: 'tron_signMessage',
                 message: 'hello tron'
+            })
+        ).rejects.toThrow('does not match');
+    });
+});
+
+describe('Solana requests', () => {
+    // chain-kit's networked client keeps its settings in the browser's
+    // localStorage, and without a `window` assumes an extension worker.
+    beforeAll(() => {
+        const store = new Map<string, string>();
+        vi.stubGlobal('self', globalThis);
+        vi.stubGlobal('window', globalThis);
+        vi.stubGlobal('navigator', { onLine: true, userAgent: 'node' });
+        vi.stubGlobal('addEventListener', () => undefined);
+        vi.stubGlobal('removeEventListener', () => undefined);
+        vi.stubGlobal('localStorage', {
+            getItem: (key: string) => store.get(key) ?? null,
+            setItem: (key: string, value: string) => store.set(key, String(value)),
+            removeItem: (key: string) => store.delete(key),
+            clear: () => store.clear(),
+            key: (index: number) => [...store.keys()][index] ?? null,
+            get length() {
+                return store.size;
+            }
+        });
+    });
+    afterAll(() => {
+        vi.unstubAllGlobals();
+    });
+
+    const solanaBase = {
+        ...base,
+        caipChain: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+        network: 'sol'
+    } as const;
+    const solanaAddress = async () =>
+        (await loadChainkitWallet()).deriveAddress(MNEMONIC.join(' '), 'sol').address;
+    const base58Bytes = (text: string, length: number) => {
+        const bytes = toBeArray(decodeBase58(text));
+        return new Uint8Array([...new Uint8Array(length - bytes.length), ...bytes]);
+    };
+
+    it('solana_signMessage verifies against the account Solana key', async () => {
+        const address = await solanaAddress();
+        const message = new TextEncoder().encode('hello solana');
+        const result = (await executeWalletConnectRequestWithMnemonic(MNEMONIC, {
+            ...solanaBase,
+            address,
+            kind: 'solana_signMessage',
+            message: '2yGEbwRFyfQ2iMAzc'
+        })) as { signature: string };
+
+        expect(
+            nacl.sign.detached.verify(
+                message,
+                base58Bytes(result.signature, 64),
+                base58Bytes(address, 32)
+            )
+        ).toBe(true);
+    });
+
+    it('refuses to sign Solana message bytes that are not plain text', async () => {
+        const address = await solanaAddress();
+        const legacyMessage = new Uint8Array([1, 0, 1, 2, ...new Uint8Array(64).fill(7)]);
+        await expect(
+            executeWalletConnectRequestWithMnemonic(MNEMONIC, {
+                ...solanaBase,
+                address,
+                kind: 'solana_signMessage',
+                message: encodeBase58(legacyMessage)
+            })
+        ).rejects.toThrow('plain text only');
+    });
+
+    it('rejects a Solana pubkey that differs only in letter case', async () => {
+        const address = await solanaAddress();
+        await expect(
+            executeWalletConnectRequestWithMnemonic(MNEMONIC, {
+                ...solanaBase,
+                address: address.toLowerCase(),
+                kind: 'solana_signMessage',
+                message: '2yGEbwRFyfQ2iMAzc'
             })
         ).rejects.toThrow('does not match');
     });

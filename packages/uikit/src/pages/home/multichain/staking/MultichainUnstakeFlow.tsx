@@ -18,6 +18,7 @@ import {
 } from '../../../../hooks/analytics/staking';
 import { StakingAmountScreen } from './StakingAmountScreen';
 import { StakingConfirmScreen } from './StakingConfirmScreen';
+import { formatCoinAmount } from './staking-shared';
 
 export interface MultichainUnstakeFlowProps {
     isOpen: boolean;
@@ -137,7 +138,11 @@ export const MultichainUnstakeFlow: FC<MultichainUnstakeFlowProps> = ({
                 available={staked}
                 maxAmount={staked}
                 getAmountError={tonAmount =>
-                    !staked || staked.lt(tonAmount) ? t('staking_insufficient_balance') : undefined
+                    !staked
+                        ? t('staking_insufficient_balance')
+                        : staked.lt(tonAmount)
+                        ? t('staking_amount_max', { value: formatCoinAmount(staked) })
+                        : undefined
                 }
                 initialAmount={
                     isTfPool

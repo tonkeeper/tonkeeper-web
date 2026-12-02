@@ -1,19 +1,23 @@
+
 # PurchasesPurchasesInner
+
 
 ## Properties
 
-| Name                | Type                                                                                    |
-| ------------------- | --------------------------------------------------------------------------------------- |
-| `promo`             | string                                                                                  |
-| `forAccountId`      | string                                                                                  |
-| `userPurchaseId`    | number                                                                                  |
-| `purchaseId`        | number                                                                                  |
-| `type`              | string                                                                                  |
-| `amount`            | string                                                                                  |
-| `charges`           | number                                                                                  |
-| `currency`          | string                                                                                  |
-| `datetime`          | string                                                                                  |
-| `refundInformation` | [PurchasesPurchasesInnerRefundInformation](PurchasesPurchasesInnerRefundInformation.md) |
+Name | Type
+------------ | -------------
+`promo` | string
+`forAccountId` | string
+`userPurchaseId` | number
+`purchaseId` | number
+`type` | string
+`fromAddress` | string
+`toWalletId` | string
+`amount` | string
+`charges` | number
+`currency` | string
+`datetime` | string
+`refundInformation` | [PurchasesPurchasesInnerRefundInformation](PurchasesPurchasesInnerRefundInformation.md)
 
 ## Example
 
@@ -27,6 +31,8 @@ const example = {
   "userPurchaseId": 2,
   "purchaseId": 2,
   "type": android,
+  "fromAddress": null,
+  "toWalletId": null,
   "amount": 10.250,
   "charges": 1200,
   "currency": USDT,
@@ -45,5 +51,6 @@ const exampleParsed = JSON.parse(exampleJSON) as PurchasesPurchasesInner
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

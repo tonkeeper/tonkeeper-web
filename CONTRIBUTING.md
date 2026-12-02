@@ -160,9 +160,12 @@ We use [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`
 All apps (web, desktop, extension) share the same version number.
 
 Builds without a release tag (PR previews, staging, local) keep the committed `0.0.0` in
-`package.json` and report `9<yy>.<m>.0` for the build month instead (e.g. `926.10.0`), like native
-dev builds do, so backend feature gates treat them as newer than every release. The build configs
-read the version through `scripts/app-version.js`; app code uses the `__APP_VERSION__` define.
+`package.json` and report `9<yy>.<m>.<patch>` for the build month instead (e.g. `926.11.1`), like
+native dev builds do, so backend feature gates treat them as newer than every release. `<patch>` is
+`DEV_BUILD_PATCH` in `scripts/app-version.js`: raise it when dev builds gain something a backend
+gate admits by version, so the gate can tell them from dev builds of older branches built the same
+month. The build configs read the version through `scripts/app-version.js`; app code uses the
+`__APP_VERSION__` define.
 
 ## Project Structure
 

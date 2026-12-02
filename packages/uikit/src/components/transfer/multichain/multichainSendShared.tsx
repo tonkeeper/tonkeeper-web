@@ -30,7 +30,7 @@ export interface MultichainSendState {
 
 /**
  * The sent asset's own standard (from the asset-id type segment), for the
- * form's "use a <standard> address" hint: ERC20 / TRC20 / Jetton / BEP20.
+ * form's "use a <standard> address" hint: ERC20 / TRC20 / Jetton / BEP20 / SPL.
  */
 export const networkStandardLabel = (assetId: string): string | undefined => {
     const { type } = parseAssetIdHead(assetId);
@@ -45,6 +45,8 @@ export const networkStandardLabel = (assetId: string): string | undefined => {
             return 'TRC10';
         case 'jetton':
             return 'Jetton';
+        case 'spl':
+            return 'SPL';
         default:
             return undefined;
     }
@@ -62,6 +64,9 @@ export const networkTokenStandardLabel = (network: string): string | undefined =
         case 'eth':
         case 'base':
         case 'arb':
+        case 'polygon':
+        case 'avax':
+        case 'robinhood':
             return 'ERC20';
         case 'bsc':
             return 'BEP20';
@@ -69,6 +74,8 @@ export const networkTokenStandardLabel = (network: string): string | undefined =
             return 'TRC20';
         case 'btc':
             return 'BTC';
+        case 'sol':
+            return 'SPL';
         default:
             return undefined;
     }

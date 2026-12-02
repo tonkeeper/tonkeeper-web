@@ -50,6 +50,7 @@ import {
     TonConnectInjectedConnectionParams
 } from '@tonkeeper/core/dist/service/tonConnect/connectionService';
 import { sendEventToBridge } from '@tonkeeper/core/dist/service/tonConnect/httpBridge';
+import { parseSolanaTransferLink } from '@tonkeeper/core/dist/service/solanaTransferLink';
 import {
     isWalletConnectRedirectUrl,
     parseWalletConnectUri
@@ -61,8 +62,14 @@ import { BLOCKCHAIN_NAME } from '@tonkeeper/core/dist/entries/crypto';
 import { useToast } from '../../hooks/useNotification';
 import { Account } from '@tonkeeper/core/dist/entries/account';
 import { WalletId } from '@tonkeeper/core/dist/entries/wallet';
+import { TonAddressNetworkMismatchError } from '@tonkeeper/core/dist/utils/addressNetwork';
 import { useTonTransactionNotification } from '../modals/TonTransactionNotificationControlled';
-import { useActiveAccount, useActiveApi, useActiveWallet } from '../../state/wallet';
+import {
+    useActiveAccount,
+    useActiveApi,
+    useActiveTonNetwork,
+    useActiveWallet
+} from '../../state/wallet';
 import { requireBatteryServiceConfig, useBatteryServiceConfig } from '../../state/battery';
 import { TonConnectError } from '@tonkeeper/core/dist/entries/exception';
 import { useAppContext } from '../../hooks/appContext';
@@ -99,7 +106,11 @@ export const useProcessOpenedLink = (options?: {
     const { onOpen: openTransactionNotification } = useTonTransactionNotification();
     const api = useActiveApi();
     const walletAddress = useActiveWallet().rawAddress;
-    const isMultichainAccount = useActiveAccount().type === 'multichain';
+    const network = useActiveTonNetwork();
+    const activeAccount = useActiveAccount();
+    const isMultichainAccount = activeAccount.type === 'multichain';
+    const hasSolanaWallet =
+        activeAccount.type === 'multichain' && activeAccount.getWalletByChain('sol') !== undefined;
     const batteryConfig = useBatteryServiceConfig();
 
     return useMutation<null | TonConnectHttpConnectionParams, Error, string>(async openedUrl => {
@@ -125,15 +136,21 @@ export const useProcessOpenedLink = (options?: {
             // `jetton` param. TON ids fold into the legacy link form and
             // continue down the TON pipeline (confirm screen, DNS
             // recipients); ids on other chains — and ERC-681 `ethereum:`
-            // links — open the multichain send flow. Legacy accounts
-            // ignore both, as before.
+            // and Solana Pay `solana:` links — open the multichain send
+            // flow. Legacy accounts ignore them, as before.
             if (isMultichainAccount) {
                 const tonLegacyUrl = rewriteTonAssetIdToLegacyLink(url);
                 if (tonLegacyUrl !== null) {
                     url = tonLegacyUrl;
                 } else {
+                    const solanaTransfer = parseSolanaTransferLink(url);
+                    if (solanaTransfer && !hasSolanaWallet) {
+                        throw new Error(t('send_link_invalid'));
+                    }
                     const assetTransfer =
-                        parseAssetIdTransfer(url) ?? parseEthereumTransferLink(url);
+                        parseAssetIdTransfer(url) ??
+                        parseEthereumTransferLink(url) ??
+                        solanaTransfer;
                     if (assetTransfer) {
                         showLoadingToast();
 
@@ -154,6 +171,7 @@ export const useProcessOpenedLink = (options?: {
             const transactionRequest = await parseTonTransaction(url, {
                 api,
                 walletAddress,
+                network,
                 batteryResponse: requireBatteryServiceConfig(batteryConfig).excessAccount,
                 gaslessResponse: requireBatteryServiceConfig(batteryConfig).excessAccount
             });
@@ -314,7 +332,11 @@ export const useProcessOpenedLink = (options?: {
             return params;
         } catch (e) {
             if (!options?.hideErrorToast) {
-                notifyError(String(e).replace(/^Error ?: ?/, ''));
+                notifyError(
+                    e instanceof TonAddressNetworkMismatchError
+                        ? t('address_network_mismatch')
+                        : String(e).replace(/^Error ?: ?/, '')
+                );
             }
             throw e;
         }

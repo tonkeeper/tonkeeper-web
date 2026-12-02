@@ -28,10 +28,8 @@ import {
 import { useEncodeStakingUnstake } from '../../../../state/staking/useEncodeStaking';
 import { isSignificantPendingWithdraw } from '../../../../state/staking/pendingWithdraw';
 import { useMultichainWalletAssets } from '../../../../state/multichain/useMultichainWalletAssets';
-import IcPlusOutline28 from '../../../../icons/components/IcPlusOutline28';
-import IcMinusOutline28 from '../../../../icons/components/IcMinusOutline28';
 import { BackButton } from '../../../../primitives/BackButton';
-import { MultichainMobileTabBar } from '../MultichainMobileTabBar';
+import { Button } from '../../../../primitives/Button';
 import { diffColorClass, formatPercentChange } from '../multichain-utils';
 import { TokenImage } from '../TokenImage';
 import { MultichainStakeFlow } from './MultichainStakeFlow';
@@ -45,6 +43,7 @@ import {
     StakingPositionIcon,
     stakingPoolLinks
 } from './staking-shared';
+import { TonstakersRewardsSections } from './TonstakersRewardsSections';
 
 const PendingCard: FC<{
     title: string;
@@ -150,13 +149,6 @@ const LiquidTokenCell: FC<{ jettonMaster: string }> = ({ jettonMaster }) => {
     );
 };
 
-const ActionDivider: FC = () => (
-    <span
-        aria-hidden
-        className="w-[0.5px] self-stretch bg-gradient-to-b from-transparent via-backgroundContent to-transparent"
-    />
-);
-
 const PositionHeader: FC<{ onBack: () => void; name: string }> = ({ onBack, name }) => {
     const mask = useSkeletonMask();
     return (
@@ -189,42 +181,52 @@ const PositionHero: FC<{ pool?: PoolInfo; amount: string; fiatAmount?: string }>
             </div>
             <StakingPositionIcon
                 pool={pool}
-                className="size-16"
-                badgeClassName="-bottom-1 -right-1 size-6 ring-[3px]"
+                className="size-14"
+                badgeClassName="-bottom-1 -right-1 size-5 ring-[3px]"
             />
         </div>
     );
 };
 
-/** Stake / Unstake pair; without handlers (while the pool loads) it disables. */
-const PositionActions: FC<{ onStake?: () => void; onUnstake?: () => void }> = ({
-    onStake,
-    onUnstake
-}) => {
+/**
+ * Stake / Unstake bar pinned to the bottom of the page; without handlers
+ * (while the pool loads) it disables. Desktop sticks it to the bottom of the
+ * content column, mobile fixes it to the viewport, as on the asset page.
+ */
+const PositionActionBar: FC<{
+    compact: boolean;
+    onStake?: () => void;
+    onUnstake?: () => void;
+}> = ({ compact, onStake, onUnstake }) => {
     const { t } = useTranslation();
     return (
-        <div className="flex items-stretch justify-center px-4 pb-6">
-            <button
-                type="button"
-                onClick={onStake}
-                disabled={!onStake}
-                className="flex flex-1 flex-col items-center gap-1 rounded-2xl px-3 py-4 text-textPrimary transition-colors duration-100 enabled:cursor-pointer hover:enabled:bg-backgroundContentTint"
-            >
-                <IcPlusOutline28 className="size-7" />
-                <span className="text-label3 text-textSecondary">{t('staking_action_stake')}</span>
-            </button>
-            <ActionDivider />
-            <button
-                type="button"
-                onClick={onUnstake}
-                disabled={!onUnstake}
-                className="flex flex-1 flex-col items-center gap-1 rounded-2xl px-3 py-4 text-textPrimary transition-colors duration-100 enabled:cursor-pointer hover:enabled:bg-backgroundContentTint"
-            >
-                <IcMinusOutline28 className="size-7" />
-                <span className="text-label3 text-textSecondary">
+        <div
+            className={cn(
+                compact ? 'sticky bottom-0 mt-auto' : 'fixed inset-x-0 bottom-0',
+                'z-10 bg-gradient-to-t from-backgroundPage via-backgroundPage to-transparent'
+            )}
+        >
+            <div className={cn('flex gap-3 pt-4', compact ? 'px-4 pb-4' : 'px-4')}>
+                <Button
+                    variant="primaryBlue"
+                    size="large"
+                    onClick={onStake}
+                    disabled={!onStake}
+                    className="min-w-0 flex-1"
+                >
+                    {t('staking_action_stake')}
+                </Button>
+                <Button
+                    variant="primaryBlue"
+                    size="large"
+                    onClick={onUnstake}
+                    disabled={!onUnstake}
+                    className="min-w-0 flex-1"
+                >
                     {t('staking_action_unstake')}
-                </span>
-            </button>
+                </Button>
+            </div>
+            {!compact && <div className="h-[21px]" />}
         </div>
     );
 };
@@ -278,9 +280,10 @@ export const MultichainStakingPositionPage: FC<{ poolAddress: string; compact?: 
         }
     };
 
+    // Mobile: pb-[120px] keeps the last section clear of the fixed action bar.
     const rootClass = compact
         ? 'flex min-h-full flex-col bg-backgroundPage'
-        : 'flex min-h-screen flex-col bg-backgroundPage';
+        : 'flex min-h-screen flex-col bg-backgroundPage pb-[120px]';
 
     if (!pool) {
         if (isPoolLoading) {
@@ -289,10 +292,10 @@ export const MultichainStakingPositionPage: FC<{ poolAddress: string; compact?: 
                     <div className={rootClass}>
                         <PositionHeader onBack={navigateBack} name="Pool" />
                         <PositionHero pool={undefined} amount="0" fiatAmount="0" />
-                        <PositionActions />
                         <div className="flex flex-col gap-4 px-4">
                             <StakingInfoCard pool={undefined} />
                         </div>
+                        <PositionActionBar compact={compact} />
                     </div>
                 </SkeletonScope>
             );
@@ -312,11 +315,6 @@ export const MultichainStakingPositionPage: FC<{ poolAddress: string; compact?: 
                 amount={`${staked ? formatAmount(staked) : '—'} ${BRAND_CONFIG.coinSymbol}`}
                 fiatAmount={fiatAmount}
             />
-            <PositionActions
-                onStake={() => setStakeOpen(true)}
-                onUnstake={() => setUnstakeOpen(true)}
-            />
-
             <div className="flex flex-col gap-4 px-4">
                 {isSignificantPendingWithdraw(pendingWithdraw) && (
                     <PendingCard
@@ -357,6 +355,8 @@ export const MultichainStakingPositionPage: FC<{ poolAddress: string; compact?: 
                     </div>
                 )}
 
+                <TonstakersRewardsSections pool={pool} />
+
                 <div>
                     <StakingInfoCard
                         pool={pool}
@@ -368,12 +368,11 @@ export const MultichainStakingPositionPage: FC<{ poolAddress: string; compact?: 
                 <StakingLinksSection links={links} className="pb-8" />
             </div>
 
-            {!compact && (
-                <>
-                    <div className="h-20" aria-hidden />
-                    <MultichainMobileTabBar />
-                </>
-            )}
+            <PositionActionBar
+                compact={compact}
+                onStake={() => setStakeOpen(true)}
+                onUnstake={() => setUnstakeOpen(true)}
+            />
 
             <MultichainStakeFlow
                 isOpen={stakeOpen}

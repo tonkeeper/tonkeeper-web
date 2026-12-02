@@ -5,6 +5,7 @@ import {
     MultichainTransferIntent,
     resolveMultichainTransferIntent
 } from '@tonkeeper/core/dist/service/multichainTransferIntent';
+import { settleDecimalAmount } from '@tonkeeper/core/dist/service/multichainScannedTransfer';
 
 import { MultichainSendFlow } from '../../../components/transfer/multichain/MultichainSendFlow';
 import type { RampSource } from '../../../hooks/analytics/ramp-flow';
@@ -58,9 +59,15 @@ export const MultichainBackgroundElements: FC = () => {
 
     useEffect(() => {
         if (!payload || !assetsSettled) return;
-        const resolved = resolveMultichainTransferIntent(payload, data?.assets ?? []);
-        setFrom(('origin' in payload && payload.origin) || 'wallet_screen');
         setPayload(null);
+        const assets = data?.assets ?? [];
+        const settled = settleDecimalAmount(payload, assets);
+        if (settled === null) {
+            toast(t('send_link_invalid'));
+            return;
+        }
+        const resolved = resolveMultichainTransferIntent(settled, assets);
+        setFrom(('origin' in payload && payload.origin) || 'wallet_screen');
         setIntent(resolved);
         if (resolved.assetUnavailable) {
             toast(t('send_link_asset_not_found'));

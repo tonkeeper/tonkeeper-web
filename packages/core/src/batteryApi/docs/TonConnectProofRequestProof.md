@@ -1,14 +1,16 @@
+
 # TonConnectProofRequestProof
+
 
 ## Properties
 
-| Name        | Type                                                                      |
-| ----------- | ------------------------------------------------------------------------- |
-| `timestamp` | number                                                                    |
-| `domain`    | [TonConnectProofRequestProofDomain](TonConnectProofRequestProofDomain.md) |
-| `signature` | string                                                                    |
-| `payload`   | string                                                                    |
-| `stateInit` | string                                                                    |
+Name | Type
+------------ | -------------
+`timestamp` | number
+`domain` | [TonConnectProofRequestProofDomain](TonConnectProofRequestProofDomain.md)
+`signature` | string
+`payload` | string
+`stateInit` | string
 
 ## Example
 
@@ -35,5 +37,6 @@ const exampleParsed = JSON.parse(exampleJSON) as TonConnectProofRequestProof
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

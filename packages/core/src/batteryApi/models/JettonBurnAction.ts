@@ -41,6 +41,10 @@ export interface JettonBurnAction {
     /**
      * 
      */
+    owner?: AccountAddress;
+    /**
+     * 
+     */
     sendersWallet: string;
     /**
      * amount in quanta of tokens
@@ -74,6 +78,7 @@ export function JettonBurnActionFromJSONTyped(json: any, ignoreDiscriminator: bo
     return {
         
         'sender': AccountAddressFromJSON(json['sender']),
+        'owner': json['owner'] == null ? undefined : AccountAddressFromJSON(json['owner']),
         'sendersWallet': json['senders_wallet'],
         'amount': json['amount'],
         'jetton': JettonPreviewFromJSON(json['jetton']),
@@ -92,6 +97,7 @@ export function JettonBurnActionToJSONTyped(value?: JettonBurnAction | null, ign
     return {
         
         'sender': AccountAddressToJSON(value['sender']),
+        'owner': AccountAddressToJSON(value['owner']),
         'senders_wallet': value['sendersWallet'],
         'amount': value['amount'],
         'jetton': JettonPreviewToJSON(value['jetton']),

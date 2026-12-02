@@ -33,25 +33,32 @@ export type TransferInitParams =
           address?: string;
           origin?: TransferOrigin;
       }
-    | {
-          /**
-           * A multichain transfer intent — from an `asset_id` deeplink
-           * param or an ERC-681 `ethereum:` link — which may name any
-           * chain, so there is no `chain` discriminant. Multichain
-           * accounts only. `assetId` pins the asset; `erc20Contract`
-           * names a token without a network (ERC-681 link with no chain
-           * id); neither means a recipient-only intent.
-           */
-          chain?: undefined;
-          assetId?: string;
-          erc20Contract?: string;
-          from: string;
-          address?: string;
-          amount?: string;
-          text?: string;
-          origin?: TransferOrigin;
-      }
+    | MultichainTransferInitParams
     | Record<string, never>;
+
+/**
+ * A multichain transfer intent — from an `asset_id` deeplink param, an
+ * ERC-681 `ethereum:` link or a Solana Pay `solana:` link — which may name
+ * any chain, so there is no `chain` discriminant. Multichain accounts only.
+ * `assetId` pins the asset; `erc20Contract` names a token without a network
+ * (ERC-681 link with no chain id); neither means a recipient-only intent.
+ */
+export type MultichainTransferInitParams = {
+    chain?: undefined;
+    assetId?: string;
+    erc20Contract?: string;
+    from: string;
+    address?: string;
+    /** Atomic units of the pinned asset. */
+    amount?: string;
+    /**
+     * Whole units of the pinned asset, for links that don't know its
+     * decimals; `settleDecimalAmount` turns it into `amount`.
+     */
+    decimalAmount?: string;
+    text?: string;
+    origin?: TransferOrigin;
+};
 
 export type ReceiveInitParams = {
     chain?: BLOCKCHAIN_NAME;

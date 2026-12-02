@@ -61,6 +61,10 @@ export class ReplaySubject<T> {
         };
     }
 
+    public clear() {
+        this.buffer = [];
+    }
+
     public next(value: T) {
         this.buffer.push(value);
 

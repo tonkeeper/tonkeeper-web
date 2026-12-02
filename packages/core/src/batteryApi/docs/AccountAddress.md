@@ -1,14 +1,16 @@
+
 # AccountAddress
+
 
 ## Properties
 
-| Name       | Type    |
-| ---------- | ------- |
-| `address`  | string  |
-| `name`     | string  |
-| `isScam`   | boolean |
-| `icon`     | string  |
-| `isWallet` | boolean |
+Name | Type
+------------ | -------------
+`address` | string
+`name` | string
+`isScam` | boolean
+`icon` | string
+`isWallet` | boolean
 
 ## Example
 
@@ -35,5 +37,6 @@ const exampleParsed = JSON.parse(exampleJSON) as AccountAddress
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

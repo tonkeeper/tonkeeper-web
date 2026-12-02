@@ -7,6 +7,7 @@ import {
     evmRequestedFee,
     personalSignText,
     revealHiddenCharacters,
+    solanaMessageText,
     summarizeEvmTransaction,
     summarizeTronTransaction
 } from '../wcRequestSummary';
@@ -242,5 +243,18 @@ describe('personalSignText', () => {
         expect(personalSignText('0x48656c6c6f')).toBe('Hello');
         expect(personalSignText('0xff00')).toBe('0xff00');
         expect(personalSignText('plain text')).toBe('plain text');
+    });
+});
+
+describe('solanaMessageText', () => {
+    it('decodes base58 UTF-8 text', () => {
+        expect(solanaMessageText('2yGEbwRFyfQ2iMAzc')).toBe('hello solana');
+    });
+
+    it('returns nothing for bytes that are not plain text', () => {
+        expect(solanaMessageText('18wr')).toBeUndefined();
+        expect(solanaMessageText('1LUu')).toBeUndefined();
+        expect(solanaMessageText('0OIl')).toBeUndefined();
+        expect(solanaMessageText('')).toBeUndefined();
     });
 });

@@ -182,6 +182,12 @@ export const RecipientAddress: FC<{ recipient: RecipientData }> = ({ recipient }
 };
 
 export const replaceTypedDecimalSeparator = (value: string): string => {
+    if (value === getDecimalSeparator() || value === getNotDecimalSeparator()) {
+        return `0${getDecimalSeparator()}`;
+    }
+    if (value.startsWith(getDecimalSeparator())) {
+        return `0${value}`;
+    }
     if (value.endsWith(getNotDecimalSeparator())) {
         const updated = value.slice(0, -1) + getDecimalSeparator();
         if (isNumeric(removeGroupSeparator(updated))) return updated;

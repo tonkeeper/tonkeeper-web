@@ -12,6 +12,7 @@ import { WalletVersion } from '@tonkeeper/core/dist/entries/wallet';
 import type { Config as BatteryConfig } from '@tonkeeper/core/dist/batteryApi';
 import { Configuration as ConfigurationV2 } from '@tonkeeper/core/dist/tonApiV2';
 import { Network } from '@tonkeeper/core/dist/entries/network';
+import type { ChainId } from '@tonkeeper/core/dist/chains/types';
 import {
     defaultTonendpointConfig,
     Tonendpoint
@@ -217,6 +218,26 @@ beforeMount<HooksConfig>(async ({ App, hooksConfig }) => {
     const account = buildActiveMultichainAccount();
     await sdk.storage.set(AppKey.ACCOUNTS, [account]);
     await sdk.storage.set(AppKey.ACTIVE_ACCOUNT_ID, account.id);
+    // The default account counts as registered with the backend on every network it holds a key
+    // for. Without this record the receive list treats the new EVM networks as not indexed yet and
+    // hides them.
+    if (account.multichainWalletId) {
+        const addressOn = (chain: ChainId) => account.getWalletByChain(chain)?.rawAddress ?? '';
+        await sdk.storage.set(AppKey.MULTICHAIN_WALLET_REGISTRATION, {
+            [account.multichainWalletId]: {
+                registered: true,
+                accounts: [
+                    { chain: 'ton', address: addressOn('ton') },
+                    ...['eth', 'bsc', 'arb', 'base', 'polygon', 'avax', 'robinhood'].map(chain => ({
+                        chain,
+                        address: addressOn('evm')
+                    })),
+                    { chain: 'btc', address: addressOn('btc') },
+                    { chain: 'tron', address: addressOn('tron') }
+                ]
+            }
+        });
+    }
     await sdk.storage.set(AppKey.FIAT, FiatCurrencies.USD);
     queryClient.clear();
     queryClient.setQueryData([QueryKey.account, QueryKey.wallet], account);

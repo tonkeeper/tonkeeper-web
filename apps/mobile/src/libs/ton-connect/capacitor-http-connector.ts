@@ -6,11 +6,11 @@ import { AccountConnection } from '@tonkeeper/core/dist/service/tonConnect/conne
 import { TonConnectAppRequestPayload } from '@tonkeeper/core/dist/entries/tonConnect';
 import { App } from '@capacitor/app';
 import { isSignerLink } from '@tonkeeper/uikit/dist/state/signer';
-import { atom, replaySubject } from '@tonkeeper/core/dist/entries/atom';
+import { atom, replaySubject, subject } from '@tonkeeper/core/dist/entries/atom';
 import { capacitorStorage } from '../appSdk';
 
 const tonConnectDisconnect$ = replaySubject<AccountConnection>('all');
-const tonConnectRequest$ = replaySubject<TonConnectAppRequestPayload>('all');
+const tonConnectRequest$ = subject<TonConnectAppRequestPayload>();
 const signerResponse$ = replaySubject<{
     signatureHex: string;
 }>('all');

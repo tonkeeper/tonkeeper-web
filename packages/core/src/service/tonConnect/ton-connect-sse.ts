@@ -7,7 +7,12 @@ import { isStandardTonWallet, TonContract, WalletId } from '../../entries/wallet
 import { getLastEventId, subscribeTonConnect } from './httpBridge';
 import { accountsStorage } from '../accountsStorage';
 import { IStorage } from '../../Storage';
-import { TonConnectAppRequest, TonConnectAppRequestPayload } from '../../entries/tonConnect';
+import {
+    signDataRequestPayloadSchema,
+    TonConnectAppRequest,
+    TonConnectAppRequestPayload,
+    transactionRequestPayloadSchema
+} from '../../entries/tonConnect';
 import { TonConnectError } from '../../entries/exception';
 import { getWalletById } from '../../entries/account';
 import { checkTonConnectFromAndNetwork } from './connectService';
@@ -240,12 +245,28 @@ export class TonConnectSSE {
             }
         };
 
+        const parsePayload = async <T>(parse: (raw: unknown) => T): Promise<T | undefined> => {
+            try {
+                const raw = params.request.params[0];
+                if (typeof raw !== 'string') {
+                    throw new Error('Missing payload');
+                }
+                return parse(JSON.parse(raw));
+            } catch (e) {
+                await replyBadRequest('Invalid payload schema');
+                return undefined;
+            }
+        };
+
         switch (params.request.method) {
             case 'disconnect': {
                 return this.onDisconnect(params);
             }
             case 'sendTransaction': {
-                const payload = JSON.parse(params.request.params[0]);
+                const payload = await parsePayload(p => transactionRequestPayloadSchema.parse(p));
+                if (payload === undefined) {
+                    return;
+                }
                 const walletId = await validatePayload(payload);
                 if (walletId === undefined) {
                     return;
@@ -266,7 +287,10 @@ export class TonConnectSSE {
                 return this.listeners.onRequest(value);
             }
             case 'signData': {
-                const payload = JSON.parse(params.request.params[0]);
+                const payload = await parsePayload(p => signDataRequestPayloadSchema.parse(p));
+                if (payload === undefined) {
+                    return;
+                }
                 const walletId = await validatePayload(payload);
                 if (walletId === undefined) {
                     return;

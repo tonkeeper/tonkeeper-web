@@ -14,6 +14,10 @@ import { QueryKey } from '@tonkeeper/uikit/dist/libs/queryKey';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTonConnectHttpResponseMutation } from '@tonkeeper/uikit/dist/components/connect/connectHook';
 import { isAccountConnectionHttp } from '@tonkeeper/core/dist/service/tonConnect/connectionService';
+import {
+    isRequestHandled,
+    markRequestHandled
+} from '@tonkeeper/core/dist/service/tonConnect/handledRequests';
 import { sendBadRequestResponse } from '@tonkeeper/core/dist/service/tonConnect/connectService';
 
 export const TonConnectSubscription = () => {
@@ -28,6 +32,9 @@ export const TonConnectSubscription = () => {
 
     const onTransaction = useCallback(
         async (value: TonConnectAppRequestPayload) => {
+            if (value.connection.type === 'http' && isRequestHandled(value.connection, value.id)) {
+                return;
+            }
             if (pendingRequestId.current !== undefined) {
                 if (value.connection.type === 'http') {
                     await responseAsync({
@@ -49,7 +56,7 @@ export const TonConnectSubscription = () => {
     );
 
     useEffect(() => {
-        window.backgroundApi.onTonConnectRequest(onTransaction);
+        return window.backgroundApi.onTonConnectRequest(onTransaction);
     }, [onTransaction]);
 
     useEffect(() => {
@@ -79,6 +86,7 @@ export const TonConnectSubscription = () => {
             try {
                 await responseAsync({ connection: request.connection, response });
             } finally {
+                markRequestHandled(request.connection, request.id);
                 setRequest(undefined);
                 pendingRequestId.current = undefined;
             }

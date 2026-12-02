@@ -141,7 +141,8 @@ function makeBatteryAccess(
             body = {
                 pending_transactions: Array.from({ length: pending() }, (_, i) => ({
                     id: `${i}`
-                }))
+                })),
+                busy_wallets: []
             };
         } else if (url.endsWith('/message')) {
             messageCalls += 1;

@@ -10,10 +10,8 @@ import {
     NftItem
 } from '@tonkeeper/core/dist/tonApiV2';
 import { isTONDNSDomain } from '@tonkeeper/core/dist/utils/nft';
-import { joinUrl } from '@tonkeeper/core/dist/utils/url';
 import { useMemo } from 'react';
 import { isSpamNft, isUnverifiedNft } from './nft-classification';
-import { useAppContext } from '../hooks/appContext';
 import { useAppSdk } from '../hooks/appSdk';
 import { useTranslation } from '../hooks/translation';
 import { QueryKey } from '../libs/queryKey';
@@ -33,23 +31,12 @@ export const useMarkNftAsSpam = () => {
     const wallet = useActiveWallet();
     const sdk = useAppSdk();
     const { mutateAsync } = useMutateActiveTonWalletConfig();
-    const { mainnetConfig } = useAppContext();
     const { t } = useTranslation();
     const network = useActiveTonNetwork();
     return useMutation<void, Error, NftWithCollectionId>(async nft => {
         let config = await getActiveWalletConfig(sdk, wallet.rawAddress, network);
 
         const address = nft.collection?.address || nft.address;
-
-        if (!config.spamNfts.includes(address) && mainnetConfig?.scam_api_url) {
-            try {
-                await fetch(joinUrl(mainnetConfig.scam_api_url, `/report/${address}`), {
-                    method: 'POST'
-                });
-            } catch (e) {
-                console.error(e);
-            }
-        }
 
         config = {
             ...config,

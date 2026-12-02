@@ -182,7 +182,7 @@ export const ActionRecipientAddress: FC<{ address: string; name?: string; label?
     const sdk = useAppSdk();
 
     return (
-        <ListItem onClick={() => sdk.copyToClipboard(address)}>
+        <ListItem onClick={() => sdk.copyToClipboard(address, t('copied'))}>
             <ListItemPayload>
                 <Label>
                     {label ??
@@ -206,7 +206,7 @@ export const ActionRecipientDetails: FC<{
     return (
         <>
             {recipient.name && (
-                <ListItem onClick={() => sdk.copyToClipboard(recipient.name!)}>
+                <ListItem onClick={() => sdk.copyToClipboard(recipient.name!, t('copied'))}>
                     <ListItemPayload>
                         <Label>{customLabel ?? t('transaction_recipient')}</Label>
                         <Label1>{recipient.name}</Label1>
@@ -246,7 +246,7 @@ export const ActionSenderAddress: FC<{ address: string; name?: string }> = ({ ad
     const sdk = useAppSdk();
 
     return (
-        <ListItem onClick={() => sdk.copyToClipboard(address)}>
+        <ListItem onClick={() => sdk.copyToClipboard(address, t('copied'))}>
             <ListItemPayload>
                 <Label>{name ? t('transaction_sender_address') : t('transaction_sender')}</Label>
                 <Label1>{toShortValue(address)}</Label1>
@@ -266,7 +266,7 @@ export const ActionSenderDetails: FC<{ sender: AccountAddress; bounced?: boolean
     return (
         <>
             {sender.name && (
-                <ListItem onClick={() => sdk.copyToClipboard(sender.name!)}>
+                <ListItem onClick={() => sdk.copyToClipboard(sender.name!, t('copied'))}>
                     <ListItemPayload>
                         <Label>{t('transaction_sender')}</Label>
                         <Label1>{sender.name}</Label1>
@@ -290,14 +290,14 @@ export const ActionBeneficiaryDetails: FC<{ beneficiary: AccountAddress }> = ({ 
     return (
         <>
             {beneficiary.name && (
-                <ListItem onClick={() => sdk.copyToClipboard(beneficiary.name!)}>
+                <ListItem onClick={() => sdk.copyToClipboard(beneficiary.name!, t('copied'))}>
                     <ListItemPayload>
                         <Label>{t('transaction_merchant')}</Label>
                         <Label1>{beneficiary.name}</Label1>
                     </ListItemPayload>
                 </ListItem>
             )}
-            <ListItem onClick={() => sdk.copyToClipboard(address)}>
+            <ListItem onClick={() => sdk.copyToClipboard(address, t('copied'))}>
                 <ListItemPayload>
                     <Label>
                         {beneficiary.name
@@ -331,7 +331,7 @@ export const ActionDeployerAddress: FC<{ address?: string }> = ({ address }) => 
     if (!address) return <></>;
 
     return (
-        <ListItem onClick={() => sdk.copyToClipboard(address)}>
+        <ListItem onClick={() => sdk.copyToClipboard(address, t('copied'))}>
             <ListItemPayload>
                 <Label>{t('add_edit_favorite_address_label')}</Label>
                 <Label1>{toShortValue(address)}</Label1>

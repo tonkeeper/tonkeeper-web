@@ -65,8 +65,8 @@ test('flow-specific subsets keep the shared chain order', async ({ mount }) => {
     expect(await c.getByRole('button').allTextContents()).toEqual([
         'All',
         'TON',
-        'Tron',
         'Ethereum',
+        'Tron',
         'Arbitrum',
         'UNKNOWN'
     ]);

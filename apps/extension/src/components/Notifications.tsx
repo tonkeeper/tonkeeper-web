@@ -61,6 +61,7 @@ export const Notifications = () => {
         if (backgroundEvent?.type !== 'showNotification') return;
         if (handledEvent.current === backgroundEvent) return;
         handledEvent.current = backgroundEvent;
+        extensionBackgroundEvents$.clear();
 
         if (data) {
             sendBackground.message('rejectRequest', data.id);

@@ -46,6 +46,9 @@ export const TextArea = forwardRef<HTMLTextAreaElement, InputProps>(
                         value={value}
                         onChange={e => onChange?.(e.target.value)}
                         onKeyDown={e => {
+                            // The Enter that confirms IME input must not submit. Safari
+                            // reports it with isComposing false, but keyCode 229.
+                            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                             if (e.key === 'Enter' && onSubmit) {
                                 e.preventDefault();
                                 e.stopPropagation();

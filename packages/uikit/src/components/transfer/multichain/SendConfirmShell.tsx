@@ -34,7 +34,10 @@ import { AllChainsSenderType } from '../../../hooks/blockchain/sender/sender-typ
 import { useActiveAccount } from '../../../state/wallet';
 import { useBatteryUnitTonRate } from '../../../state/battery';
 import { useMultichainWalletAssets } from '../../../state/multichain/useMultichainWalletAssets';
-import { useSendFailureText } from '../../../state/multichain/transfer/useSendFailureText';
+import {
+    isSendFinalError,
+    useSendFailureText
+} from '../../../state/multichain/transfer/useSendFailureText';
 import { parseAssetIdHead } from '../../../pages/home/multichain/multichain-utils';
 import { ConfirmActionResult } from '../../shared/ConfirmActionResult';
 import { InsufficientFundsSheet } from './InsufficientFundsSheet';
@@ -222,6 +225,8 @@ export const SendConfirmShell: FC<
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [send.isError, send.error]);
 
+    const sendFinal = send.isError && isSendFinalError(send.error);
+
     const status = send.isLoading
         ? 'loading'
         : send.isSuccess
@@ -257,7 +262,11 @@ export const SendConfirmShell: FC<
     const disabled = !canSend || feeLoading || !!shortfall;
 
     const action =
-        errorPhase === 'retry' ? (
+        errorPhase === 'retry' && sendFinal ? (
+            <Button variant="secondary" size="large" fullWidth onClick={onClose}>
+                {t('close')}
+            </Button>
+        ) : errorPhase === 'retry' ? (
             <Button variant="primaryBlue" size="large" fullWidth onClick={onRetry}>
                 {t('try_again')}
             </Button>
@@ -403,6 +412,10 @@ export interface FeeMethodEstimate<K extends string> {
     /** 44px picker row icon. */
     icon: ReactNode;
     fee: TransactionFee | undefined;
+    /** The fee already formatted, for a method whose fee has no `TransactionFee` shape. */
+    text?: FeeTextParts;
+    /** The fee asset the transaction reports; derived from `key` when omitted. */
+    analyticsFeeAsset?: SendFeeAsset;
     isLoading: boolean;
     isError: boolean;
     /** The paying balance can't cover this method right now. */
@@ -423,7 +436,7 @@ export interface FeeMethodEstimate<K extends string> {
  * row when only one is. The user's explicit pick wins; until then
  * `pickDefault` applies and may move as estimates land.
  */
-export const RelayedSendConfirm = <K extends AllChainsSenderType>({
+export const RelayedSendConfirm = <K extends string>({
     estimates,
     methodsLoading,
     pickDefault,
@@ -431,6 +444,7 @@ export const RelayedSendConfirm = <K extends AllChainsSenderType>({
     canSend,
     onSend,
     shortfallFor,
+    amountFor,
     jetton,
     ...props
 }: SendConfirmScreenProps & {
@@ -441,6 +455,8 @@ export const RelayedSendConfirm = <K extends AllChainsSenderType>({
     canSend: (selected: FeeMethodEstimate<K>) => boolean;
     onSend: (selected: FeeMethodEstimate<K>) => void;
     shortfallFor?: (selected: FeeMethodEstimate<K>) => Shortfall | undefined;
+    /** The amount the picked method sends, when it differs by method (a MAX send). */
+    amountFor?: (selected: FeeMethodEstimate<K> | undefined) => string | undefined;
     /** The sent jetton, when the fee can be paid in it. */
     jetton?: { id: string; price?: BigNumber };
 }) => {
@@ -455,7 +471,7 @@ export const RelayedSendConfirm = <K extends AllChainsSenderType>({
     // pick of it falls back to the default rather than stranding the user on
     // an unusable method. Only when every method failed is the failure shown
     // on the row, with a retry that re-prices them all.
-    const usable = estimates.filter(e => !e.isError && (e.fee || e.insufficient));
+    const usable = estimates.filter(e => !e.isError && (e.fee || e.text || e.insufficient));
     const pending = methodsLoading || estimates.some(e => e.isLoading);
     const allFailed = !pending && estimates.length > 0 && usable.length === 0;
 
@@ -475,6 +491,9 @@ export const RelayedSendConfirm = <K extends AllChainsSenderType>({
 
     const [sheetOpen, setSheetOpen] = useState(false);
     const canPick = usable.length > 1;
+    // While the methods price, the label follows the methods expected, so it does not turn from
+    // "Fee" to "Network fee" when the picker appears.
+    const pickerLabel = pending ? methodsLoading || estimates.length > 1 : canPick;
     // As on iOS, opening the picker re-prices the methods that failed to
     // price, so a transient failure only hides a method until the next open.
     const openPicker = () => {
@@ -482,7 +501,9 @@ export const RelayedSendConfirm = <K extends AllChainsSenderType>({
         setSheetOpen(true);
     };
 
-    const priced = selected?.fee ? feeText(selected.fee) : undefined;
+    const partsOf = (estimate: FeeMethodEstimate<K>) =>
+        estimate.text ?? (estimate.fee ? feeText(estimate.fee) : undefined);
+    const priced = selected ? partsOf(selected) : undefined;
     const feeLoading = !allFailed && (pending || !selected);
 
     // In picker mode the value line carries the fiat and the method name
@@ -512,7 +533,7 @@ export const RelayedSendConfirm = <K extends AllChainsSenderType>({
     };
 
     const options = usable.map(estimate => {
-        const parts = estimate.fee ? feeText(estimate.fee) : undefined;
+        const parts = partsOf(estimate);
         return {
             key: estimate.key,
             icon: estimate.icon,
@@ -535,16 +556,24 @@ export const RelayedSendConfirm = <K extends AllChainsSenderType>({
     return (
         <SendConfirmShell
             {...props}
-            feeLabel={canPick ? t('send_network_fee') : t('transaction_fee')}
+            feeLabel={pickerLabel ? t('send_network_fee') : t('transaction_fee')}
             fee={fee}
             feeSub={canPick ? undefined : priced?.fiatText}
             feeLoading={feeLoading}
             feeError={allFailed}
             estimating={pending}
-            feeAsset={selected ? toAnalyticsFeeAsset(selected.key) : 'coin'}
+            feeAsset={
+                selected
+                    ? selected.analyticsFeeAsset ??
+                      toAnalyticsFeeAsset(selected.key as AllChainsSenderType)
+                    : 'coin'
+            }
+            amountDisplay={amountFor?.(selected)}
             shortfall={selected && shortfallFor ? shortfallFor(selected) : undefined}
             send={send}
-            canSend={!!selected?.fee && !selected.insufficient && canSend(selected)}
+            canSend={
+                !!(selected?.fee || selected?.text) && !selected.insufficient && canSend(selected)
+            }
             onSend={() => selected && onSend(selected)}
         >
             <SendFeeMethodSheet

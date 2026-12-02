@@ -8,12 +8,16 @@ import { ChainId } from './types';
  */
 export const MULTICHAIN_CHAIN_DISPLAY_ORDER = [
     'ton',
-    'tron',
     'eth',
-    'btc',
-    'base',
     'bsc',
-    'arb'
+    'sol',
+    'tron',
+    'arb',
+    'robinhood',
+    'btc',
+    'polygon',
+    'base',
+    'avax'
 ] as const;
 
 export type MultichainChainCode = (typeof MULTICHAIN_CHAIN_DISPLAY_ORDER)[number];
@@ -33,14 +37,14 @@ export function orderMultichainChains<T extends string>(chains: readonly T[]): T
 
 /**
  * Backend networks a wallet chain's address is valid on. One EVM address
- * serves every EVM network; Solana has no send path in this build.
+ * serves every EVM network.
  */
 export const MULTICHAIN_NETWORKS_BY_CHAIN: Record<ChainId, readonly MultichainChainCode[]> = {
     ton: ['ton'],
-    evm: ['eth', 'base', 'arb', 'bsc'],
+    evm: ['eth', 'base', 'arb', 'bsc', 'polygon', 'avax', 'robinhood'],
     btc: ['btc'],
     tron: ['tron'],
-    sol: []
+    sol: ['sol']
 };
 
 /** Every network the given wallet chains cover, in display order. */

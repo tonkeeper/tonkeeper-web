@@ -38,6 +38,9 @@ export const BatteryPromoCodeField: FC<BatteryPromoCodeFieldProps> = ({
     };
 
     const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+        // The Enter that confirms IME input must not submit. Safari reports it
+        // with isComposing false, but keyCode 229.
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter' && value.trim() && !loading) {
             e.preventDefault();
             onSubmit();

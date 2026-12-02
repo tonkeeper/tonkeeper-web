@@ -2,14 +2,19 @@
 //
 // Release builds carry the tag `set-version.js` stamps into package.json. Every other
 // build (PR previews, staging, local) still has the committed `0.0.0`, which sorts below
-// every feature gate, so it reports `9<yy>.<m>.0` for the build month instead: the same
-// 9-prefix native dev builds use, sorting above every real release. No leading zeroes —
-// the desktop updater needs valid SemVer and the extension manifest plain integers.
+// every feature gate, so it reports `9<yy>.<m>.<DEV_BUILD_PATCH>` for the build month
+// instead: the same 9-prefix native dev builds use, sorting above every real release. No
+// leading zeroes — the desktop updater needs valid SemVer and the extension manifest plain
+// integers.
 
 const fs = require('fs');
 const path = require('path');
 
 const UNSTAMPED_VERSION = '0.0.0';
+
+// Raised when dev builds gain something a backend gate admits by version, so the gate can let in
+// the dev builds of this month that carry it and keep out the ones built from older branches.
+const DEV_BUILD_PATCH = 1;
 
 /**
  * @param {string} packageVersion
@@ -21,7 +26,7 @@ function resolveAppVersion(packageVersion, buildDate = new Date()) {
         return packageVersion;
     }
     const year = buildDate.getUTCFullYear() % 100;
-    return `9${year}.${buildDate.getUTCMonth() + 1}.0`;
+    return `9${year}.${buildDate.getUTCMonth() + 1}.${DEV_BUILD_PATCH}`;
 }
 
 /**

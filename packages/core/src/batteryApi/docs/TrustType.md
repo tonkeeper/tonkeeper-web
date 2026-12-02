@@ -1,28 +1,32 @@
+
 # TrustType
+
 
 ## Properties
 
-| Name | Type |
-| ---- | ---- |
+Name | Type
+------------ | -------------
 
 ## Example
 
 ```typescript
-import type { TrustType } from '';
+import type { TrustType } from ''
 
 // TODO: Update the object below with actual values
-const example = {} satisfies TrustType;
+const example = {
+} satisfies TrustType
 
-console.log(example);
+console.log(example)
 
 // Convert the instance to a JSON string
-const exampleJSON: string = JSON.stringify(example);
-console.log(exampleJSON);
+const exampleJSON: string = JSON.stringify(example)
+console.log(exampleJSON)
 
 // Parse the JSON string back to an object
-const exampleParsed = JSON.parse(exampleJSON) as TrustType;
-console.log(exampleParsed);
+const exampleParsed = JSON.parse(exampleJSON) as TrustType
+console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

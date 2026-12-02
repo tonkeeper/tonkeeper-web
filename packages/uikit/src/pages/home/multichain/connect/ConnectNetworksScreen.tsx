@@ -9,13 +9,17 @@ import { cn } from '../../../../libs/css';
 import { Button, ModalFooter, ModalFooterPortal } from '../../../../primitives';
 import { networkIcon, networkLabel } from '../multichain-utils';
 
-const NETWORK_CHAIN_ID: Record<string, 'ton' | 'evm' | 'tron'> = {
+const NETWORK_CHAIN_ID: Record<string, 'ton' | 'evm' | 'tron' | 'sol'> = {
     ton: 'ton',
     eth: 'evm',
     base: 'evm',
     arb: 'evm',
     bsc: 'evm',
-    tron: 'tron'
+    polygon: 'evm',
+    avax: 'evm',
+    robinhood: 'evm',
+    tron: 'tron',
+    sol: 'sol'
 };
 
 /**

@@ -87,6 +87,8 @@ const NftTransferRecipientSheet: FC<{
     const addressError =
         resolution.status === 'scam'
             ? t('send_address_blacklisted')
+            : resolution.status === 'wrong_network'
+            ? t('address_network_mismatch')
             : touched && resolution.status === 'invalid'
             ? t('send_address_error')
             : undefined;

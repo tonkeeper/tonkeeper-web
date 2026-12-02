@@ -4,7 +4,6 @@ export {
     crossSwapProviderErrorCode,
     crossSwapQuoteRequestOptions,
     CrossSwapQuoteError,
-    fetchCrossSwapAsset,
     fetchCrossSwapAssets,
     fetchCrossSwapConfig,
     fetchSwapAssets,

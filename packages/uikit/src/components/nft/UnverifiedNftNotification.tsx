@@ -5,6 +5,7 @@ import { Body1, Body2Class, H2 } from '../Text';
 import { useTranslation } from '../../hooks/translation';
 import { BorderSmallResponsive } from '../shared/Styles';
 import { Button } from '../fields/Button';
+import { useIsActiveWalletWatchOnly } from '../../state/wallet';
 
 const ContentWrapper = styled.div`
     display: flex;
@@ -53,6 +54,7 @@ export const UnverifiedNftNotification: FC<{
     isTrusted: boolean;
 }> = ({ isOpen, onClose, isTrusted }) => {
     const { t } = useTranslation();
+    const canReportSpam = !useIsActiveWalletWatchOnly();
 
     return (
         <Notification isOpen={isOpen} handleClose={() => onClose()}>
@@ -65,16 +67,18 @@ export const UnverifiedNftNotification: FC<{
                         <InfoItem>{t('suspiciousNFTDetails_paragraphs_p2')}</InfoItem>
                         <InfoItem>{t('suspiciousNFTDetails_paragraphs_p3')}</InfoItem>
                     </InfoBox>
-                    <ButtonsContainer>
-                        <Button warn onClick={() => onClose('mark_spam')}>
-                            {t('suspiciousNFTDetails_buttons_report')}
-                        </Button>
-                        {!isTrusted && (
-                            <Button secondary onClick={() => onClose('mark_trusted')}>
-                                {t('suspiciousNFTDetails_buttons_not_spam')}
+                    {canReportSpam && (
+                        <ButtonsContainer>
+                            <Button warn onClick={() => onClose('mark_spam')}>
+                                {t('suspiciousNFTDetails_buttons_report')}
                             </Button>
-                        )}
-                    </ButtonsContainer>
+                            {!isTrusted && (
+                                <Button secondary onClick={() => onClose('mark_trusted')}>
+                                    {t('suspiciousNFTDetails_buttons_not_spam')}
+                                </Button>
+                            )}
+                        </ButtonsContainer>
+                    )}
                 </ContentWrapper>
             )}
         </Notification>

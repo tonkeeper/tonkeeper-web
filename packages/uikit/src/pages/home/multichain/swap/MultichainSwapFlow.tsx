@@ -16,6 +16,8 @@ import type {
 } from '@tonkeeper/core/dist/swapsApi';
 import type { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
 import { FiatCurrencies } from '@tonkeeper/core/dist/entries/fiat';
+import { networksOfChains } from '@tonkeeper/core/dist/chains/multichain-chain-order';
+import { isSupportedChainKitNetwork } from '@tonkeeper/core/dist/service/chainkit/chainKitClient';
 import {
     canonicalAssetId,
     isSameAssetId,
@@ -56,10 +58,9 @@ import { cn } from '../../../../libs/css';
 import { MultichainRoute } from '../../../../libs/routes';
 import { useNavigate } from '../../../../hooks/router/useNavigate';
 import {
-    useCrossSwapAsset,
-    useCrossSwapAssets,
-    useCrossSwapAssetSearch,
     useCrossSwapConfig,
+    useSwapPickerAssets,
+    useSwappableAsset,
     useCrossSwapQuote,
     useEstimateCrossSwap,
     useExecuteCrossSwap,
@@ -67,8 +68,15 @@ import {
     CROSS_SWAP_QUOTE_REFETCH_MS
 } from '../../../../state/multichain/swap/useMultichainSwap';
 import { useMultichainWalletAssets } from '../../../../state/multichain/useMultichainWalletAssets';
+import { useActiveAccount } from '../../../../state/wallet';
 import { useMultichainSwapTonRelay } from '../../../../state/multichain/swap/useMultichainSwapTonRelay';
-import { useSendFailureText } from '../../../../state/multichain/transfer/useSendFailureText';
+import { useMultichainSwapEvmRelay } from '../../../../state/multichain/swap/useMultichainSwapEvmRelay';
+import { evmFeeKey } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessFees';
+import { useEvmFeeMethodView } from '../../../../components/transfer/multichain/useEvmFeeMethodView';
+import {
+    isSendFinalError,
+    useSendFailureText
+} from '../../../../state/multichain/transfer/useSendFailureText';
 import {
     useFeeTextFormatter,
     useLeaveForAddFunds,
@@ -223,7 +231,7 @@ const PROVIDER_ERROR_MESSAGE_KEY: Record<
 };
 
 const isPairAllowed = (source: CrossSwapAsset, destination: CrossSwapAsset): boolean =>
-    source.assetId !== destination.assetId &&
+    !isSameAssetId(source.assetId, destination.assetId) &&
     (!source.allowedCounterparts || source.allowedCounterparts.includes(destination.assetId)) &&
     (!destination.allowedCounterparts || destination.allowedCounterparts.includes(source.assetId));
 
@@ -404,16 +412,28 @@ export const AssetPicker: FC<{
     requirePositiveBalance?: boolean;
     /**
      * Reports the typed query and the picked chain (as the asset id head,
-     * `eth/mainnet`) so the host can search the catalog server-side.
+     * `eth/mainnet`) so the host can search server-side.
      */
     onSearchChange?: (query: string, chainId: string | undefined) => void;
     /**
-     * Catalog matches for the current query and chain, listed in the
+     * Matches for the current query and chain, listed in the
      * backend's order. Replaces `assets` while a query or a chain is set.
      */
     searchResults?: CrossSwapAsset[];
     searchError?: boolean;
     onSearchRetry?: () => void;
+    /** Chain chips to offer, in place of the networks `assets` happen to span. */
+    networks?: string[];
+    /** `assets` is still on its way: hold the skeleton rather than an empty state. */
+    loading?: boolean;
+    /**
+     * The rows still belong to the previous query or chain while the new ones
+     * load: an empty filter over them is not a result yet.
+     */
+    stale?: boolean;
+    /** The backend has another page for the current list; asked for near the bottom. */
+    hasMore?: boolean;
+    onLoadMore?: () => void;
 }> = ({
     assets,
     walletAssets,
@@ -424,7 +444,12 @@ export const AssetPicker: FC<{
     onSearchChange,
     searchResults,
     searchError,
-    onSearchRetry
+    onSearchRetry,
+    networks: offeredNetworks,
+    loading = false,
+    stale = false,
+    hasMore = false,
+    onLoadMore
 }) => {
     const { t } = useTranslation();
     const { fiat } = useAppContext();
@@ -438,10 +463,15 @@ export const AssetPicker: FC<{
         () => new Map(assets.map(asset => [networkCode(asset), asset.chainId])),
         [assets]
     );
-    const networks = useMemo(() => Array.from(chainIds.keys()), [chainIds]);
+    const networks = useMemo(
+        () => offeredNetworks ?? Array.from(chainIds.keys()),
+        [offeredNetworks, chainIds]
+    );
+    const chainIdOf = (network: string) => chainIds.get(network) ?? `${network}/mainnet`;
     const normalizedSearch = search.trim();
     const searching = normalizedSearch.length > 0 || chain !== 'all';
-    const searchPending = searching && !searchResults;
+    const isSelected = (asset: CrossSwapAsset) =>
+        !!selected && isSameAssetId(selected.assetId, asset.assetId);
     // `nothingToSpend`: the catalog matched, the wallet holds none of it. The
     // source picker tells that apart from "nothing matched" so a zero balance
     // isn't reported as a missing asset.
@@ -463,13 +493,17 @@ export const AssetPicker: FC<{
                 requirePositiveBalance && candidates.length > 0 && spendable.length === 0
         };
     }, [assets, searching, searchResults, counterpart, chain, requirePositiveBalance, balances]);
+    const searchPending =
+        (searching && !searchResults) ||
+        (!searching && loading) ||
+        (stale && filtered.length === 0);
     const changeSearch = (value: string) => {
         setSearch(value);
-        onSearchChange?.(value, chain === 'all' ? undefined : chainIds.get(chain));
+        onSearchChange?.(value, chain === 'all' ? undefined : chainIdOf(chain));
     };
     const changeChain = (next: string | undefined) => {
         setChain(next ?? 'all');
-        onSearchChange?.(search, next ? chainIds.get(next) : undefined);
+        onSearchChange?.(search, next ? chainIdOf(next) : undefined);
     };
 
     return (
@@ -489,7 +523,15 @@ export const AssetPicker: FC<{
                 />
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div
+                onScroll={e => {
+                    const el = e.currentTarget;
+                    if (hasMore && el.scrollHeight - el.scrollTop - el.clientHeight < 240) {
+                        onLoadMore?.();
+                    }
+                }}
+                className="min-h-0 flex-1 overflow-y-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
                 {searchPending && searchError ? (
                     <div className="pt-8">
                         <ModalCenterError
@@ -531,50 +573,59 @@ export const AssetPicker: FC<{
                         />
                     </div>
                 ) : (
-                    <div className="overflow-hidden rounded-medium bg-backgroundContent">
-                        {filtered.map((asset, index) => {
-                            const walletAsset = balances.get(swapAssetWalletId(asset.assetId));
-                            const balance = walletBalance(walletAsset);
-                            const balanceFiat =
-                                walletAsset?.price !== undefined
-                                    ? formatFiatCurrency(
-                                          fiat,
-                                          balance.multipliedBy(walletAsset.price)
-                                      )
-                                    : undefined;
-                            return (
-                                <div
-                                    key={asset.assetId}
-                                    className={index === 0 ? '' : 'border-t border-separatorCommon'}
-                                >
-                                    <TokenCell
-                                        selected={selected?.assetId === asset.assetId}
-                                        onClick={() => onSelect(asset)}
-                                        className="transition-colors hover:bg-backgroundContentTint"
-                                        icon={<SwapAssetImage asset={asset} />}
-                                        title={asset.symbol}
-                                        titleExtras={
-                                            !isNativeRow(asset.assetId) && (
-                                                <ChainChip
-                                                    label={networkLabel(networkCode(asset))}
-                                                />
-                                            )
+                    <>
+                        <div className="overflow-hidden rounded-medium bg-backgroundContent">
+                            {filtered.map((asset, index) => {
+                                const walletAsset = balances.get(swapAssetWalletId(asset.assetId));
+                                const balance = walletBalance(walletAsset);
+                                const balanceFiat =
+                                    walletAsset?.price !== undefined
+                                        ? formatFiatCurrency(
+                                              fiat,
+                                              balance.multipliedBy(walletAsset.price)
+                                          )
+                                        : undefined;
+                                return (
+                                    <div
+                                        key={asset.assetId}
+                                        className={
+                                            index === 0 ? '' : 'border-t border-separatorCommon'
                                         }
-                                        subtitle={`${formatAmount(balance)} ${asset.symbol}${
-                                            balanceFiat ? ` · ${balanceFiat}` : ''
-                                        }`}
-                                        accessory={
-                                            selected?.assetId === asset.assetId && (
-                                                <span className="shrink-0 text-textAccent">
-                                                    <IcDonemarkOutline28 className="h-6 w-6" />
-                                                </span>
-                                            )
-                                        }
-                                    />
-                                </div>
-                            );
-                        })}
-                    </div>
+                                    >
+                                        <TokenCell
+                                            selected={isSelected(asset)}
+                                            onClick={() => onSelect(asset)}
+                                            className="transition-colors hover:bg-backgroundContentTint"
+                                            icon={<SwapAssetImage asset={asset} />}
+                                            title={asset.symbol}
+                                            titleExtras={
+                                                !isNativeRow(asset.assetId) && (
+                                                    <ChainChip
+                                                        label={networkLabel(networkCode(asset))}
+                                                    />
+                                                )
+                                            }
+                                            subtitle={`${formatAmount(balance)} ${asset.symbol}${
+                                                balanceFiat ? ` · ${balanceFiat}` : ''
+                                            }`}
+                                            accessory={
+                                                isSelected(asset) && (
+                                                    <span className="shrink-0 text-textAccent">
+                                                        <IcDonemarkOutline28 className="h-6 w-6" />
+                                                    </span>
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        {hasMore && (
+                            <div className="flex justify-center py-4">
+                                <Loader size="small" className="text-iconSecondary" />
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
         </div>
@@ -780,68 +831,77 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     const { t } = useTranslation();
     const { fiat } = useAppContext();
     const toast = useToast();
-    const assetsQuery = useCrossSwapAssets();
-    const listed = useMemo(() => assetsQuery.data ?? [], [assetsQuery.data]);
-    const assetsUnavailable = assetsQuery.isError || (!assetsQuery.isLoading && !listed.length);
     // The opener may build the id on the client with a checksummed or
-    // friendly address, so ids are compared in canonical form. An asset
-    // outside the capped list is fetched on its own and joins the selectable
-    // set.
+    // friendly address, so it is resolved in canonical form, through the
+    // trading asset details like the native apps do.
     const requestedId = initialAssetId ? canonicalAssetId(initialAssetId) : undefined;
-    const requestedListed =
-        !requestedId || listed.some(asset => isSameAssetId(asset.assetId, requestedId));
-    const requestedQuery = useCrossSwapAsset(
-        assetsQuery.data && !requestedListed ? requestedId : undefined
-    );
+    const requestedQuery = useSwappableAsset(isOpen ? requestedId : undefined);
     // A disabled query still reports `isLoading`, so gate on an actual fetch.
-    const requestedPending =
-        !!requestedId && !requestedListed && requestedQuery.fetchStatus === 'fetching';
-    const requested = useMemo(
-        () =>
-            requestedId
-                ? listed.find(asset => isSameAssetId(asset.assetId, requestedId)) ??
-                  requestedQuery.data ??
-                  undefined
-                : undefined,
-        [listed, requestedId, requestedQuery.data]
-    );
+    const requestedPending = !!requestedId && requestedQuery.fetchStatus === 'fetching';
+    const requested = requestedQuery.data ?? undefined;
     // The backend picks the opening pair around the tapped asset, as the
-    // native apps do; a pinned side is passed under the catalog's own id.
+    // native apps do.
     const pairSelection = useMemo(
         () =>
-            !isOpen || !assetsQuery.data || requestedPending
+            !isOpen || requestedPending
                 ? undefined
                 : requested && initialDirection === 'sell'
                 ? { fromAssetId: requested.assetId }
                 : requested && initialDirection === 'buy'
                 ? { toAssetId: requested.assetId }
                 : {},
-        [isOpen, assetsQuery.data, requestedPending, requested, initialDirection]
+        [isOpen, requestedPending, requested, initialDirection]
     );
     const configQuery = useCrossSwapConfig(pairSelection);
     const backendPair = configQuery.data?.defaultPair;
     const pairPending = !!pairSelection && configQuery.fetchStatus === 'fetching';
+    // Without a backend pair the form opens on the local default pair, each
+    // side checked like an opener's asset.
+    const needsFallback = !!pairSelection && !pairPending && !backendPair;
+    const fallbackSourceQuery = useSwappableAsset(
+        needsFallback ? DEFAULT_SOURCE_ASSET_ID : undefined
+    );
+    const fallbackDestinationQuery = useSwappableAsset(
+        needsFallback ? DEFAULT_DESTINATION_ASSET_ID : undefined
+    );
+    const fallbackPending =
+        needsFallback &&
+        (fallbackSourceQuery.fetchStatus === 'fetching' ||
+            fallbackDestinationQuery.fetchStatus === 'fetching');
     const supported = useMemo(() => {
-        const extras = [
-            requestedQuery.data,
+        const merged: CrossSwapAsset[] = [];
+        for (const asset of [
             backendPair?.sourceAsset,
-            backendPair?.destinationAsset
-        ];
-        const known = new Set(listed.map(asset => asset.assetId));
-        const merged = [...listed];
-        for (const asset of extras) {
-            if (asset && !known.has(asset.assetId)) {
-                known.add(asset.assetId);
+            backendPair?.destinationAsset,
+            requestedQuery.data,
+            fallbackSourceQuery.data,
+            fallbackDestinationQuery.data
+        ]) {
+            if (asset && !merged.some(known => isSameAssetId(known.assetId, asset.assetId))) {
                 merged.push(asset);
             }
         }
         return merged;
-    }, [listed, requestedQuery.data, backendPair]);
-    const [pickerFilter, setPickerFilter] = useState<{ query: string; chainId?: string }>({
+    }, [backendPair, requestedQuery.data, fallbackSourceQuery.data, fallbackDestinationQuery.data]);
+    const assetsUnavailable =
+        needsFallback && !fallbackPending && !requestedPending && supported.length < 2;
+    const retryAssets = () => {
+        void configQuery.refetch();
+        void fallbackSourceQuery.refetch();
+        void fallbackDestinationQuery.refetch();
+    };
+    const [pickerFilter, setPickerFilter] = useState<{ query: string; chain?: string }>({
         query: ''
     });
     const pickerQuery = useDebouncedValue(pickerFilter.query.trim(), 300);
-    const searchQuery = useCrossSwapAssetSearch(pickerQuery, pickerFilter.chainId);
+    const account = useActiveAccount();
+    const pickerNetworks = useMemo(
+        () =>
+            account.type === 'multichain'
+                ? networksOfChains(account.enabledChains).filter(isSupportedChainKitNetwork)
+                : [],
+        [account]
+    );
     const { data: walletData } = useMultichainWalletAssets();
     const walletAssets = useMemo(() => walletData?.assets ?? [], [walletData]);
     const walletById = useMemo(
@@ -852,6 +912,27 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         asset ? walletById.get(swapAssetWalletId(asset.assetId)) : undefined;
 
     const [screen, setScreen] = useState<Screen>('form');
+    const pickerOpen = screen === 'pick-source' || screen === 'pick-destination';
+    // Each picker opens unfiltered, whichever way the last one was left.
+    useEffect(() => {
+        setPickerFilter({ query: '' });
+    }, [screen]);
+    const pickerAssets = useSwapPickerAssets({
+        side: screen === 'pick-source' ? 'source' : 'destination',
+        search: pickerQuery,
+        chain: pickerFilter.chain,
+        enabled: pickerOpen
+    });
+    const pickerRows = useMemo(
+        () => pickerAssets.assets?.map(row => row.asset),
+        [pickerAssets.assets]
+    );
+    // The picker's own rows carry balances the portfolio may filter out
+    // (dust, safe mode), so they win over it.
+    const pickerWalletAssets = useMemo(
+        () => [...walletAssets, ...(pickerAssets.assets?.map(row => row.walletAsset) ?? [])],
+        [walletAssets, pickerAssets.assets]
+    );
     const [source, setSource] = useState<CrossSwapAsset>();
     const [destination, setDestination] = useState<CrossSwapAsset>();
     const [amount, setAmount] = useState('');
@@ -871,7 +952,14 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     const debouncedAmount = useDebouncedValue(amount, 500);
 
     useEffect(() => {
-        if (!isOpen || supported.length === 0 || source || requestedPending || pairPending) {
+        if (
+            !isOpen ||
+            supported.length === 0 ||
+            source ||
+            requestedPending ||
+            pairPending ||
+            fallbackPending
+        ) {
             return;
         }
         if (backendPair) {
@@ -918,6 +1006,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         requested,
         requestedPending,
         pairPending,
+        fallbackPending,
         backendPair,
         initialDirection,
         isOpen,
@@ -1085,6 +1174,20 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         isMax,
         enabled: confirming && !relay.relayed
     });
+    const evm = useMultichainSwapEvmRelay({
+        source,
+        destination,
+        route,
+        prepared: prepared.data,
+        unlimitedApproval,
+        coin: estimation,
+        coinBalance: sourceNative ? BigInt(new BigNumber(sourceNative.balance).toFixed(0)) : 0n,
+        coinSpend: source ? swapCoinSpend(source, prepared.data?.payloads) : undefined,
+        sourceUnits: units ? BigInt(units) : undefined,
+        enabled: confirming && !relay.relayed
+    });
+    // The relayer pays the chain: the coin estimate and the coin shortfall say nothing then.
+    const evmRelayerPays = evm.relayed && !!evm.selected && evm.selected.kind !== 'coin';
     const execute = useExecuteCrossSwap();
     const sendFailureText = useSendFailureText();
     const trackTransactionSent = useTrackTransactionSent();
@@ -1242,7 +1345,13 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         if (relay.relayed && (!relay.payload || !relaySelected?.estimation)) return;
         const analyticsRoute: SwapAnalyticsRoute = {
             ...analyticsPair,
-            fee_asset: relaySelected ? toAnalyticsFeeAsset(relaySelected.method.type) : 'coin',
+            fee_asset: relaySelected
+                ? toAnalyticsFeeAsset(relaySelected.method.type)
+                : evmRelayerPays
+                ? evm.selected?.kind === 'battery'
+                    ? 'battery_charges'
+                    : 'gasless'
+                : 'coin',
             provider_name: route.aggregator
         };
         swapAnalytics.confirm(analyticsRoute);
@@ -1288,6 +1397,21 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             );
             return;
         }
+        if (evmRelayerPays && evm.selected && evm.calls) {
+            evm.send.mutate(
+                {
+                    sourceAsset: source,
+                    destinationAsset: destination,
+                    routeId: prepared.data.routeId,
+                    providerRouteId: prepared.data.providerRouteId,
+                    route,
+                    calls: evm.calls,
+                    method: evm.selected
+                },
+                { onSuccess: onSent, onError: onFailed }
+            );
+            return;
+        }
         execute.mutate(
             {
                 sourceAsset: source,
@@ -1316,7 +1440,9 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // the shortfall, as does a fee estimate on an empty coin balance.
     const coinSpend = source ? swapCoinSpend(source, prepared.data?.payloads) : undefined;
     const coinShortfall = ((): CoinShortfall | undefined => {
-        if (relay.relayed || !source) return undefined;
+        if (relay.relayed || evmRelayerPays || (evm.relayed && evm.pending) || !source) {
+            return undefined;
+        }
         const sourceIsCoin = isChainCoin(source);
         const decimals =
             sourceNative?.decimals ??
@@ -1358,7 +1484,8 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // stands in is a multiple of the real cost and would be what the swap is
     // broadcast with. As on iOS the estimate counts as failed, except for a
     // wallet that can't cover even the default, which is told so instead.
-    const feeUnestimated = !!estimation.data && !estimation.data.estimated && !nativeFeeShort;
+    const feeUnestimated =
+        !evmRelayerPays && !!estimation.data && !estimation.data.estimated && !nativeFeeShort;
     // A failed quote refresh, prepare, fee estimate, or execution relabels
     // the confirm control to Try Again. Retrying resets the failure and
     // refreshes the quote (and the failed step) behind it — re-submitting the
@@ -1367,31 +1494,48 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     const confirmFailed = !!(
         quoteRefreshFailed ||
         prepared.error ||
-        (estimation.error && !nativeFeeShort) ||
+        (estimation.error && !nativeFeeShort && !evmRelayerPays) ||
         feeUnestimated ||
         execute.error ||
         relay.allFailed ||
-        relay.send.error
+        relay.send.error ||
+        evm.allFailed ||
+        evm.send.error
     );
-    const sendError = execute.error || relay.send.error || estimation.error || prepared.error;
+    const sendError =
+        execute.error ||
+        relay.send.error ||
+        evm.send.error ||
+        (evmRelayerPays ? undefined : estimation.error) ||
+        prepared.error;
     const sendErrorKey = prepareErrorMessageKey(sendError);
-    const sending = execute.isLoading || relay.send.isLoading;
+    const sending = execute.isLoading || relay.send.isLoading || evm.send.isLoading;
+    const swapFinal = isSendFinalError(evm.send.error);
     // While a refresh is in flight the route on screen may be about to change
     // under the user, so nothing is sent until the new answer lands — the
     // fresh route then holds the controls until its own fee is priced.
     const quoteRefreshing = quote.isFetching;
     const confirmRetryBusy =
-        quote.isFetching || prepared.isFetching || estimation.isFetching || relay.pending;
+        quote.isFetching ||
+        prepared.isFetching ||
+        estimation.isFetching ||
+        relay.pending ||
+        evm.pending;
     const retryConfirm = () => {
+        if (swapFinal) return;
         const preparedFailed = prepared.isError;
         const estimationFailed = estimation.isError || feeUnestimated;
-        const relayFailed = relay.allFailed;
+        const relayFailed = relay.allFailed || evm.allFailed;
         execute.reset();
         relay.send.reset();
+        evm.send.reset();
         void quote.refetch().then(() => {
             if (preparedFailed) void refetchPreparedRef.current();
             else if (estimationFailed) void estimation.refetch();
-            else if (relayFailed) relay.refetchAll();
+            else if (relayFailed) {
+                relay.refetchAll();
+                evm.refetchAll();
+            }
         });
     };
 
@@ -1466,9 +1610,16 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             : t('send_fee_unavailable');
     const feeReady = relay.relayed
         ? !!relay.selected?.estimation && !relay.selected.insufficient
+        : evm.relayed
+        ? !!evm.selected &&
+          !evm.selected.insufficient &&
+          (evmRelayerPays || (!!estimation.data && !nativeFeeShort))
         : !!estimation.data && !nativeFeeShort;
 
     const feeText = useFeeTextFormatter();
+    const evmView = useEvmFeeMethodView(
+        source ? parseAssetIdHead(swapAssetWalletId(source.assetId)).network : ''
+    );
     const addFunds = useLeaveForAddFunds(onClose);
     // As on iOS, the shortfall sheet opens once per visit to the confirm
     // step. It keeps the figures it opened with, so a re-prepare behind it
@@ -1549,6 +1700,40 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                 : undefined
         };
     });
+    const evmParts = evm.selected ? evmView.partsOf(evm.selected) : undefined;
+    const evmFeeDescription = evm.selected?.insufficient
+        ? evm.selected.kind === 'coin'
+            ? t('multichain_swap_insufficient_fee_token', { symbol: evm.selected.symbol })
+            : t('send_screen_steps_amount_insufficient_balance')
+        : route
+        ? formatEstimatedTime(t, route)
+        : undefined;
+    const openEvmFeePicker = () => {
+        evm.refetchFailed();
+        setFeeSheetOpen(true);
+    };
+    const evmFeeOptions = evm.usable.map(method => {
+        const parts = evmView.partsOf(method);
+        const topUp = method.insufficient ? evmView.topUpOf(method) : undefined;
+        return {
+            key: evmFeeKey(method),
+            icon: evmView.iconOf(method),
+            title: evmView.titleOf(method),
+            subtitle: parts.fiatText
+                ? `≈ ${parts.fiatText} (${parts.amount})`
+                : `≈ ${parts.amount}`,
+            disabled: method.insufficient || !method.available,
+            action:
+                topUp === 'battery'
+                    ? {
+                          label: t('battery_recharge_by_crypto_title'),
+                          onClick: () => setBatteryOpen(true)
+                      }
+                    : topUp
+                    ? { label: t('wallet_add_funds'), onClick: () => addFunds(topUp.assetId) }
+                    : undefined
+        };
+    });
     const minimumReceived = route
         ? swapMinimumReceiveAmount(route, prepared.data?.payloads ?? route.payloads)
         : undefined;
@@ -1606,12 +1791,12 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                 variant="secondary"
                                 size="small"
                                 className="mt-6"
-                                onClick={() => assetsQuery.refetch()}
+                                onClick={retryAssets}
                             >
                                 {t('try_again')}
                             </Button>
                         </div>
-                    ) : assetsQuery.isLoading || !source || !destination ? (
+                    ) : !source || !destination ? (
                         <SkeletonScope loading>
                             <div className="flex flex-col">
                                 <div className="relative flex flex-col gap-2">
@@ -1737,18 +1922,28 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
 
             {(screen === 'pick-source' || screen === 'pick-destination') && (
                 <AssetPicker
-                    assets={supported}
-                    walletAssets={walletAssets}
+                    key={screen}
+                    assets={pickerRows ?? []}
+                    loading={!pickerRows}
+                    stale={pickerAssets.isPreviousData}
+                    networks={pickerNetworks}
+                    hasMore={!!pickerAssets.hasNextPage}
+                    onLoadMore={() => {
+                        if (!pickerAssets.isFetchingNextPage) void pickerAssets.fetchNextPage();
+                    }}
+                    walletAssets={pickerWalletAssets}
                     counterpart={screen === 'pick-source' ? destination : source}
                     selected={screen === 'pick-source' ? source : destination}
                     requirePositiveBalance={screen === 'pick-source'}
                     onSelect={asset =>
                         pickAsset(asset, screen === 'pick-source' ? 'source' : 'destination')
                     }
-                    onSearchChange={(query, chainId) => setPickerFilter({ query, chainId })}
-                    searchResults={searchQuery.data}
-                    searchError={searchQuery.isError}
-                    onSearchRetry={() => searchQuery.refetch()}
+                    onSearchChange={(query, chainId) =>
+                        setPickerFilter({ query, chain: chainId?.split('/')[0] })
+                    }
+                    searchResults={pickerRows}
+                    searchError={pickerAssets.isError}
+                    onSearchRetry={() => pickerAssets.refetch()}
                 />
             )}
 
@@ -1868,6 +2063,29 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                 description={relayFeeDescription}
                                 descriptionAccent={relay.selected?.insufficient ? 'red' : undefined}
                             />
+                        ) : evm.relayed ? (
+                            <DetailRow
+                                label={t('send_network_fee')}
+                                value={
+                                    <NetworkFeeValue
+                                        loading={
+                                            !route ||
+                                            (!evm.allFailed && (evm.pending || !evm.selected))
+                                        }
+                                        error={!!route && evm.allFailed}
+                                        onRetry={evm.refetchAll}
+                                        value={evm.canPick ? evmParts?.row.value : evmParts?.amount}
+                                        unit={evm.canPick ? evmParts?.row.unit : undefined}
+                                        onChange={
+                                            evm.canPick && screen === 'confirm'
+                                                ? openEvmFeePicker
+                                                : undefined
+                                        }
+                                    />
+                                }
+                                description={evmFeeDescription}
+                                descriptionAccent={evm.selected?.insufficient ? 'red' : undefined}
+                            />
                         ) : (
                             <DetailRow
                                 label={t('send_network_fee')}
@@ -1900,6 +2118,25 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                 isOpen={isOpen && batteryOpen}
                                 onClose={() => setBatteryOpen(false)}
                                 afterClose={relay.refetchAll}
+                                from="wallet"
+                                layered
+                            />
+                        </>
+                    )}
+
+                    {evm.relayed && (
+                        <>
+                            <SendFeeMethodSheet
+                                isOpen={isOpen && feeSheetOpen}
+                                onClose={() => setFeeSheetOpen(false)}
+                                options={evmFeeOptions}
+                                selected={evm.selectedKey}
+                                onSelect={evm.setSelectedKey}
+                            />
+                            <BatteryModal
+                                isOpen={isOpen && batteryOpen}
+                                onClose={() => setBatteryOpen(false)}
+                                afterClose={evm.refetchAll}
                                 from="wallet"
                                 layered
                             />
@@ -1956,6 +2193,16 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                     <IcCheckmarkCircle32 className="size-8" />
                                     {t('send_done')}
                                 </div>
+                            ) : swapFinal ? (
+                                // The swap may be on chain: it is not offered again.
+                                <Button
+                                    variant="secondary"
+                                    size="large"
+                                    fullWidth
+                                    onClick={onClose}
+                                >
+                                    {t('close')}
+                                </Button>
                             ) : confirmFailed ? (
                                 // A failed prepare/estimate/execute unlocks a
                                 // retry that refreshes the quote and fee behind

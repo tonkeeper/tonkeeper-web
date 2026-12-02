@@ -1,12 +1,14 @@
+
 # DomainRenewAction
+
 
 ## Properties
 
-| Name              | Type                                |
-| ----------------- | ----------------------------------- |
-| `domain`          | string                              |
-| `contractAddress` | string                              |
-| `renewer`         | [AccountAddress](AccountAddress.md) |
+Name | Type
+------------ | -------------
+`domain` | string
+`contractAddress` | string
+`renewer` | [AccountAddress](AccountAddress.md)
 
 ## Example
 
@@ -31,5 +33,6 @@ const exampleParsed = JSON.parse(exampleJSON) as DomainRenewAction
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

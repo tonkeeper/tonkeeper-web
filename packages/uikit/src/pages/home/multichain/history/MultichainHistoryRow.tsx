@@ -24,6 +24,7 @@ import {
     stakingProviderForActivity
 } from './multichain-history-utils';
 import { MultichainHistoryNftCard, useHistoryNft } from './MultichainHistoryNftCard';
+import { parseAssetIdHead } from '../multichain-utils';
 
 interface Cell {
     content: ReactNode;
@@ -34,16 +35,24 @@ const AmountText: FC<{
     sign: string;
     amount: string;
     symbol: string;
-    chain: string;
+    chain: string | undefined;
     positive: boolean;
 }> = ({ sign, amount, symbol, chain, positive }) => (
     <>
         <span className={positive ? 'text-accentGreen' : 'text-textPrimary'}>
-            {sign} {amount} {symbol}{' '}
+            {sign} {amount} {symbol}
         </span>
-        <span className="text-textSecondary">{chainBadgeLabel(chain)}</span>
+        {chain && <span className="text-textSecondary"> {chainBadgeLabel(chain)}</span>}
     </>
 );
+
+/**
+ * Only tokens name their chain beside the amount, as on iOS: a coin's symbol
+ * already reads as its network, and a long chain name would push the action
+ * title out of the row.
+ */
+const amountChain = (token: NonNullable<MultichainActivity['inToken']>, fallback: string) =>
+    parseAssetIdHead(token.assetId).type === 'coin' ? undefined : assetChainCode(token) || fallback;
 
 /** Send-shaped kinds debit the wallet; the row shows the outgoing leg. */
 const isSendLike = (activity: MultichainActivity): boolean =>
@@ -213,7 +222,7 @@ export const MultichainHistoryRow: FC<{
                           sign={positive ? '+' : '−'}
                           amount={formatHistoryAmount(amount, token.decimals)}
                           symbol={displayTokenSymbol(token)}
-                          chain={assetChainCode(token) || chainFallback}
+                          chain={amountChain(token, chainFallback)}
                           positive={positive}
                       />
                   )

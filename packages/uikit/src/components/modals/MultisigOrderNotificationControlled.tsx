@@ -28,6 +28,8 @@ import {
 } from '../../state/multisig';
 import { MultisigConfigDiff } from '../multisig/MultisigConfigDiff';
 import { Address } from '@ton/core';
+import { validateMultisigConfig } from '@tonkeeper/core/dist/service/ton-blockchain/encoder/multisig-encoder';
+import { multisigViolationKey } from '../multisig/multisigViolationKey';
 import { BorderSmallResponsive } from '../shared/Styles';
 import { AppRoute } from '../../libs/routes';
 import { useNavigate } from '../../hooks/router/useNavigate';
@@ -172,9 +174,16 @@ const NotificationContent: FC<{
 
     const alreadySignedByUser = signedBy.includes(signerWallet.rawAddress);
 
+    const violation =
+        estimation.type === 'rejected'
+            ? estimation.violation
+            : estimation.type === 'update'
+            ? validateMultisigConfig(estimation.config)
+            : null;
+
     let bottom;
     switch (true) {
-        case orderInfo.status !== 'progress':
+        case orderInfo.status !== 'progress' || violation !== null:
             bottom = (
                 <ButtonRowStyled>
                     <Button size="large" type="button" onClick={() => handleClose()}>
@@ -235,6 +244,11 @@ const NotificationContent: FC<{
 
     return (
         <NotificationBlock>
+            {violation && (
+                <div className="w-full rounded-medium bg-backgroundContent px-3 py-2 text-body2 text-accentRed">
+                    {t(multisigViolationKey(violation))}
+                </div>
+            )}
             {estimation.type === 'transfer' && (
                 <EmulationList isError={isError} event={estimation?.event} />
             )}

@@ -1,6 +1,8 @@
 /* eslint-disable import/no-extraneous-dependencies */
 import { describe, expect, it } from 'vitest';
 import { Address } from '@ton/core';
+import { Network } from '../../entries/network';
+import { TonAddressNetworkMismatchError } from '../../utils/addressNetwork';
 import { TON_ASSET, TON_USDT_ASSET } from '../../entries/crypto/asset/constants';
 import { tonAssetAddressToString } from '../../entries/crypto/asset/ton-asset';
 import {
@@ -21,6 +23,7 @@ import {
     parseStakingDeeplink,
     parseSwapDeeplink,
     parseTradeAssetDeeplink,
+    parseTonTransaction,
     parseTradingDeeplink,
     parseWithdrawDeeplink,
     rewriteTonAssetIdToLegacyLink
@@ -388,7 +391,7 @@ describe('parseEthereumTransferLink', () => {
     });
 
     it('rejects an unsupported chain id, function, or missing transfer recipient', () => {
-        expect(parseEthereumTransferLink(`ethereum:${RECIPIENT}@137?value=1`)).toBeNull();
+        expect(parseEthereumTransferLink(`ethereum:${RECIPIENT}@10?value=1`)).toBeNull();
         expect(
             parseEthereumTransferLink(`ethereum:${USDT}@1/approve?address=${RECIPIENT}&uint256=1`)
         ).toBeNull();
@@ -518,5 +521,43 @@ describe('parseDappDeeplink', () => {
         expect(parseDappDeeplink('tonkeeper://dapp/javascript:alert(1)')).toBeNull();
         expect(parseDappDeeplink('tonkeeper://dapp')).toBeNull();
         expect(parseDappDeeplink('tonkeeper://browser')).toBeNull();
+    });
+});
+
+describe('parseTonTransaction network check', () => {
+    const account = Address.parse(
+        '0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8'
+    );
+    const testOnly = account.toString({ testOnly: true });
+    const mainnet = account.toString({ testOnly: false });
+    const context = (network: Network) => ({
+        api: {} as never,
+        walletAddress: account.toRawString(),
+        network,
+        batteryResponse: ''
+    });
+
+    it('rejects a test-only address with an amount on mainnet', async () => {
+        await expect(
+            parseTonTransaction(
+                `tonkeeper://transfer/${testOnly}?amount=1`,
+                context(Network.MAINNET)
+            )
+        ).rejects.toBeInstanceOf(TonAddressNetworkMismatchError);
+    });
+
+    it('rejects a test-only address without an amount on mainnet', async () => {
+        await expect(
+            parseTonTransaction(`tonkeeper://transfer/${testOnly}`, context(Network.MAINNET))
+        ).rejects.toBeInstanceOf(TonAddressNetworkMismatchError);
+    });
+
+    it('rejects a mainnet address on testnet', async () => {
+        await expect(
+            parseTonTransaction(
+                `tonkeeper://transfer/${mainnet}?amount=1`,
+                context(Network.TESTNET)
+            )
+        ).rejects.toBeInstanceOf(TonAddressNetworkMismatchError);
     });
 });

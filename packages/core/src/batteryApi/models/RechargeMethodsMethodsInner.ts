@@ -20,6 +20,14 @@ import { mapValues } from '../runtime';
  */
 export interface RechargeMethodsMethodsInner {
     /**
+     * the chain the asset is on, as in /gasless/battery/config
+     */
+    chain: string;
+    /**
+     * the asset, as in /gasless/battery/config: "<chain>/coin" for the chain's native coin, "<chain>/jetton/<master, raw>", "<chain>/trc20/<contract>", "<chain>/erc20/<address>"
+     */
+    assetId: string;
+    /**
      * 
      */
     image?: string;
@@ -28,7 +36,7 @@ export interface RechargeMethodsMethodsInner {
      */
     jettonMaster?: string;
     /**
-     * 
+     * the least amount accepted, in units of the asset; for the other chains, the least purchase
      */
     minBootstrapValue?: string;
     /**
@@ -36,9 +44,13 @@ export interface RechargeMethodsMethodsInner {
      */
     type: RechargeMethodsMethodsInnerTypeEnum;
     /**
-     * 
+     * TON credited for one unit of the asset, after the markup
      */
     rate: string;
+    /**
+     * charges credited for one unit of the asset, after the markup: rate at the price of a charge. Before the network fee of the transfer, which /purchase-battery/estimate takes off.
+     */
+    chargesRate?: string;
     /**
      * 
      */
@@ -64,6 +76,10 @@ export interface RechargeMethodsMethodsInner {
 export const RechargeMethodsMethodsInnerTypeEnum = {
     Jetton: 'jetton',
     Ton: 'ton',
+    Trc20: 'trc20',
+    Erc20: 'erc20',
+    Spl: 'spl',
+    Coin: 'coin',
 } as const;
 export type RechargeMethodsMethodsInnerTypeEnum = typeof RechargeMethodsMethodsInnerTypeEnum[keyof typeof RechargeMethodsMethodsInnerTypeEnum];
 
@@ -72,6 +88,8 @@ export type RechargeMethodsMethodsInnerTypeEnum = typeof RechargeMethodsMethodsI
  * Check if a given object implements the RechargeMethodsMethodsInner interface.
  */
 export function instanceOfRechargeMethodsMethodsInner(value: object): value is RechargeMethodsMethodsInner {
+    if (!('chain' in value) || value['chain'] === undefined) return false;
+    if ((!('assetId' in (value as Record<string, any>)) && !('asset_id' in (value as Record<string, any>))) || ((value as Record<string, any>)['assetId'] === undefined && (value as Record<string, any>)['asset_id'] === undefined)) return false;
     if (!('type' in value) || value['type'] === undefined) return false;
     if (!('rate' in value) || value['rate'] === undefined) return false;
     if (!('symbol' in value) || value['symbol'] === undefined) return false;
@@ -91,11 +109,14 @@ export function RechargeMethodsMethodsInnerFromJSONTyped(json: any, ignoreDiscri
     }
     return {
         
+        'chain': json['chain'],
+        'assetId': json['asset_id'],
         'image': json['image'] == null ? undefined : json['image'],
         'jettonMaster': json['jetton_master'] == null ? undefined : json['jetton_master'],
         'minBootstrapValue': json['min_bootstrap_value'] == null ? undefined : json['min_bootstrap_value'],
         'type': json['type'],
         'rate': json['rate'],
+        'chargesRate': json['charges_rate'] == null ? undefined : json['charges_rate'],
         'symbol': json['symbol'],
         'decimals': json['decimals'],
         'supportGasless': json['support_gasless'],
@@ -114,11 +135,14 @@ export function RechargeMethodsMethodsInnerToJSONTyped(value?: RechargeMethodsMe
 
     return {
         
+        'chain': value['chain'],
+        'asset_id': value['assetId'],
         'image': value['image'],
         'jetton_master': value['jettonMaster'],
         'min_bootstrap_value': value['minBootstrapValue'],
         'type': value['type'],
         'rate': value['rate'],
+        'charges_rate': value['chargesRate'],
         'symbol': value['symbol'],
         'decimals': value['decimals'],
         'support_gasless': value['supportGasless'],

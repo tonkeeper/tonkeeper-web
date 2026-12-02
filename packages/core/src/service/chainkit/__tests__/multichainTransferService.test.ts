@@ -35,9 +35,28 @@ describe('parseTransferAsset', () => {
         expect(asset).toMatchObject({ network: 'tron', isNative: false, tokenType: 'trc20' });
     });
 
+    it('parses a Solana SPL token keeping its case-sensitive mint', () => {
+        const mint = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+        const asset = parseTransferAsset(`sol/mainnet/spl/${mint}`, meta);
+        expect(asset).toMatchObject({
+            network: 'sol',
+            isNative: false,
+            tokenType: 'spl',
+            contract: mint
+        });
+    });
+
+    it('parses the native coins of the newer EVM networks', () => {
+        for (const network of ['polygon', 'avax', 'robinhood']) {
+            expect(parseTransferAsset(`${network}/mainnet/coin`, meta)).toMatchObject({
+                network,
+                isNative: true
+            });
+        }
+    });
+
     it('returns undefined for networks this chain-kit build cannot transact on', () => {
-        expect(parseTransferAsset('polygon/mainnet/coin', meta)).toBeUndefined();
-        expect(parseTransferAsset('sol/mainnet/coin', meta)).toBeUndefined();
+        expect(parseTransferAsset('doge/mainnet/coin', meta)).toBeUndefined();
     });
 });
 
@@ -47,5 +66,6 @@ describe('chainSupportsComment', () => {
         expect(chainSupportsComment('eth')).toBe(false);
         expect(chainSupportsComment('btc')).toBe(false);
         expect(chainSupportsComment('tron')).toBe(false);
+        expect(chainSupportsComment('sol')).toBe(false);
     });
 });

@@ -66,3 +66,18 @@ test('marks hidden characters in a text payload', async ({ mount }) => {
     );
     await expect(c.getByText('pay[U+202E]eht')).toBeVisible();
 });
+
+test('marks bidi controls in a text payload', async ({ mount }) => {
+    const text = `Authorize withdrawal amount: ${String.fromCodePoint(
+        0x202e
+    )}100${String.fromCodePoint(0x202c)} TON`;
+    const c = await mount(
+        <div className="w-[358px]">
+            <SignDataPayloadCard params={{ type: 'text', text }} />
+        </div>
+    );
+    await expect(c.getByText('Authorize withdrawal amount: [U+202E]100[U+202C] TON')).toBeVisible();
+    await expect(
+        c.getByText('This message contains hidden characters', { exact: false })
+    ).toBeVisible();
+});

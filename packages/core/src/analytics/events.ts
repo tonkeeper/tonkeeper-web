@@ -88,6 +88,16 @@ import type { InstallAppSchema } from './generated/models/InstallAppSchema';
 import type { InstallAttributionSchema } from './generated/models/InstallAttributionSchema';
 import type { KeychainProtectionSchema } from './generated/models/KeychainProtectionSchema';
 import type { LaunchAppSchema } from './generated/models/LaunchAppSchema';
+import type { LedgerAddNetworksErrorSchema } from './generated/models/LedgerAddNetworksErrorSchema';
+import type { LedgerAddNetworksStartSchema } from './generated/models/LedgerAddNetworksStartSchema';
+import type { LedgerAddNetworksSuccessSchema } from './generated/models/LedgerAddNetworksSuccessSchema';
+import type { LedgerDeviceViewSchema } from './generated/models/LedgerDeviceViewSchema';
+import type { LedgerDiscoveryErrorSchema } from './generated/models/LedgerDiscoveryErrorSchema';
+import type { LedgerMigrationErrorSchema } from './generated/models/LedgerMigrationErrorSchema';
+import type { LedgerMigrationStartSchema } from './generated/models/LedgerMigrationStartSchema';
+import type { LedgerMigrationSuccessSchema } from './generated/models/LedgerMigrationSuccessSchema';
+import type { LedgerMigrationTooltipViewSchema } from './generated/models/LedgerMigrationTooltipViewSchema';
+import type { LedgerRequestResultSchema } from './generated/models/LedgerRequestResultSchema';
 import type { MigrateTransactionConfirmationViewSchema } from './generated/models/MigrateTransactionConfirmationViewSchema';
 import type { MigrateTransactionErrorSchema } from './generated/models/MigrateTransactionErrorSchema';
 import type { MigrateTransactionPrepareErrorSchema } from './generated/models/MigrateTransactionPrepareErrorSchema';
@@ -118,6 +128,7 @@ import type { RaffleClickGetMoreSchema } from './generated/models/RaffleClickGet
 import type { RaffleClickMilestoneSchema } from './generated/models/RaffleClickMilestoneSchema';
 import type { RaffleClickTaskSchema } from './generated/models/RaffleClickTaskSchema';
 import type { RaffleOpenSchema } from './generated/models/RaffleOpenSchema';
+import type { ScreenContentRenderedSchema } from './generated/models/ScreenContentRenderedSchema';
 import type { SendClickSchema } from './generated/models/SendClickSchema';
 import type { SendConfirmSchema } from './generated/models/SendConfirmSchema';
 import type { SendFailedSchema } from './generated/models/SendFailedSchema';
@@ -165,8 +176,10 @@ import type { WalletCreateSuccessSchema } from './generated/models/WalletCreateS
 import type { WalletImportBalanceSchema } from './generated/models/WalletImportBalanceSchema';
 import type { WalletImportErrorSchema } from './generated/models/WalletImportErrorSchema';
 import type { WalletImportKeystoneScannedSchema } from './generated/models/WalletImportKeystoneScannedSchema';
+import type { WalletImportLedgerAccountsViewSchema } from './generated/models/WalletImportLedgerAccountsViewSchema';
 import type { WalletImportLedgerAppOpenedSchema } from './generated/models/WalletImportLedgerAppOpenedSchema';
 import type { WalletImportLedgerBluetoothConnectedSchema } from './generated/models/WalletImportLedgerBluetoothConnectedSchema';
+import type { WalletImportLedgerUsbConnectedSchema } from './generated/models/WalletImportLedgerUsbConnectedSchema';
 import type { WalletImportMnemonicAcceptedSchema } from './generated/models/WalletImportMnemonicAcceptedSchema';
 import type { WalletImportSignerScannedSchema } from './generated/models/WalletImportSignerScannedSchema';
 import type { WalletImportStartedSchema } from './generated/models/WalletImportStartedSchema';
@@ -541,6 +554,46 @@ export type AnalyticsEventLaunchApp = Omit<LaunchAppSchema, 'eventName'> & {
     eventName: 'launch_app';
 };
 
+export type AnalyticsEventLedgerAddNetworksError = Omit<LedgerAddNetworksErrorSchema, 'eventName'> & {
+    eventName: 'ledger_add_networks_error';
+};
+
+export type AnalyticsEventLedgerAddNetworksStart = Omit<LedgerAddNetworksStartSchema, 'eventName'> & {
+    eventName: 'ledger_add_networks_start';
+};
+
+export type AnalyticsEventLedgerAddNetworksSuccess = Omit<LedgerAddNetworksSuccessSchema, 'eventName'> & {
+    eventName: 'ledger_add_networks_success';
+};
+
+export type AnalyticsEventLedgerDeviceView = Omit<LedgerDeviceViewSchema, 'eventName'> & {
+    eventName: 'ledger_device_view';
+};
+
+export type AnalyticsEventLedgerDiscoveryError = Omit<LedgerDiscoveryErrorSchema, 'eventName'> & {
+    eventName: 'ledger_discovery_error';
+};
+
+export type AnalyticsEventLedgerMigrationError = Omit<LedgerMigrationErrorSchema, 'eventName'> & {
+    eventName: 'ledger_migration_error';
+};
+
+export type AnalyticsEventLedgerMigrationStart = Omit<LedgerMigrationStartSchema, 'eventName'> & {
+    eventName: 'ledger_migration_start';
+};
+
+export type AnalyticsEventLedgerMigrationSuccess = Omit<LedgerMigrationSuccessSchema, 'eventName'> & {
+    eventName: 'ledger_migration_success';
+};
+
+export type AnalyticsEventLedgerMigrationTooltipView = Omit<LedgerMigrationTooltipViewSchema, 'eventName'> & {
+    eventName: 'ledger_migration_tooltip_view';
+};
+
+export type AnalyticsEventLedgerRequestResult = Omit<LedgerRequestResultSchema, 'eventName'> & {
+    eventName: 'ledger_request_result';
+};
+
 export type AnalyticsEventMigrateTransactionConfirmationView = Omit<MigrateTransactionConfirmationViewSchema, 'eventName'> & {
     eventName: 'migrate_transaction_confirmation_view';
 };
@@ -659,6 +712,10 @@ export type AnalyticsEventRaffleClickTask = Omit<RaffleClickTaskSchema, 'eventNa
 
 export type AnalyticsEventRaffleOpen = Omit<RaffleOpenSchema, 'eventName'> & {
     eventName: 'raffle_open';
+};
+
+export type AnalyticsEventScreenContentRendered = Omit<ScreenContentRenderedSchema, 'eventName'> & {
+    eventName: 'screen_content_rendered';
 };
 
 export type AnalyticsEventSendClick = Omit<SendClickSchema, 'eventName'> & {
@@ -849,12 +906,20 @@ export type AnalyticsEventWalletImportKeystoneScanned = Omit<WalletImportKeyston
     eventName: 'wallet_import_keystone_scanned';
 };
 
+export type AnalyticsEventWalletImportLedgerAccountsView = Omit<WalletImportLedgerAccountsViewSchema, 'eventName'> & {
+    eventName: 'wallet_import_ledger_accounts_view';
+};
+
 export type AnalyticsEventWalletImportLedgerAppOpened = Omit<WalletImportLedgerAppOpenedSchema, 'eventName'> & {
     eventName: 'wallet_import_ledger_app_opened';
 };
 
 export type AnalyticsEventWalletImportLedgerBluetoothConnected = Omit<WalletImportLedgerBluetoothConnectedSchema, 'eventName'> & {
     eventName: 'wallet_import_ledger_bluetooth_connected';
+};
+
+export type AnalyticsEventWalletImportLedgerUsbConnected = Omit<WalletImportLedgerUsbConnectedSchema, 'eventName'> & {
+    eventName: 'wallet_import_ledger_usb_connected';
 };
 
 export type AnalyticsEventWalletImportMnemonicAccepted = Omit<WalletImportMnemonicAcceptedSchema, 'eventName'> & {
@@ -1036,6 +1101,16 @@ export type AnalyticsEvent =
     | AnalyticsEventInstallAttribution
     | AnalyticsEventKeychainProtection
     | AnalyticsEventLaunchApp
+    | AnalyticsEventLedgerAddNetworksError
+    | AnalyticsEventLedgerAddNetworksStart
+    | AnalyticsEventLedgerAddNetworksSuccess
+    | AnalyticsEventLedgerDeviceView
+    | AnalyticsEventLedgerDiscoveryError
+    | AnalyticsEventLedgerMigrationError
+    | AnalyticsEventLedgerMigrationStart
+    | AnalyticsEventLedgerMigrationSuccess
+    | AnalyticsEventLedgerMigrationTooltipView
+    | AnalyticsEventLedgerRequestResult
     | AnalyticsEventMigrateTransactionConfirmationView
     | AnalyticsEventMigrateTransactionError
     | AnalyticsEventMigrateTransactionPrepareError
@@ -1066,6 +1141,7 @@ export type AnalyticsEvent =
     | AnalyticsEventRaffleClickMilestone
     | AnalyticsEventRaffleClickTask
     | AnalyticsEventRaffleOpen
+    | AnalyticsEventScreenContentRendered
     | AnalyticsEventSendClick
     | AnalyticsEventSendConfirm
     | AnalyticsEventSendFailed
@@ -1122,8 +1198,10 @@ export type AnalyticsEvent =
     | AnalyticsEventWalletImportBalance
     | AnalyticsEventWalletImportError
     | AnalyticsEventWalletImportKeystoneScanned
+    | AnalyticsEventWalletImportLedgerAccountsView
     | AnalyticsEventWalletImportLedgerAppOpened
     | AnalyticsEventWalletImportLedgerBluetoothConnected
+    | AnalyticsEventWalletImportLedgerUsbConnected
     | AnalyticsEventWalletImportMnemonicAccepted
     | AnalyticsEventWalletImportSignerScanned
     | AnalyticsEventWalletImportStarted

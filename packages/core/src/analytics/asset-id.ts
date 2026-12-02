@@ -2,7 +2,6 @@ import { Address } from '@ton/core';
 import { Asset, isTonAsset } from '../entries/crypto/asset/asset';
 import { isTon } from '../entries/crypto/asset/ton-asset';
 import { Network } from '../entries/network';
-import { toAnalyticsChainCode } from './asset-chain';
 import { AssetSchema } from './generated/models/AssetSchema';
 
 /**
@@ -17,12 +16,9 @@ const networkSegment = (network: Network) => (network === Network.TESTNET ? 'tes
 export const tonCoinAssetId = (network: Network): AnalyticsAssetId =>
     `ton/${networkSegment(network)}/coin`;
 
-/**
- * A chain's own coin, from the app's network code for that chain — the code and
- * the Asset ID chain segment are not always spelled the same.
- */
+/** A chain's own coin, from the app's network code for that chain. */
 export const nativeCoinAssetId = (chain: string, network: Network): AnalyticsAssetId =>
-    `${toAnalyticsChainCode(chain)}/${networkSegment(network)}/coin`;
+    `${chain}/${networkSegment(network)}/coin`;
 
 /**
  * Raw, not user-friendly. Producers disagree — the trading and swaps backends
@@ -70,15 +66,13 @@ export const assetIdChain = (assetId: AnalyticsAssetId): string => assetId.split
 /**
  * Restates an Asset ID minted by a backend in the form analytics joins on, so
  * the same asset reported from a balances-backed screen and from a trading-backed
- * one lands on one identifier: the chain segment in the analytics spelling, and
- * — for TON, the only chain with two address forms — the raw address.
- * Anything unparseable is passed through untouched.
+ * one lands on one identifier: for TON, the only chain with two address forms,
+ * the raw address. Anything unparseable is passed through untouched.
  */
 export const normalizeAnalyticsAssetId = (assetId: string): AnalyticsAssetId => {
-    const [chain, ...rest] = assetId.split('/');
-    const segments = [toAnalyticsChainCode(chain), ...rest];
+    const segments = assetId.split('/');
 
-    if (chain === 'ton' && segments[3]) {
+    if (segments[0] === 'ton' && segments[3]) {
         try {
             segments[3] = Address.parse(segments[3]).toRawString();
         } catch {

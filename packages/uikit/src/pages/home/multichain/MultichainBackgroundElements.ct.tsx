@@ -1,3 +1,5 @@
+import type { Page } from 'playwright-core';
+
 import { BLOCKCHAIN_NAME } from '@tonkeeper/core/dist/entries/crypto';
 
 import { expect, screenshotEachMode, test } from '../../../../playwright/test';
@@ -45,6 +47,35 @@ const TRON_USDT: BackgroundElementsHarnessAsset = {
     verification: 'whitelist'
 };
 
+/**
+ * The asset picker pages the wallet's holdings from the backend on its own,
+ * not from the list the harness seeds, so it needs the endpoint answered.
+ */
+const routePickerAssets = (page: Page, assets: BackgroundElementsHarnessAsset[]) =>
+    page.route(/\/api\/v1\/wallets\/[^/]+\/assets\?/, route =>
+        route.fulfill({
+            json: {
+                assets: assets.map(a => ({
+                    asset: {
+                        asset_id: a.assetId,
+                        chain: a.assetId.split('/')[0],
+                        name: a.name,
+                        symbol: a.symbol,
+                        decimals: a.decimals,
+                        image: a.image,
+                        verification: a.verification
+                    },
+                    address: '',
+                    balance: a.balance,
+                    is_hidden: a.isHidden,
+                    price: { prices: { USD: 1 } }
+                })),
+                fiat_price: {},
+                next_cursor: ''
+            }
+        })
+    );
+
 const TON_TRANSFER = {
     chain: BLOCKCHAIN_NAME.TON,
     from: 'qr-code',
@@ -90,6 +121,7 @@ test('an address-only TON link opens the picker scoped to TON and seeds the reci
     mount,
     page
 }) => {
+    await routePickerAssets(page, [TON, TON_USDT, TRON_USDT]);
     const c = await mount(
         <MultichainBackgroundElementsHarness
             assets={[TON, TON_USDT, TRON_USDT]}
@@ -115,6 +147,7 @@ test('an asset the recipient cannot receive is dropped with its amount', async (
     mount,
     page
 }) => {
+    await routePickerAssets(page, [TON, TON_USDT, TRON_USDT]);
     const c = await mount(
         <MultichainBackgroundElementsHarness
             assets={[TON, TON_USDT, TRON_USDT]}

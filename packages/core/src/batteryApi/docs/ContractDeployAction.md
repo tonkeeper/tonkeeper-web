@@ -1,11 +1,13 @@
+
 # ContractDeployAction
+
 
 ## Properties
 
-| Name         | Type                |
-| ------------ | ------------------- |
-| `address`    | string              |
-| `interfaces` | Array&lt;string&gt; |
+Name | Type
+------------ | -------------
+`address` | string
+`interfaces` | Array&lt;string&gt;
 
 ## Example
 
@@ -29,5 +31,6 @@ const exampleParsed = JSON.parse(exampleJSON) as ContractDeployAction
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

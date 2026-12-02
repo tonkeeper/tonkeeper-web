@@ -1,27 +1,15 @@
 import { FC } from 'react';
-import { styled } from 'styled-components';
-import { Body2 } from '../Text';
-import { useAppSdk } from '../../hooks/appSdk';
 import { formatAddress, toShortValue } from '@tonkeeper/core/dist/utils/common';
+import { useAppSdk } from '../../hooks/appSdk';
 import { useTranslation } from '../../hooks/translation';
-import { MultisigConfig } from '@tonkeeper/core/dist/service/ton-blockchain/encoder/multisig-encoder';
+import {
+    diffAddressSlots,
+    MultisigConfig
+} from '@tonkeeper/core/dist/service/ton-blockchain/encoder/multisig-encoder';
 import { useActiveConfig } from '../../state/wallet';
+import { cn } from '../../libs/css';
 
-const DiffContainer = styled.div``;
-
-const DiffRow = styled.div`
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-`;
-
-const DiffRowRed = styled(DiffRow)`
-    color: ${p => p.theme.accentRed};
-`;
-
-const Body2Link = styled(Body2)`
-    cursor: pointer;
-`;
+const rowClass = 'flex items-center justify-between text-body2';
 
 export const MultisigConfigDiff: FC<{
     prevConfig: Omit<MultisigConfig, 'allowArbitrarySeqno'>;
@@ -29,47 +17,62 @@ export const MultisigConfigDiff: FC<{
     className?: string;
 }> = ({ prevConfig, newConfig, className }) => {
     const { t } = useTranslation();
-    const signersToAdd = newConfig.signers.filter(s => prevConfig.signers.every(v => !v.equals(s)));
-    const signersToRemove = prevConfig.signers.filter(s =>
-        newConfig.signers.every(v => !v.equals(s))
-    );
-
     const sdk = useAppSdk();
     const config = useActiveConfig();
 
-    const onOpenTonviewer = (address: string) => {
-        const explorerUrl = config.accountExplorer;
+    const {
+        added: signersToAdd,
+        removed: signersToRemove,
+        reordered
+    } = diffAddressSlots(prevConfig.signers, newConfig.signers);
 
-        sdk.openPage(explorerUrl.replace('%s', formatAddress(address)));
+    const onOpenTonviewer = (address: string) => {
+        sdk.openPage(config.accountExplorer.replace('%s', formatAddress(address)));
     };
 
     return (
-        <DiffContainer className={className}>
+        <div className={className}>
             {prevConfig.threshold !== newConfig.threshold && (
-                <DiffRow>
-                    <Body2>{t('multisig_config_diff_quorum_updates')}</Body2>
-                    <Body2>
+                <div className={rowClass}>
+                    <span>{t('multisig_config_diff_quorum_updates')}</span>
+                    <span>
                         {prevConfig.threshold} → {newConfig.threshold}{' '}
                         {t('create_multisig_quorum_participants')}
-                    </Body2>
-                </DiffRow>
+                    </span>
+                </div>
             )}
-            {signersToAdd.map(s => (
-                <DiffRow key={s.toRawString()}>
-                    <Body2>{t('multisig_config_diff_add_participant')}</Body2>
-                    <Body2Link onClick={() => onOpenTonviewer(s.toString())}>
+            {reordered && (
+                <div className={rowClass}>
+                    <span>{t('multisig_config_diff_reorder')}</span>
+                </div>
+            )}
+            {signersToAdd.map((s, i) => (
+                <div key={`add-${i}-${s.toRawString()}`} className={rowClass}>
+                    <span>{t('multisig_config_diff_add_participant')}</span>
+                    <button
+                        type="button"
+                        className="cursor-pointer"
+                        onClick={() => onOpenTonviewer(s.toString())}
+                    >
                         {toShortValue(formatAddress(s))}
-                    </Body2Link>
-                </DiffRow>
+                    </button>
+                </div>
             ))}
-            {signersToRemove.map(s => (
-                <DiffRowRed key={s.toRawString()}>
-                    <Body2>{t('multisig_config_diff_remove_participant')}</Body2>
-                    <Body2Link onClick={() => onOpenTonviewer(s.toString())}>
+            {signersToRemove.map((s, i) => (
+                <div
+                    key={`remove-${i}-${s.toRawString()}`}
+                    className={cn(rowClass, 'text-accentRed')}
+                >
+                    <span>{t('multisig_config_diff_remove_participant')}</span>
+                    <button
+                        type="button"
+                        className="cursor-pointer"
+                        onClick={() => onOpenTonviewer(s.toString())}
+                    >
                         {toShortValue(formatAddress(s))}
-                    </Body2Link>
-                </DiffRowRed>
+                    </button>
+                </div>
             ))}
-        </DiffContainer>
+        </div>
     );
 };

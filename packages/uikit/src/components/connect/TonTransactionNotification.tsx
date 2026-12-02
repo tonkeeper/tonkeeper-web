@@ -36,6 +36,8 @@ import {
 } from '../../state/tonConnectTransaction';
 import { TonConnectTransactionSheet } from '../../pages/home/multichain/connect/TonConnectTransactionSheet';
 import { ActionFeeDetailsUniversal, SelectSenderDropdown } from '../activity/NotificationCommon';
+import { MultisigOrderError } from '@tonkeeper/core/dist/service/ton-blockchain/encoder/multisig-encoder';
+import { multisigViolationKey } from '../multisig/multisigViolationKey';
 import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBalanceError';
 import { BLOCKCHAIN_NAME } from '@tonkeeper/core/dist/entries/crypto';
 import { getErrorText } from '@tonkeeper/core/dist/errors/TranslatableError';
@@ -225,6 +227,10 @@ const TonTransactionContent: FC<{
                         selectedSenderType={selectedSenderType}
                     />
                 </>
+            ) : error instanceof MultisigOrderError ? (
+                <div className="w-full rounded-medium bg-backgroundContent px-3 py-2 text-body2 text-accentRed">
+                    {t(multisigViolationKey(error.violation))}
+                </div>
             ) : (
                 <EmulationList isError={isError} event={estimate?.event} hideExtraDetails />
             )}

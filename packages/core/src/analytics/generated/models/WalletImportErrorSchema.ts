@@ -7,7 +7,7 @@ import type { LedgerModelSchema } from './LedgerModelSchema';
 import type { WalletModeSchema } from './WalletModeSchema';
 import type { WalletSourceSchema } from './WalletSourceSchema';
 /**
- * Wallet import attempt failed (e.g. invalid recovery phrase). Error fields use the same type/code/message shape as op_terminal for consistent grouping.
+ * Wallet import attempt failed (e.g. invalid recovery phrase). Error fields use the same type/code/message shape as op_terminal for consistent grouping. For a multichain Ledger error_type is a LedgerFailureType value (ledger-flow.yaml).
  *
  */
 export type WalletImportErrorSchema = {

@@ -14,6 +14,7 @@ import {
     evmRequestedFee,
     personalSignText,
     revealHiddenCharacters,
+    solanaMessageText,
     summarizeEvmTransaction,
     summarizeTronTransaction
 } from '@tonkeeper/core/dist/service/walletConnect/wcRequestSummary';
@@ -41,7 +42,11 @@ const FALLBACK_NATIVE_COIN: Record<WalletConnectNetwork, { symbol: string; decim
     base: { symbol: 'ETH', decimals: 18 },
     arb: { symbol: 'ETH', decimals: 18 },
     bsc: { symbol: 'BNB', decimals: 18 },
-    tron: { symbol: 'TRX', decimals: 6 }
+    polygon: { symbol: 'POL', decimals: 18 },
+    avax: { symbol: 'AVAX', decimals: 18 },
+    robinhood: { symbol: 'ETH', decimals: 18 },
+    tron: { symbol: 'TRX', decimals: 6 },
+    sol: { symbol: 'SOL', decimals: 9 }
 };
 
 interface Coin {
@@ -75,6 +80,19 @@ export const useDappRequestAssets = (network: WalletConnectNetwork) => {
     }, [data, network]);
 };
 
+/**
+ * The account's address on the request's network, for Solana requests that
+ * leave their optional `pubkey` out and so address the session account.
+ */
+const sessionAddressOf = (
+    account: AccountMultichain,
+    request: WalletConnectRequestPayload
+): string => {
+    const chain = request.network === 'tron' || request.network === 'sol' ? request.network : 'evm';
+    const wallet = account.getWalletByChain(chain);
+    return wallet && 'rawAddress' in wallet ? wallet.rawAddress : '';
+};
+
 const toUnits = (amount: bigint, decimals: number): BigNumber =>
     new BigNumber(amount.toString()).shiftedBy(-decimals);
 
@@ -88,13 +106,18 @@ const headlineKey = (
         case 'personal_sign':
         case 'eth_signTypedData_v4':
         case 'tron_signMessage':
+        case 'solana_signMessage':
             return 'connect_confirm_sign_message';
         case 'eth_sendTransaction':
             return summary?.kind === 'transfer' && !!summary.value
                 ? 'connect_confirm_transfer'
                 : 'connect_confirm_send_transaction';
+        case 'solana_signAndSendTransaction':
+            return 'connect_confirm_send_transaction';
         case 'eth_signTransaction':
         case 'tron_signTransaction':
+        case 'solana_signTransaction':
+        case 'solana_signAllTransactions':
             return 'connect_confirm_sign_transaction';
     }
 };
@@ -105,6 +128,8 @@ const messageText = (request: WalletConnectRequestPayload): string | undefined =
             return personalSignText(request.message);
         case 'tron_signMessage':
             return request.message;
+        case 'solana_signMessage':
+            return solanaMessageText(request.message);
         case 'eth_signTypedData_v4':
             return JSON.stringify(
                 { domain: request.typedData.domain, message: request.typedData.message },
@@ -120,6 +145,7 @@ const rawDetails = (request: WalletConnectRequestPayload): string => {
     switch (request.kind) {
         case 'personal_sign':
         case 'tron_signMessage':
+        case 'solana_signMessage':
             return request.message;
         case 'eth_signTypedData_v4':
             return JSON.stringify(request.typedData, null, 2);
@@ -127,6 +153,11 @@ const rawDetails = (request: WalletConnectRequestPayload): string => {
         case 'eth_sendTransaction':
         case 'tron_signTransaction':
             return JSON.stringify(request.transaction, null, 2);
+        case 'solana_signTransaction':
+        case 'solana_signAndSendTransaction':
+            return request.transaction;
+        case 'solana_signAllTransactions':
+            return JSON.stringify(request.transactions, null, 2);
     }
 };
 
@@ -482,6 +513,13 @@ export const DappRequestDetails: FC<{
                 return t('connect_request_tron_message');
             case 'tron_signTransaction':
                 return t('connect_request_tron_transaction');
+            case 'solana_signMessage':
+                return t('connect_request_solana_message');
+            case 'solana_signTransaction':
+            case 'solana_signAndSendTransaction':
+                return t('connect_request_solana_transaction');
+            case 'solana_signAllTransactions':
+                return t('connect_request_solana_transactions');
             default:
                 return summary?.kind === 'deploy'
                     ? t('connect_request_contract_deployment')
@@ -501,7 +539,7 @@ export const DappRequestDetails: FC<{
                     {account && (
                         <DappRequestWalletCell
                             name={account.name}
-                            address={visible(request.address)}
+                            address={visible(request.address || sessionAddressOf(account, request))}
                         />
                     )}
                     <DappRequestAppCell dappName={dappName} dappUrl={dappUrl} />
@@ -514,6 +552,13 @@ export const DappRequestDetails: FC<{
                         <MultichainDetailCell
                             label={t('connect_request_request')}
                             value={requestLabel}
+                            sub={
+                                request.kind === 'solana_signAllTransactions'
+                                    ? t('connect_request_transactions_count', {
+                                          number: request.transactions.length
+                                      })
+                                    : undefined
+                            }
                             valueClassName="break-all"
                         />
                     )}
@@ -570,10 +615,19 @@ export const DappRequestDetails: FC<{
                     )}
                 </DappRequestCard>
 
+                {(request.kind === 'solana_signTransaction' ||
+                    request.kind === 'solana_signAndSendTransaction' ||
+                    request.kind === 'solana_signAllTransactions') && (
+                    <DappRequestCard>
+                        <DappRequestNotice tone="orange">
+                            {t('connect_request_unread_transaction_warning')}
+                        </DappRequestNotice>
+                    </DappRequestCard>
+                )}
                 {tron && (tron.summary === undefined || tron.hasUnreadFields) && (
                     <DappRequestCard>
                         <DappRequestNotice tone="orange">
-                            {t('connect_request_tron_unread_warning')}
+                            {t('connect_request_unread_transaction_warning')}
                         </DappRequestNotice>
                         {tron.summary === undefined && (
                             <MultichainDetailCell

@@ -49,6 +49,14 @@ export interface PurchasesPurchasesInner {
      */
     type: PurchasesPurchasesInnerTypeEnum;
     /**
+     * Set for a migration: the TON wallet the battery was moved from, raw.
+     */
+    fromAddress?: string;
+    /**
+     * Set for a migration-out: the wallet id of the wallet the battery was moved to.
+     */
+    toWalletId?: string;
+    /**
      * Amount describes the amount paid by the user for this purchase when we know it. For crypto purchases it is always set.
      */
     amount?: string;
@@ -81,6 +89,9 @@ export const PurchasesPurchasesInnerTypeEnum = {
     Crypto: 'crypto',
     Gift: 'gift',
     OnTheWayGift: 'on-the-way-gift',
+    Grant: 'grant',
+    Migration: 'migration',
+    MigrationOut: 'migration-out',
 } as const;
 export type PurchasesPurchasesInnerTypeEnum = typeof PurchasesPurchasesInnerTypeEnum[keyof typeof PurchasesPurchasesInnerTypeEnum];
 
@@ -112,6 +123,8 @@ export function PurchasesPurchasesInnerFromJSONTyped(json: any, ignoreDiscrimina
         'userPurchaseId': json['user_purchase_id'],
         'purchaseId': json['purchase_id'],
         'type': json['type'],
+        'fromAddress': json['from_address'] == null ? undefined : json['from_address'],
+        'toWalletId': json['to_wallet_id'] == null ? undefined : json['to_wallet_id'],
         'amount': json['amount'] == null ? undefined : json['amount'],
         'charges': json['charges'],
         'currency': json['currency'] == null ? undefined : json['currency'],
@@ -136,6 +149,8 @@ export function PurchasesPurchasesInnerToJSONTyped(value?: PurchasesPurchasesInn
         'user_purchase_id': value['userPurchaseId'],
         'purchase_id': value['purchaseId'],
         'type': value['type'],
+        'from_address': value['fromAddress'],
+        'to_wallet_id': value['toWalletId'],
         'amount': value['amount'],
         'charges': value['charges'],
         'currency': value['currency'],

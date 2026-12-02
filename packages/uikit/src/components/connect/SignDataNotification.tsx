@@ -20,6 +20,7 @@ import { useAppSdk } from '../../hooks/appSdk';
 import { handleSubmit } from '../../libs/form';
 import { ErrorIcon } from '../Icon';
 import { Cell } from '@ton/core';
+import { stripBidiControls } from '@tonkeeper/core/dist/utils/bidi';
 import { useAnalyticsTrack } from '../../hooks/analytics';
 import { WalletId } from '@tonkeeper/core/dist/entries/wallet';
 import {
@@ -81,20 +82,27 @@ const WarningBody = styled(Body2)`
     color: ${props => props.theme.textPrimaryAlternate};
 `;
 
-const SignPayload: FC<{ params: SignDataRequestPayload }> = ({ params }) => {
+/**
+ * The text case drops bidi controls from what the user reads and copies:
+ * they reorder the display, while the signature covers the stored order.
+ * Copy takes the same visible text, so a paste does not reorder it again.
+ * Signing still uses `params.text` as sent, so the dApp can verify it.
+ */
+export const LegacySignDataPayload: FC<{ params: SignDataRequestPayload }> = ({ params }) => {
     const { t } = useTranslation();
     const sdk = useAppSdk();
     switch (params.type) {
-        case 'text':
+        case 'text': {
+            const visibleText = stripBidiControls(params.text);
             return (
                 <>
                     <Payload>
-                        <SignText>{params.text}</SignText>
+                        <SignText>{visibleText}</SignText>
                         <ButtonRow>
                             <Button
                                 size="small"
                                 onClick={handleSubmit(() =>
-                                    sdk.copyToClipboard(params.text, t('copied'))
+                                    sdk.copyToClipboard(visibleText, t('copied'))
                                 )}
                             >
                                 {t('receiveModal_copy')}
@@ -104,12 +112,16 @@ const SignPayload: FC<{ params: SignDataRequestPayload }> = ({ params }) => {
                     <Disclaimer>{t('signDataTextDisclaimer')}</Disclaimer>
                 </>
             );
+        }
         case 'cell':
             const parsedCell = Cell.fromBase64(params.cell).toString();
 
             return (
                 <>
-                    <Disclaimer>{t('signDataCellDisclaimer')}</Disclaimer>
+                    <WarningBlock>
+                        <WarningHeader>{t('signDataCellContent')}</WarningHeader>
+                        <WarningBody>{t('signDataCellDisclaimer')}</WarningBody>
+                    </WarningBlock>
                     <Payload>
                         <SignText>{parsedCell}</SignText>
 
@@ -195,7 +207,7 @@ const SignContent: FC<{
 
     return (
         <NotificationBlock onSubmit={handleSubmit(onSubmit)}>
-            <SignPayload params={params} />
+            <LegacySignDataPayload params={params} />
             <>
                 {done && !error && (
                     <ResultButton done>

@@ -138,6 +138,27 @@ export const seeIfValidTronAddress = (address: string): boolean => {
     }
 };
 
+const BASE58_PATTERN = /^[1-9A-HJ-NP-Za-km-z]+$/;
+
+/**
+ * A Solana address: base58 that decodes to exactly 32 bytes (an ed25519
+ * public key). Legacy Bitcoin addresses share the alphabet but decode to
+ * 25 bytes, and TRON's to 25 as well, so the length tells them apart.
+ */
+export const seeIfValidSolanaAddress = (address: string): boolean => {
+    if (!BASE58_PATTERN.test(address)) {
+        return false;
+    }
+    try {
+        const leadingZeroBytes = address.length - address.replace(/^1+/, '').length;
+        const value = decodeBase58(address);
+        const valueBytes = value === 0n ? 0 : Math.ceil(value.toString(16).length / 2);
+        return leadingZeroBytes + valueBytes === 32;
+    } catch (e) {
+        return false;
+    }
+};
+
 export function bufferToBigInt(buffer: Buffer) {
     return BigInt(`0x${buffer.toString('hex')}`);
 }

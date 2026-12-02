@@ -5,8 +5,8 @@ import { ChainId } from './types';
  * 607 with a hardened account index and no terminal change/index leaf (its
  * `walletContract()` already encodes the wallet version + workchain). EVM,
  * BTC and TRON follow the standard BIP-44 layout (m / purpose' / coin' /
- * account' / change / index). Solana uses the ed25519-on-Sol layout
- * (account-only, all-hardened, no change/index).
+ * account' / change / index). Solana uses the all-hardened ed25519 layout
+ * m/44'/501'/0'/0' that chain-kit derives at by default.
  *
  * The *path* shape is shared by every chain, but the *derivation function*
  * is curve-specific. TON walks the path with `deriveED25519Path`

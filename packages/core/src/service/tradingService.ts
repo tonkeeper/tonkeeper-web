@@ -2,6 +2,7 @@ import {
     AssetsApi,
     Configuration,
     ShelvesApi,
+    type Middleware,
     type AssetCapabilities,
     type AssetDetailsResponse,
     type AssetRef,
@@ -16,6 +17,7 @@ import {
     type ShelfType,
     type ShelvesConfigResponseV2
 } from '../tradingApiGenerated';
+import { trimBuildVersion } from '../utils/appVersion';
 import { shiftedDecimals } from '../utils/balance';
 import { tradingApiOrigin } from './multichainEndpoints';
 
@@ -30,6 +32,42 @@ import { tradingApiOrigin } from './multichainEndpoints';
  * render; section `enabled` flags decide whether the UI shows the
  * corresponding card or skips it.
  */
+let clientQuery: Record<string, string> = {};
+
+/**
+ * The backend serves the newer chains only to clients that report a recent
+ * enough platform and build. The native apps report them in `User-Agent`,
+ * which a browser fetch cannot set, so the web sends the `platform` and
+ * `build` query params the boot API already gets.
+ */
+export const setTradingClientParams = (params: { platform: string; build: string }): void => {
+    clientQuery = { platform: params.platform, build: trimBuildVersion(params.build) };
+};
+
+/** Test-only: forget the client params so tests don't leak them. */
+export const _resetTradingClientParamsForTests = (): void => {
+    clientQuery = {};
+};
+
+const clientQueryMiddleware: Middleware = {
+    pre: async ({ url, init }) => {
+        const entries = Object.entries(clientQuery);
+        if (entries.length === 0) return;
+        const parsed = new URL(url);
+        for (const [key, value] of entries) {
+            if (!parsed.searchParams.has(key)) parsed.searchParams.set(key, value);
+        }
+        return { url: parsed.toString(), init };
+    }
+};
+
+const tradingConfiguration = (fetchApi?: typeof fetch): Configuration =>
+    new Configuration({
+        basePath: tradingApiOrigin(),
+        fetchApi,
+        middleware: [clientQueryMiddleware]
+    });
+
 /**
  * One shared client per configured origin in production; tests inject
  * their own `fetch` per call and get a throwaway instance.
@@ -39,7 +77,7 @@ let sharedClients: { origin: string; assets: AssetsApi; shelves: ShelvesApi } | 
 function sharedTradingClients() {
     const origin = tradingApiOrigin();
     if (sharedClients?.origin !== origin) {
-        const configuration = new Configuration({ basePath: origin });
+        const configuration = tradingConfiguration();
         sharedClients = {
             origin,
             assets: new AssetsApi(configuration),
@@ -51,12 +89,12 @@ function sharedTradingClients() {
 
 function assetsApi(fetchImpl?: typeof fetch): AssetsApi {
     if (!fetchImpl) return sharedTradingClients().assets;
-    return new AssetsApi(new Configuration({ basePath: tradingApiOrigin(), fetchApi: fetchImpl }));
+    return new AssetsApi(tradingConfiguration(fetchImpl));
 }
 
 function shelvesApi(fetchImpl?: typeof fetch): ShelvesApi {
     if (!fetchImpl) return sharedTradingClients().shelves;
-    return new ShelvesApi(new Configuration({ basePath: tradingApiOrigin(), fetchApi: fetchImpl }));
+    return new ShelvesApi(tradingConfiguration(fetchImpl));
 }
 
 /**

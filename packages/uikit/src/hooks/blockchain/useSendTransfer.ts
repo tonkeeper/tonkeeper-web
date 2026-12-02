@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import { ResponseError } from '@tonkeeper/core/dist/2faApi';
 import { isTonAsset, Asset } from '@tonkeeper/core/dist/entries/crypto/asset/asset';
 import { AssetAmount } from '@tonkeeper/core/dist/entries/crypto/asset/asset-amount';
 import { isTon, TonAsset } from '@tonkeeper/core/dist/entries/crypto/asset/ton-asset';
@@ -129,6 +130,9 @@ export function useSendTransfer<T extends Asset>({
         } catch (e) {
             sendAnalytics.fail(e);
             await notifyError(e);
+            if (e instanceof ResponseError) {
+                throw e;
+            }
         }
 
         await invalidateAccountQueries();

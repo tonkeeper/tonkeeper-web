@@ -215,20 +215,23 @@ export interface MultichainWalletAssetsResponse {
  * yet (e.g. arbitrary L2s the backend lists). Callers should drop those
  * rows rather than render them with no chain context.
  */
-function chainIdFromAssetId(assetId: string): ChainId | undefined {
+export function chainIdFromAssetId(assetId: string): ChainId | undefined {
     const head = assetId.split('/')[0];
     switch (head) {
         case 'ton':
             return 'ton';
         case 'tron':
+        case 'trx':
             return 'tron';
         case 'eth':
         case 'evm':
         case 'arb':
         case 'base':
         case 'bsc':
+        case 'bnb':
         case 'polygon':
-        case 'avalanche':
+        case 'avax':
+        case 'robinhood':
             return 'evm';
         case 'btc':
             return 'btc';
@@ -274,8 +277,12 @@ export interface GetMultichainWalletAssetsArgs {
     currency: string;
     chain?: string;
     search?: string;
+    /** Only assets carrying every listed capability (`swap`, `onramp`, …). */
+    capabilities?: readonly string[];
     availableOnly?: boolean;
     showHidden?: boolean;
+    /** List catalog assets the wallet has never held, not just its own. */
+    showAll?: boolean;
     /** Safe mode: ask the backend to return only verified assets. */
     verifiedOnly?: boolean;
     /**
@@ -343,8 +350,10 @@ export async function getMultichainWalletAssets(
     params.append('currencies', args.currency.toLowerCase());
     if (args.chain) params.append('chain', args.chain);
     if (args.search) params.append('search', args.search);
+    if (args.capabilities?.length) params.append('capabilities', args.capabilities.join(','));
     if (args.availableOnly) params.append('available_only', 'true');
     if (args.showHidden) params.append('show_hidden', 'true');
+    if (args.showAll) params.append('show_all', 'true');
     if (args.verifiedOnly) params.append('verified_only', 'true');
     if (args.hideDust) params.append('hide_dust', 'true');
     if (args.limit !== undefined) params.append('limit', String(args.limit));

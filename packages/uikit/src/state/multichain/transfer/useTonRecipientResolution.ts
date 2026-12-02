@@ -3,13 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Address } from '@ton/core';
 
 import { debounce, seeIfValidTonAddress } from '@tonkeeper/core/dist/utils/common';
+import { isTonAddressForNetwork } from '@tonkeeper/core/dist/utils/addressNetwork';
 import { AccountsApi, AccountStatus, DNSApi } from '@tonkeeper/core/dist/tonApiV2';
 
 import { QueryKey } from '../../../libs/queryKey';
-import { useActiveApi } from '../../wallet';
+import { useActiveApi, useActiveTonNetwork } from '../../wallet';
 
 export type TonRecipientResolution =
-    | { status: 'idle' | 'resolving' | 'invalid' | 'not_found' | 'scam' }
+    | { status: 'idle' | 'resolving' | 'invalid' | 'not_found' | 'scam' | 'wrong_network' }
     | {
           /** Resolved and safe to send to. */
           status: 'valid';
@@ -47,6 +48,7 @@ const looksLikeWeb3Domain = (value: string): boolean => {
  */
 export const useTonRecipientResolution = (input: string): TonRecipientResolution => {
     const api = useActiveApi();
+    const network = useActiveTonNetwork();
 
     const value = input.trim();
     const [debounced, setDebounced] = useState('');
@@ -54,6 +56,7 @@ export const useTonRecipientResolution = (input: string): TonRecipientResolution
     update(value);
 
     const isCandidate = seeIfValidTonAddress(value) || looksLikeWeb3Domain(value);
+    const isWrongNetwork = seeIfValidTonAddress(value) && !isTonAddressForNetwork(value, network);
 
     const query = useQuery<TonRecipientResolution>(
         [QueryKey.multichainTonRecipient, debounced],
@@ -94,7 +97,7 @@ export const useTonRecipientResolution = (input: string): TonRecipientResolution
             };
         },
         {
-            enabled: isCandidate && debounced === value,
+            enabled: isCandidate && !isWrongNetwork && debounced === value,
             retry: 0,
             keepPreviousData: false,
             refetchOnWindowFocus: false
@@ -102,6 +105,7 @@ export const useTonRecipientResolution = (input: string): TonRecipientResolution
     );
 
     if (value === '') return { status: 'idle' };
+    if (isWrongNetwork) return { status: 'wrong_network' };
     if (!isCandidate) return { status: 'invalid' };
     if (debounced !== value || query.isFetching) return { status: 'resolving' };
     if (query.isError) return { status: 'invalid' };

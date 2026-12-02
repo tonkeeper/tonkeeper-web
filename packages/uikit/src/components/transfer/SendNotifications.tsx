@@ -61,8 +61,7 @@ import styled, { css } from 'styled-components';
 import { useQueryClient } from '@tanstack/react-query';
 import { JettonsBalances } from '@tonkeeper/core/dist/tonApiV2';
 import { useTopUpTronFeeBalanceNotification } from '../modals/TopUpTronFeeBalanceNotificationControlled';
-import { Address } from '@ton/core';
-import { Network } from '@tonkeeper/core/dist/entries/network';
+import { isTonAddressForNetwork } from '@tonkeeper/core/dist/utils/addressNetwork';
 
 const SendContent: FC<{
     onClose: () => void;
@@ -236,16 +235,11 @@ const SendContent: FC<{
         const param = parseTonTransferWithAddress({ url: signature });
 
         if (param) {
-            try {
-                const parsed = Address.parseFriendly(param.address);
-                if (parsed.isTestOnly && network === Network.MAINNET) {
-                    return sdk.uiEvents.emit('copy', {
-                        method: 'copy',
-                        params: t('Unexpected_QR_Code')
-                    });
-                }
-            } catch (e) {
-                //
+            if (!isTonAddressForNetwork(param.address, network)) {
+                return sdk.uiEvents.emit('copy', {
+                    method: 'copy',
+                    params: t('address_network_mismatch')
+                });
             }
 
             const ok = await processJetton(param);

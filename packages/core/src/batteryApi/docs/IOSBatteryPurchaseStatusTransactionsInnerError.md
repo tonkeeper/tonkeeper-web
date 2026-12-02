@@ -1,11 +1,13 @@
+
 # IOSBatteryPurchaseStatusTransactionsInnerError
+
 
 ## Properties
 
-| Name   | Type   |
-| ------ | ------ |
-| `msg`  | string |
-| `code` | string |
+Name | Type
+------------ | -------------
+`msg` | string
+`code` | string
 
 ## Example
 
@@ -29,5 +31,6 @@ const exampleParsed = JSON.parse(exampleJSON) as IOSBatteryPurchaseStatusTransac
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

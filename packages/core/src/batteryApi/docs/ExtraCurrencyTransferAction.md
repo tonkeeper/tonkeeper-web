@@ -1,15 +1,17 @@
+
 # ExtraCurrencyTransferAction
+
 
 ## Properties
 
-| Name               | Type                                    |
-| ------------------ | --------------------------------------- |
-| `sender`           | [AccountAddress](AccountAddress.md)     |
-| `recipient`        | [AccountAddress](AccountAddress.md)     |
-| `amount`           | string                                  |
-| `comment`          | string                                  |
-| `encryptedComment` | [EncryptedComment](EncryptedComment.md) |
-| `currency`         | [EcPreview](EcPreview.md)               |
+Name | Type
+------------ | -------------
+`sender` | [AccountAddress](AccountAddress.md)
+`recipient` | [AccountAddress](AccountAddress.md)
+`amount` | string
+`comment` | string
+`encryptedComment` | [EncryptedComment](EncryptedComment.md)
+`currency` | [EcPreview](EcPreview.md)
 
 ## Example
 
@@ -21,7 +23,7 @@ const example = {
   "sender": null,
   "recipient": null,
   "amount": 1000000000,
-  "comment": Hi! This is your salary.
+  "comment": Hi! This is your salary. 
 From accounting with love.,
   "encryptedComment": null,
   "currency": null,
@@ -38,5 +40,6 @@ const exampleParsed = JSON.parse(exampleJSON) as ExtraCurrencyTransferAction
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

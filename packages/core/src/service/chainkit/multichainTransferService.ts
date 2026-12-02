@@ -25,7 +25,8 @@ import {
  * Multichain transfer service — the web equivalent of iOS `ChainKitService`
  * / Android `ChainKitProvider`. Drives chain-kit's per-chain mediator to
  * estimate and broadcast a transfer on EVM (Ethereum / Base / BSC /
- * Arbitrum), Bitcoin, TRON, and TON.
+ * Arbitrum / Polygon / Avalanche / Robinhood), Bitcoin, TRON, Solana, and
+ * TON.
  *
  * It is SDK-agnostic: callers pass the plaintext BIP39 mnemonic (resolved
  * via the app's passcode / keychain path) into {@link sendMultichainTransfer};
@@ -37,18 +38,19 @@ const TOKEN_TYPE_JS: Record<string, () => TokenType> = {
     bep20: () => chainkit().TokenType.Bep20,
     trc20: () => chainkit().TokenType.Trc20,
     trc10: () => chainkit().TokenType.Trc10,
-    jetton: () => chainkit().TokenType.Jetton
+    jetton: () => chainkit().TokenType.Jetton,
+    spl: () => chainkit().TokenType.Spl
 };
 
 export interface ChainKitTransferAsset {
     /** Full backend asset id (`<network>/<chain-network>/<type>/<addr>`). */
     assetId: string;
     network: ChainKitNetwork;
-    /** Native coin of the chain (TON / ETH / BTC / TRX) — sent via `Asset.Coin`. */
+    /** Native coin of the chain (TON / ETH / BTC / TRX / SOL …) — sent via `Asset.Coin`. */
     isNative: boolean;
     /** Token contract address (token assets only). */
     contract?: string;
-    /** Backend type segment: `erc20` | `bep20` | `trc20` | `trc10` | `jetton`. */
+    /** Backend type segment: `erc20` | `bep20` | `trc20` | `trc10` | `jetton` | `spl`. */
     tokenType?: string;
     symbol: string;
     name: string;
@@ -95,8 +97,8 @@ export const chainSupportsComment = (network: ChainKitNetwork): boolean => netwo
 
 /**
  * Parse a backend `assetId` into the shape this service transacts on, or
- * `undefined` when the network isn't transactable by this chain-kit build
- * (polygon / avalanche / sol). Callers should disable send for those.
+ * `undefined` when the network isn't transactable by this chain-kit build.
+ * Callers should disable send for those.
  */
 export const parseTransferAsset = (
     assetId: string,

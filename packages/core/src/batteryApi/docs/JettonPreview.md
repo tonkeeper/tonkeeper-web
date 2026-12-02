@@ -1,19 +1,21 @@
+
 # JettonPreview
+
 
 ## Properties
 
-| Name                  | Type                                                |
-| --------------------- | --------------------------------------------------- |
-| `address`             | string                                              |
-| `name`                | string                                              |
-| `symbol`              | string                                              |
-| `decimals`            | number                                              |
-| `image`               | string                                              |
-| `verification`        | [JettonVerificationType](JettonVerificationType.md) |
-| `customPayloadApiUri` | string                                              |
-| `score`               | number                                              |
-| `scaledUi`            | [ScaledUI](ScaledUI.md)                             |
-| `description`         | string                                              |
+Name | Type
+------------ | -------------
+`address` | string
+`name` | string
+`symbol` | string
+`decimals` | number
+`image` | string
+`verification` | [JettonVerificationType](JettonVerificationType.md)
+`customPayloadApiUri` | string
+`score` | number
+`scaledUi` | [ScaledUI](ScaledUI.md)
+`description` | string
 
 ## Example
 
@@ -45,5 +47,6 @@ const exampleParsed = JSON.parse(exampleJSON) as JettonPreview
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

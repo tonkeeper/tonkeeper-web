@@ -77,15 +77,11 @@ export const isMultichainEnabled = (): boolean => {
 };
 
 /**
- * Chains every newly-created `AccountMultichain` ships with. SOL is
- * intentionally excluded — chain-kit has no Solana module today, so a
- * SOL wallet would derive nothing usable. Add SOL here once chain-kit
- * lands its Solana adapter (see `chains/types.ts` notes on
- * `deriveKeys`).
+ * Chains every newly-created `AccountMultichain` ships with.
  *
  * Used by the create-standard and BIP39-import flows in `uikit` when
  * `MULTICHAIN_ENABLED` is on; service-level code (e.g.
  * `multichainCreateService`) takes the chain set as an argument and
  * doesn't depend on this constant directly.
  */
-export const DEFAULT_MULTICHAIN_CHAINS: ChainId[] = ['ton', 'evm', 'btc', 'tron'];
+export const DEFAULT_MULTICHAIN_CHAINS: ChainId[] = ['ton', 'evm', 'btc', 'tron', 'sol'];

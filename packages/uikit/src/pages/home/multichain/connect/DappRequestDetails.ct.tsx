@@ -175,3 +175,63 @@ test('names a TRON contract it does not decode and warns before signing it', asy
     await expect(c.getByText('FreezeBalanceV2Contract')).toBeVisible();
     await expect(c.getByText(/can't fully decode what this transaction does/)).toBeVisible();
 });
+
+const solanaBase = {
+    ...base,
+    network: 'sol',
+    caipChain: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+    address: 'DRpbCBMxVnDK7maPM5tGv6MvB3v1sRMC86PZ8okm21hy'
+} as const;
+
+test('reads a base58 Solana message as text', async ({ mount }) => {
+    const c = await mount(
+        <div className="w-[358px]">
+            <DappRequestDetails
+                request={{
+                    ...solanaBase,
+                    kind: 'solana_signMessage',
+                    message: '2yGEbwRFyfQ2iMAzc'
+                }}
+                account={undefined}
+            />
+        </div>
+    );
+    await expect(c.getByText('Solana message')).toBeVisible();
+    await expect(c.getByText('hello solana', { exact: true })).toBeVisible();
+    await expect(c.getByText(/can't fully decode/)).toHaveCount(0);
+});
+
+test('warns that a Solana transaction is not decoded', async ({ mount }) => {
+    const c = await mount(
+        <div className="w-[358px]">
+            <DappRequestDetails
+                request={{
+                    ...solanaBase,
+                    kind: 'solana_signAndSendTransaction',
+                    transaction: 'AQABAg=='
+                }}
+                account={undefined}
+            />
+        </div>
+    );
+    await expect(c.getByText('Solana transaction')).toBeVisible();
+    await expect(c.getByText(/can't fully decode what this transaction does/)).toBeVisible();
+});
+
+test('counts the transactions of a Solana batch', async ({ mount }) => {
+    const c = await mount(
+        <div className="w-[358px]">
+            <DappRequestDetails
+                request={{
+                    ...solanaBase,
+                    kind: 'solana_signAllTransactions',
+                    transactions: ['AQABAg==', 'AQABAw==']
+                }}
+                account={undefined}
+            />
+        </div>
+    );
+    await expect(c.getByText('Solana transactions')).toBeVisible();
+    await expect(c.getByText('Transactions: 2')).toBeVisible();
+    await expect(c.getByText(/can't fully decode what this transaction does/)).toBeVisible();
+});

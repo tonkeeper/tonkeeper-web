@@ -2,12 +2,14 @@ import { BLOCKCHAIN_NAME } from '@tonkeeper/core/dist/entries/crypto';
 import { NFT } from '@tonkeeper/core/dist/entries/nft';
 import { RecipientData, TonRecipientData } from '@tonkeeper/core/dist/entries/send';
 import { parseTonTransferWithAddress } from '@tonkeeper/core/dist/service/deeplinkingService';
+import { isTonAddressForNetwork } from '@tonkeeper/core/dist/utils/addressNetwork';
 import { NftItem } from '@tonkeeper/core/dist/tonApiV2';
 import React, { FC, useCallback, useEffect, useRef, useState } from 'react';
 import { CSSTransition, TransitionGroup } from 'react-transition-group';
 import { useAppContext } from '../../../hooks/appContext';
 import { useAppSdk } from '../../../hooks/appSdk';
 import { useTranslation } from '../../../hooks/translation';
+import { useActiveTonNetwork } from '../../../state/wallet';
 import { Notification } from '../../Notification';
 import { ConfirmViewButtons } from '../ConfirmView';
 import { RecipientView, useGetToAccount } from '../RecipientView';
@@ -30,6 +32,7 @@ const SendContent: FC<{ nftItem: NftItem; onClose: () => void }> = ({ nftItem, o
     const sdk = useAppSdk();
     const { t } = useTranslation();
     const { standalone, extension } = useAppContext();
+    const network = useActiveTonNetwork();
     const multisigSettingsRef = useRef<HTMLDivElement>(null);
     const recipientRef = useRef<HTMLDivElement>(null);
     const confirmRef = useRef<HTMLDivElement>(null);
@@ -81,6 +84,11 @@ const SendContent: FC<{ nftItem: NftItem; onClose: () => void }> = ({ nftItem, o
             return sdk.uiEvents.emit('copy', {
                 method: 'copy',
                 params: t('Unexpected_QR_Code')
+            });
+        } else if (!isTonAddressForNetwork(param.address, network)) {
+            return sdk.uiEvents.emit('copy', {
+                method: 'copy',
+                params: t('address_network_mismatch')
             });
         } else {
             await processRecipient(param);

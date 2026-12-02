@@ -46,6 +46,13 @@ import { useStakingSendOperation } from '../../../../hooks/analytics/staking';
 import { WalletEmoji } from '../../../../components/shared/emoji/WalletEmoji';
 import { useAssetAmountFiatEquivalent } from '../../../../state/asset';
 import { useActiveAccount, useTonBalance } from '../../../../state/wallet';
+import { Network } from '@tonkeeper/core/dist/entries/network';
+import { tonCoinAssetId } from '@tonkeeper/core/dist/analytics/asset-id';
+import {
+    useLeaveForAddFunds,
+    useNativeAsset
+} from '../../../../components/transfer/multichain/SendConfirmShell';
+import { InsufficientFundsSheet } from '../../../../components/transfer/multichain/InsufficientFundsSheet';
 import { StakingPoolLogo, formatApy, formatCoinAmount } from './staking-shared';
 import { MultichainDetailCell } from '../MultichainDetailCell';
 import { MultichainHint } from '../MultichainHint';
@@ -214,10 +221,10 @@ export const StakingConfirmScreen: FC<StakingConfirmScreenProps> = ({
         }
     };
 
-    const insufficientBalance =
-        estimationError instanceof NotEnoughBalanceError
-            ? t('send_screen_steps_amount_insufficient_balance')
-            : undefined;
+    const shortfall =
+        estimationError instanceof NotEnoughBalanceError ? estimationError : undefined;
+    const addFunds = useLeaveForAddFunds(onClose, 'staking');
+    const nativeTon = useNativeAsset('ton');
 
     const status = send.isLoading ? 'loading' : send.isSuccess ? 'done' : 'idle';
     const confirmLabel =
@@ -331,9 +338,9 @@ export const StakingConfirmScreen: FC<StakingConfirmScreenProps> = ({
                         )}
                     </div>
                 ) : (
-                    (sendError || insufficientBalance) && (
+                    sendError && (
                         <p className="px-1 pt-3 text-center text-body2 text-accentRed">
-                            {insufficientBalance ?? sendError}
+                            {sendError}
                         </p>
                     )
                 )}
@@ -342,6 +349,17 @@ export const StakingConfirmScreen: FC<StakingConfirmScreenProps> = ({
                     <ModalFooter>{action}</ModalFooter>
                 </ModalFooterPortal>
             </div>
+            {/* Dismissing returns to the amount step so a smaller amount can be tried. */}
+            {shortfall && (
+                <InsufficientFundsSheet
+                    isOpen={isOpen}
+                    onClose={onBack ?? onClose}
+                    required={formatCoinAmount(shortfall.requiredBalance.relativeAmount)}
+                    balance={formatCoinAmount(shortfall.balance.relativeAmount)}
+                    buySymbol={BRAND_CONFIG.coinSymbol}
+                    onBuy={() => addFunds(nativeTon?.assetId ?? tonCoinAssetId(Network.MAINNET))}
+                />
+            )}
         </Modal>
     );
 };

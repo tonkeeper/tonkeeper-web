@@ -11,7 +11,11 @@ import {
     useMarkNftAsTrusted,
     useNftCollectionData
 } from '../../state/nft';
-import { useActiveConfig, useActiveTonWalletConfig } from '../../state/wallet';
+import {
+    useActiveConfig,
+    useActiveTonWalletConfig,
+    useIsActiveWalletWatchOnly
+} from '../../state/wallet';
 import { DropDown } from '../DropDown';
 import {
     BlockIcon,
@@ -133,6 +137,7 @@ export const NftPreview: FC<{
 
     const { data } = useActiveTonWalletConfig();
     const isSuspicious = nftItem.trust !== TrustType.Whitelist;
+    const canReportSpam = !useIsActiveWalletWatchOnly();
     const isTrusted = !!data?.trustedNfts.includes(nftItem.collection?.address || nftItem.address);
 
     const ref = useRef<HTMLImageElement | null>(null);
@@ -218,17 +223,19 @@ export const NftPreview: FC<{
                                             <EyeDisableIcon />
                                         </ListItemPayload>
                                     </ListItemElement>
-                                    <ListItemElement
-                                        onClick={() => {
-                                            closeDropDown();
-                                            markNftAsSpam(nftItem).then(onClose);
-                                        }}
-                                    >
-                                        <ListItemPayload>
-                                            <Label1>{t('nft_actions_hide_and_report')}</Label1>
-                                            <BlockIcon />
-                                        </ListItemPayload>
-                                    </ListItemElement>
+                                    {canReportSpam && (
+                                        <ListItemElement
+                                            onClick={() => {
+                                                closeDropDown();
+                                                markNftAsSpam(nftItem).then(onClose);
+                                            }}
+                                        >
+                                            <ListItemPayload>
+                                                <Label1>{t('nft_actions_hide_and_report')}</Label1>
+                                                <BlockIcon />
+                                            </ListItemPayload>
+                                        </ListItemElement>
+                                    )}
                                     <ListItemElement
                                         onClick={() =>
                                             sdk.openPage(explorerUrl.replace('%s', nftItem.address))
@@ -249,7 +256,7 @@ export const NftPreview: FC<{
                     </DropDownWrapper>
                 </NotificationTitleBlock>
             )}
-            {isSuspicious && !isTrusted && (
+            {canReportSpam && isSuspicious && !isTrusted && (
                 <ButtonsBlock>
                     <Button
                         warn

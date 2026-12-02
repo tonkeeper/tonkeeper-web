@@ -32,7 +32,7 @@ export type OpTerminalSchema = {
      */
     finished_at_ms: number;
     /**
-     * Set when outcome is fail; error code if available.
+     * Set when outcome is fail; error code if available. A multichain Ledger also sets it on a cancel declined on the device (the device's status word).
      */
     error_code?: number | null;
     /**
@@ -40,7 +40,7 @@ export type OpTerminalSchema = {
      */
     error_message?: string | null;
     /**
-     * Set when outcome is fail; normalized error category for grouping.
+     * Set when outcome is fail; normalized error category for grouping. A multichain Ledger also sets it on a cancel declined on the device (`ledger_user_refused`).
      */
     error_type?: string | null;
     /**

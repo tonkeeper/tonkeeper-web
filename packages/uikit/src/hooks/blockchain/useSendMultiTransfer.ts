@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { TON_ASSET } from '@tonkeeper/core/dist/entries/crypto/asset/constants';
 import { TonAsset } from '@tonkeeper/core/dist/entries/crypto/asset/ton-asset';
+import { ResponseError } from '@tonkeeper/core/dist/2faApi';
 import { TonEstimation, TonRecipient } from '@tonkeeper/core/dist/entries/send';
 
 import BigNumber from 'bignumber.js';
@@ -9,12 +10,14 @@ import {
     useAnalyticsAssetId,
     useTrackTransactionSent
 } from '../analytics/events-hooks';
-import { useActiveAccount } from '../../state/wallet';
+import { useActiveAccount, useActiveApi } from '../../state/wallet';
 import { isAccountTonWalletStandard } from '@tonkeeper/core/dist/entries/account';
 import { AssetAmount } from '@tonkeeper/core/dist/entries/crypto/asset/asset-amount';
 import { useNotifyErrorHandle } from '../useNotification';
 import { TonSenderChoiceUserAvailable, useGetSender } from './useSender';
 import { useTonAssetTransferService } from './useBlockchainService';
+import { APIConfig } from '@tonkeeper/core/dist/entries/apis';
+import { userInputAddressIsBounceable } from '@tonkeeper/core/dist/service/ton-blockchain/utils';
 import { TransferParams } from '@tonkeeper/core/dist/service/ton-blockchain/ton-asset-transaction.service';
 
 export type MultiSendFormTokenized = {
@@ -25,24 +28,30 @@ export type MultiSendFormTokenized = {
     }[];
 };
 
-export function multiSendFormToTransferMessages(
+export async function multiSendFormToTransferMessages(
+    api: APIConfig,
     asset: TonAsset,
     form: MultiSendFormTokenized
-): TransferParams {
-    return form.rows.map(row => {
-        return {
-            to: row.receiver!.address,
-            amount: new AssetAmount({ asset, weiAmount: row.weiAmount }),
-            bounce:
-                (row.receiver as { bounce?: boolean }).bounce ??
-                !(row.receiver && 'dns' in row.receiver),
-            payload: row.comment ? { type: 'comment', value: row.comment } : undefined
-        };
-    });
+): Promise<TransferParams> {
+    return Promise.all(
+        form.rows.map(async row => {
+            const receiver = row.receiver!;
+            const bounce =
+                (receiver as { bounce?: boolean }).bounce ??
+                (await userInputAddressIsBounceable(api, receiver.address));
+            return {
+                to: receiver.address,
+                amount: new AssetAmount({ asset, weiAmount: row.weiAmount }),
+                bounce,
+                payload: row.comment ? { type: 'comment' as const, value: row.comment } : undefined
+            };
+        })
+    );
 }
 
 export function useSendMultiTransfer() {
     const account = useActiveAccount();
+    const api = useActiveApi();
     const client = useQueryClient();
     const trackTransactionSent = useTrackTransactionSent();
     const assetId = useAnalyticsAssetId();
@@ -74,7 +83,7 @@ export function useSendMultiTransfer() {
             await transferService.send(
                 await getSender(senderChoice),
                 estimation,
-                multiSendFormToTransferMessages(asset, form)
+                await multiSendFormToTransferMessages(api, asset, form)
             );
 
             // One `transaction_sent` per multi-send, carrying the total moved
@@ -93,6 +102,9 @@ export function useSendMultiTransfer() {
             });
         } catch (e) {
             await notifyError(e);
+            if (e instanceof ResponseError) {
+                throw e;
+            }
         }
 
         await client.invalidateQueries({

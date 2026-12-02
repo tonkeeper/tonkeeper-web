@@ -40,10 +40,10 @@ test('MAX toggles the full amount in and out', async ({ mount, page }) => {
 test('typing resets MAX and continue passes the parsed amount', async ({ mount, page }) => {
     await mount(<StakingAmountScreenStory />);
     const input = page.getByRole('textbox', { name: 'Stake' });
-    const continueButton = page.getByRole('button', { name: 'Continue' });
 
-    await expect(continueButton).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Enter amount' })).toBeDisabled();
     await input.fill('4784');
+    const continueButton = page.getByRole('button', { name: 'Continue' });
     await expect(continueButton).toBeEnabled();
     await continueButton.click();
     await expect(page.getByTestId('staking-amount-story')).toHaveAttribute(
@@ -52,10 +52,19 @@ test('typing resets MAX and continue passes the parsed amount', async ({ mount, 
     );
 });
 
-test('rejects non-decimal input and disables continue when over balance', async ({
-    mount,
-    page
-}) => {
+test('presets fill a share of the max amount', async ({ mount, page }) => {
+    await mount(<StakingAmountScreenStory />);
+    const input = page.getByRole('textbox', { name: 'Stake' });
+    await page.getByRole('button', { name: '50%' }).click();
+    await expect(input).toHaveValue('4999.61');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByTestId('staking-amount-story')).toHaveAttribute(
+        'data-result',
+        '4999.61:false'
+    );
+});
+
+test('rejects non-decimal input and names the limit when over balance', async ({ mount, page }) => {
     await mount(<StakingAmountScreenStory />);
     const input = page.getByRole('textbox', { name: 'Stake' });
 
@@ -63,25 +72,45 @@ test('rejects non-decimal input and disables continue when over balance', async 
     await expect(input).toHaveValue('');
 
     await input.fill('14788');
-    await expect(page.getByText('Insufficient balance')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByRole('button', { name: 'Max 9999.22 GRAM' })).toBeDisabled();
 });
 
 test('MAX explains the reserve it holds back', async ({ mount, page }) => {
     await mount(<StakingAmountScreenStory withReserveHints />);
-    const hint = page.getByText('Max is your balance minus a 1.1 GRAM reserve', { exact: false });
+    const hint = page.getByRole('tooltip');
     await expect(hint).toHaveCount(0);
     await page.getByRole('button', { name: 'MAX' }).click();
-    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText(
+        'Max is your balance minus a 1.1 GRAM reserve, which will be returned after staking.'
+    );
     await page.getByRole('textbox', { name: 'Stake' }).fill('100');
     await expect(hint).toHaveCount(0);
 });
 
-test('insufficient balance offers the reserve explainer', async ({ mount, page }) => {
+test('the reserve explainer goes on the next press', async ({ mount, page }) => {
+    await mount(<StakingAmountScreenStory withReserveHints />);
+    const hint = page.getByRole('tooltip');
+    await page.getByRole('button', { name: 'MAX' }).click();
+    await expect(hint).toBeVisible();
+    await page.getByText('Available:', { exact: false }).click();
+    await expect(hint).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Stake' })).toHaveValue(MAX);
+});
+
+test('an amount past MAX shows the reserve explainer', async ({ mount, page }) => {
     await mount(<StakingAmountScreenStory withReserveHints />);
     await page.getByRole('textbox', { name: 'Stake' }).fill('9999.3');
-    await page.getByRole('button', { name: 'Insufficient balance' }).hover();
     await expect(page.getByRole('tooltip')).toHaveText(
-        'You need to leave a 1.1 GRAM reserve, which will be returned after staking.'
+        'Max is your balance minus a 1.1 GRAM reserve, which will be returned after staking.'
+    );
+});
+
+test('Add Funds leaves for the deposit flow', async ({ mount, page }) => {
+    await mount(<StakingAmountScreenStory />);
+    await page.getByRole('button', { name: 'Add Funds' }).click();
+    await expect(page.getByTestId('staking-amount-story')).toHaveAttribute(
+        'data-result',
+        'add-funds'
     );
 });

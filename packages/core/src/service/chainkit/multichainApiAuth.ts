@@ -199,7 +199,53 @@ export const ensureMultichainWalletRegistered = async (
             record.accounts
         );
     })().finally(() => {
-        inFlightRegistrations.delete(credentials.walletId);
+        if (inFlightRegistrations.get(credentials.walletId) === attempt) {
+            inFlightRegistrations.delete(credentials.walletId);
+        }
+    });
+    inFlightRegistrations.set(credentials.walletId, attempt);
+    return attempt;
+};
+
+/**
+ * Chains of the account rows last stored for the wallet — registered or
+ * awaiting a retry — or `undefined` when nothing is stored for it.
+ */
+export const storedMultichainRegistrationChains = async (
+    storage: IStorage,
+    walletId: string
+): Promise<ReadonlySet<string> | undefined> => {
+    const state = await storage.get<WalletRegistrationState>(AppKey.MULTICHAIN_WALLET_REGISTRATION);
+    const record = state?.[walletId];
+    return record ? new Set(record.accounts.map(a => a.chain)) : undefined;
+};
+
+/**
+ * Re-register a wallet with an extended account list. Unlike
+ * {@link registerMultichainWalletAndRemember}, a failure leaves the stored
+ * record as it was: the wallet keeps reading as lacking the new rows, so
+ * the next pass asks for them again instead of a silent retry replaying
+ * them without the wallets they belong to. Waits out any retry already in
+ * flight for the wallet, so a stale account list can't land after this one.
+ */
+export const reregisterMultichainWallet = async (
+    storage: IStorage,
+    credentials: MultichainWalletAuthCredentials,
+    accounts: MultichainRegisterAccount[]
+): Promise<void> => {
+    const session = authSession;
+    if (!session) {
+        throw new Error('multichain wallet register: device auth is not initialized');
+    }
+    const pending = inFlightRegistrations.get(credentials.walletId);
+    const attempt = (async () => {
+        await pending?.catch(() => undefined);
+        await registerMultichainWallet(session, credentials, accounts);
+        await rememberRegistration(storage, credentials.walletId, { accounts, registered: true });
+    })().finally(() => {
+        if (inFlightRegistrations.get(credentials.walletId) === attempt) {
+            inFlightRegistrations.delete(credentials.walletId);
+        }
     });
     inFlightRegistrations.set(credentials.walletId, attempt);
     return attempt;

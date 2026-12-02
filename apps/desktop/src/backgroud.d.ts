@@ -10,7 +10,7 @@ interface BackgroundApi {
     electron: () => string;
     message: <Result>(message: Message) => Promise<Result>;
     onTonConnect: (callback: (url: string, isColdStart: boolean) => void) => void;
-    onTonConnectRequest: (callback: (value: TonConnectAppRequestPayload) => void) => void;
+    onTonConnectRequest: (callback: (value: TonConnectAppRequestPayload) => void) => () => void;
     onTonConnectDisconnect: (callback: (value: AccountConnection) => void) => void;
     onRefresh: (callback: () => void) => void;
     onUpdateState: (callback: (value: PendingUpdate | null) => void) => () => void;

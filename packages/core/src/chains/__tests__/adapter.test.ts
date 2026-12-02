@@ -12,7 +12,8 @@ const KNOWN_VALID: Record<string, string> = {
     ton: 'EQBpx5YKLspJ8tiBnrLAkIH2u5R1IdDtoCXhvDqbanjIpvuQ',
     evm: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
     btc: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4',
-    tron: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
+    tron: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t',
+    sol: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
 };
 
 describe('chain-kit-backed ChainAdapter', () => {
@@ -34,10 +35,6 @@ describe('chain-kit-backed ChainAdapter', () => {
                 expect(adapter.validateAddress(fromOther)).toBe(false);
             });
         }
-
-        it('sol validateAddress returns false (chain-kit lacks the module)', () => {
-            expect(getAdapter('sol').validateAddress('anything')).toBe(false);
-        });
     });
 
     describe('amount helpers', () => {
@@ -73,7 +70,7 @@ describe('chain-kit-backed ChainAdapter', () => {
         const CANONICAL_BIP39 =
             'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
 
-        it.each(['evm', 'btc', 'tron'] as const)(
+        it.each(['evm', 'btc', 'tron', 'sol'] as const)(
             '%s returns a canonical address and a hex public key from one derivation',
             async chain => {
                 const { address, publicKey } = await getAdapter(chain).deriveKeys({
@@ -94,12 +91,6 @@ describe('chain-kit-backed ChainAdapter', () => {
         it('ton throws — TON addresses are wallet-version-aware', async () => {
             await expect(
                 getAdapter('ton').deriveKeys({ mnemonic: CANONICAL_BIP39 })
-            ).rejects.toBeInstanceOf(NotImplementedError);
-        });
-
-        it('sol throws — chain-kit has no Solana module', async () => {
-            await expect(
-                getAdapter('sol').deriveKeys({ mnemonic: CANONICAL_BIP39 })
             ).rejects.toBeInstanceOf(NotImplementedError);
         });
     });

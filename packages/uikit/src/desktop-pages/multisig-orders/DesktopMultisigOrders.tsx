@@ -34,6 +34,7 @@ import { orderStatus } from '@tonkeeper/core/dist/service/ton-blockchain/encoder
 import { useActiveConfig } from '../../state/wallet';
 import { Navigate } from '../../components/shared/Navigate';
 import { QueryKey } from '../../libs/queryKey';
+import { DuplicateSignersWarning } from './DuplicateSignersWarning';
 import { PullToRefresh } from '../../components/mobile-pro/PullToRefresh';
 
 const DesktopViewPageLayoutStyled = styled(DesktopViewPageLayout)`
@@ -44,7 +45,6 @@ export const DesktopMultisigOrdersPage = () => {
     const { ref: scrollRef, closeTop } = useIsScrolled();
     const { t } = useTranslation();
     const isAccountMultisig = useIsActiveAccountMultisig();
-
     if (!isAccountMultisig) {
         return <Navigate to={AppRoute.home} />;
     }
@@ -54,9 +54,15 @@ export const DesktopMultisigOrdersPage = () => {
             <DesktopViewHeader borderBottom={!closeTop}>
                 <DesktopViewHeaderContent title={t('wallet_aside_orders')} />
             </DesktopViewHeader>
+            <ActiveMultisigDuplicateSignersWarning />
             <DesktopMultisigOrdersPageBody />
         </DesktopViewPageLayoutStyled>
     );
+};
+
+const ActiveMultisigDuplicateSignersWarning = () => {
+    const { data: multisig } = useActiveMultisigWalletInfo();
+    return <DuplicateSignersWarning signers={multisig?.signers} />;
 };
 
 const DesktopMultisigOrdersPageBody = () => {

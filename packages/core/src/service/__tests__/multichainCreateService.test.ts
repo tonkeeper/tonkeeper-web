@@ -137,19 +137,22 @@ describe('createAccountMultichainByMnemonic', () => {
         expect(account.activeWalletByChain.ton).toBeDefined();
     });
 
-    it("drops 'sol' — chain-kit has no Solana module — without failing the flow", async () => {
+    it('derives a Solana wallet at the chain-kit default path', async () => {
         const account = await createAccountMultichainByMnemonic(
             context,
             new JsonStorage(),
             CANONICAL_BIP39,
             { enabledChains: ['ton', 'sol'], auth, tonVersion: WalletVersion.V5R1 }
         );
-        expect(account.enabledChains).not.toContain('sol');
-        expect(account.wallets.filter(isSolWallet)).toHaveLength(0);
-        expect(account.activeWalletByChain.sol).toBeUndefined();
+        const solWallet = account.wallets.find(isSolWallet)!;
+        expect(account.enabledChains).toEqual(['ton', 'sol']);
+        expect(account.activeWalletByChain.sol).toBe(solWallet.id);
+        expect(solWallet.derivationPath).toBe("m/44'/501'/0'/0'");
+        expect(chains.getAdapter('sol').validateAddress(solWallet.rawAddress)).toBe(true);
+        expect(solWallet.publicKey).toMatch(/^[0-9a-f]{64}$/);
     });
 
-    it('rethrows non-SOL chain-kit derivation failures instead of dropping the chain', async () => {
+    it('rethrows chain-kit derivation failures instead of dropping the chain', async () => {
         const failure = new Error('chain-kit wasm failed');
         const adapter: ChainAdapter = {
             chain: 'evm',

@@ -6,10 +6,12 @@ RUN apt-get update && apt-get install -y curl jq && \
 
 ARG GITHUB_TOKEN
 ENV GITHUB_TOKEN=${GITHUB_TOKEN}
+ARG BATTERY_SPEC_BRANCH=dev
+ENV BATTERY_SPEC_BRANCH=${BATTERY_SPEC_BRANCH}
 
 COPY ./resource/build_battery_swagger.sh ./
 RUN chmod +x ./build_battery_swagger.sh
 
 RUN ./build_battery_swagger.sh
 
-CMD ["generate", "-i", "./battery-api.yml", "-g", "typescript-fetch", "-o", "/local/src/batteryApi", "-p", "supportsES6=true,withInterfaces=true", "--openapi-normalizer", "KEEP_ONLY_FIRST_TAG_IN_OPERATION=true", "--name-mappings", "iOSBatteryPurchaseStatus=IOSBatteryPurchaseStatus"]
+CMD ["generate", "-i", "./battery-api.yml", "-g", "typescript-fetch", "-o", "/local/src/batteryApi", "-p", "supportsES6=true,withInterfaces=true", "--openapi-normalizer", "KEEP_ONLY_FIRST_TAG_IN_OPERATION=true", "--name-mappings", "iOSBatteryPurchaseStatus=IOSBatteryPurchaseStatus", "--model-name-mappings", "TronEstimateRequest=GaslessTronEstimateRequest"]

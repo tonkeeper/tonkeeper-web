@@ -133,9 +133,9 @@ export const SendChooseAssetScreen: FC<SendChooseAssetScreenProps> = ({
         );
     }, [account, allowedNetworks]);
 
-    // Only show assets this chain-kit build can actually transact on — the
-    // backend lists holdings on networks (polygon/avalanche/sol) that have no
-    // send path yet, and a tappable row there dead-ends on a disabled confirm.
+    // Only show assets chain-kit can transact on — the backend may list
+    // holdings on networks the app has no send path for, and a tappable row
+    // there dead-ends on a disabled confirm.
     const assets = useMemo(
         () =>
             walletAssets?.filter(asset => {

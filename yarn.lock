@@ -5268,14 +5268,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tonkeeper/chainkit@npm:26.11.1":
-  version: 26.11.1
-  resolution: "@tonkeeper/chainkit@npm:26.11.1::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40tonkeeper%2Fchainkit%2F26.11.1%2F4d41a411257c3ee388dee2dc26744e0ff245fdb5"
+"@tonkeeper/chainkit@npm:26.11.10":
+  version: 26.11.10
+  resolution: "@tonkeeper/chainkit@npm:26.11.10::__archiveUrl=https%3A%2F%2Fnpm.pkg.github.com%2Fdownload%2F%40tonkeeper%2Fchainkit%2F26.11.10%2Fada91d5edd5aaba02f518534de1d8de8cfa8ff6c"
   dependencies:
     "@js-joda/core": "npm:3.2.0"
     "@trustwallet/wallet-core": "npm:4.8.3"
     ws: "npm:8.20.1"
-  checksum: 10/83b7c3ae523fd55c450e8e83cb6fd977cfc70e8bc3569fdd2ac9cb8f0fedb19f9be42640e45600c601380049068b32ed2d31a2e4b63fe1b618a6dab6d6483f73
+  checksum: 10/71b79758d53b1889c4afeb99be41674b9467f5779fcadadf7afe82405f131bc2934934d799c54c63c19ffa34d27e1fc2f55a064d14d98ba23fe3a61e9b942e46
   languageName: node
   linkType: hard
 
@@ -5297,7 +5297,7 @@ __metadata:
     "@ton/core": "npm:0.63.1"
     "@ton/crypto": "npm:3.2.0"
     "@ton/ton": "npm:^16.3.0"
-    "@tonkeeper/chainkit": "npm:26.11.1"
+    "@tonkeeper/chainkit": "npm:26.11.10"
     "@types/aes-js": "npm:^3.1.4"
     "@types/js-yaml": "npm:^4.0.9"
     "@types/punycode": "npm:^2"
@@ -5686,7 +5686,7 @@ __metadata:
   resolution: "@tonkeeper/web@workspace:apps/web"
   dependencies:
     "@tanstack/react-query": "npm:4.3.4"
-    "@tonkeeper/chainkit": "npm:26.11.1"
+    "@tonkeeper/chainkit": "npm:26.11.10"
     "@tonkeeper/core": "npm:0.1.0"
     "@tonkeeper/locales": "npm:0.1.0"
     "@tonkeeper/uikit": "npm:0.1.0"
@@ -21617,7 +21617,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "tonkeeper-web@workspace:."
   dependencies:
-    "@tonkeeper/chainkit": "npm:26.11.1"
+    "@tonkeeper/chainkit": "npm:26.11.10"
     "@tonkeeper/uikit": "workspace:^"
     "@typescript-eslint/eslint-plugin": "npm:^5.50.0"
     "@typescript-eslint/parser": "npm:^5.50.0"

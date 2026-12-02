@@ -1,12 +1,14 @@
+
 # NftItemCollection
+
 
 ## Properties
 
-| Name          | Type   |
-| ------------- | ------ |
-| `address`     | string |
-| `name`        | string |
-| `description` | string |
+Name | Type
+------------ | -------------
+`address` | string
+`name` | string
+`description` | string
 
 ## Example
 
@@ -31,5 +33,6 @@ const exampleParsed = JSON.parse(exampleJSON) as NftItemCollection
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

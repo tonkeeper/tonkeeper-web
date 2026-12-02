@@ -1,18 +1,19 @@
+
 # ActionSimplePreview
 
 shortly describes what this action is about.
 
 ## Properties
 
-| Name          | Type                                             |
-| ------------- | ------------------------------------------------ |
-| `name`        | string                                           |
-| `description` | string                                           |
-| `actionImage` | string                                           |
-| `value`       | string                                           |
-| `fiatValue`   | string                                           |
-| `valueImage`  | string                                           |
-| `accounts`    | [Array&lt;AccountAddress&gt;](AccountAddress.md) |
+Name | Type
+------------ | -------------
+`name` | string
+`description` | string
+`actionImage` | string
+`value` | string
+`fiatValue` | string
+`valueImage` | string
+`accounts` | [Array&lt;AccountAddress&gt;](AccountAddress.md)
 
 ## Example
 
@@ -41,5 +42,6 @@ const exampleParsed = JSON.parse(exampleJSON) as ActionSimplePreview
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

@@ -23,11 +23,19 @@ import {
     TransferRequest,
     UpdateRequest
 } from './types';
+import { validateMultisigConfig } from './multisig-order-guard';
 import { WalletOutgoingMessage } from '../types';
+import {
+    assertNoNestedSelfCall,
+    assertOrderHasNoMixedUpdate,
+    MultisigOrderError,
+    MultisigOrderViolation
+} from './multisig-order-guard';
 
 export type OrderEstimation =
     | { type: 'transfer'; event: AccountEvent }
-    | { type: 'update'; config: Omit<MultisigConfig, 'allowArbitrarySeqno'> };
+    | { type: 'update'; config: Omit<MultisigConfig, 'allowArbitrarySeqno'> }
+    | { type: 'rejected'; violation: MultisigOrderViolation };
 
 export const MultisigOp = {
     multisig: {
@@ -135,16 +143,22 @@ export async function estimateExistingOrder({
      *         .storeDict(arrayToCell(update.proposers))
      *         .endCell();
      */
+    try {
+        assertNoNestedSelfCall(orderBodyCell, multisig.address);
+        assertOrderHasNoMixedUpdate(orderBodyCell);
+    } catch (e) {
+        if (e instanceof MultisigOrderError) {
+            return { type: 'rejected', violation: e.violation };
+        }
+        throw e;
+    }
+
     const dictKeys = dict.keys();
     for (const key of dictKeys) {
         const val = dict.get(key);
         const action = val!.beginParse();
         const op = action.loadUint(MultisigParams.bitsize.op);
         if (op === MultisigOp.actions.update_multisig_params) {
-            if (dictKeys.length > 1) {
-                throw new Error('Only one update action emulation is supported');
-            }
-
             const threshold = action.loadUint(MultisigParams.bitsize.signerIndex);
             const signers = action
                 .loadRef()
@@ -155,18 +169,13 @@ export async function estimateExistingOrder({
                 .loadDict(Dictionary.Keys.Uint(8), Dictionary.Values.Address())
                 .values();
 
-            if (proposers.length !== 0) {
+            const config = { threshold, signers, proposers };
+
+            if (!validateMultisigConfig(config) && proposers.length !== 0) {
                 throw new Error('Proposers emulation is not supported');
             }
 
-            return {
-                type: 'update',
-                config: {
-                    threshold,
-                    signers,
-                    proposers
-                }
-            };
+            return { type: 'update', config };
         }
     }
 
@@ -211,6 +220,8 @@ export async function estimateOrderByOutgoingMessage(params: {
             sendMode: params.outgoing.sendMode
         }))
     );
+
+    assertNoNestedSelfCall(orderBodyCell, params.multisig.address);
 
     let emulation = await estimateOrderByBodyCell({
         api: params.api,
@@ -317,8 +328,10 @@ function hideMultisigCallFromEstimation(
     multisigAddress: string,
     estimation: { event: AccountEvent }
 ) {
+    let hidden = false;
     const actions = estimation.event.actions.filter(action => {
         if (
+            !hidden &&
             action.type === 'SmartContractExec' &&
             'smartContractExec' in action &&
             action.smartContractExec
@@ -333,6 +346,7 @@ function hideMultisigCallFromEstimation(
                 eventInfo.operation === 'MultisigExecute' &&
                 eventInfo.contract.address === multisigAddress
             ) {
+                hidden = true;
                 return false;
             }
         }

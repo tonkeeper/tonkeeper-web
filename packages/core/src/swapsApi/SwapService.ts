@@ -46,25 +46,6 @@ export async function fetchCrossSwapAssets(
     return response.assets.map(normalizeCrossSwapAsset);
 }
 
-/**
- * One catalog asset by its swaps-backend id, for assets the capped list
- * request leaves out. Resolves to `undefined` when the catalog doesn't know
- * the asset — not an error, the caller falls back to its defaults.
- */
-export async function fetchCrossSwapAsset(
-    baseUrl: string,
-    assetId: string,
-    query: Record<string, string> = {}
-): Promise<CrossSwapAsset | undefined> {
-    try {
-        const asset = await crosschainApi(baseUrl, query).getCrossSwapAsset({ assetId });
-        return normalizeCrossSwapAsset(asset);
-    } catch (e) {
-        if (e instanceof ResponseError && e.response.status === 404) return undefined;
-        throw e;
-    }
-}
-
 export interface CrossSwapDefaultPair {
     sourceAsset: CrossSwapAsset;
     destinationAsset: CrossSwapAsset;

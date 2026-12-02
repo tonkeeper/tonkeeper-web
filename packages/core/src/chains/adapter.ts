@@ -31,7 +31,7 @@ import {
  * sync, so chain-kit's lifecycle can't be awaited inline.
  */
 
-/** The web/wallet chain-id string for a `ChainId`; throws for chains chain-kit lacks. */
+/** The web/wallet chain-id string for a `ChainId`. */
 const chainStringOf = (id: ChainId): string => {
     switch (id) {
         case 'ton':
@@ -43,11 +43,7 @@ const chainStringOf = (id: ChainId): string => {
         case 'tron':
             return 'tron';
         case 'sol':
-            throw new NotImplementedError(
-                'sol',
-                'validateAddress',
-                'chain-kit has no Solana module'
-            );
+            return 'sol';
     }
 };
 
@@ -67,8 +63,8 @@ class ChainkitAdapter implements ChainAdapter {
         try {
             return chainkitWallet().validateAddress(addr, chainStringOf(this.chain));
         } catch {
-            // sol throws from chainStringOf(); malformed input that confuses
-            // chain-kit (rather than just returning false) also lands here.
+            // Malformed input that confuses chain-kit (rather than just
+            // returning false) lands here.
             return false;
         }
     }
@@ -91,9 +87,6 @@ class ChainkitAdapter implements ChainAdapter {
     }
 
     async deriveKeys(args: { mnemonic: string }): Promise<DerivedKeys> {
-        if (this.chain === 'sol') {
-            throw new NotImplementedError('sol', 'deriveKeys', 'chain-kit has no Solana module');
-        }
         if (this.chain === 'ton') {
             // TON addresses are wallet-version-aware (V4R2 vs V5R1 vs …) — the
             // address-from-mnemonic shape on this adapter can't pick a version.

@@ -16,6 +16,7 @@ import { useCanPromptTouchId } from '@tonkeeper/uikit/dist/state/password';
 import { TonConnectSubscription } from '../components/TonConnectSubscription';
 import { MultichainConnectSubscription } from '@tonkeeper/uikit/dist/pages/home/multichain/connect/MultichainConnectSubscription';
 import { MultichainBackgroundElements as MultichainSendListener } from '@tonkeeper/uikit/dist/pages/home/multichain/MultichainBackgroundElements';
+import { MultichainNewNetworksPrompt } from '@tonkeeper/uikit/dist/pages/home/multichain/newNetworks/MultichainNewNetworksPrompt';
 
 /** The listeners both account kinds need, in the order they've always mounted. */
 const SharedBackgroundElements = () => {
@@ -54,6 +55,7 @@ export const MultichainBackgroundElements = () => {
     return (
         <>
             <MultichainSendListener />
+            <MultichainNewNetworksPrompt />
             <SharedBackgroundElements />
         </>
     );

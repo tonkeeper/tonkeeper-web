@@ -26,6 +26,20 @@ const readRootDotEnv = (): Record<string, string> => {
     }
 };
 
+/**
+ * Vite `define` inlines `process.env` into the public bundle as an object
+ * literal, so only variables meant to ship may reach it.
+ */
+const isPublicEnvKey = (key: string) =>
+    key.startsWith('REACT_APP_') || key === 'WALLETCONNECT_PROJECT_ID' || key === 'NODE_ENV';
+
+const pickPublicEnv = (env: Record<string, string | undefined>): Record<string, string> =>
+    Object.fromEntries(
+        Object.entries(env).filter(
+            (entry): entry is [string, string] => isPublicEnvKey(entry[0]) && entry[1] !== undefined
+        )
+    );
+
 type DistDirectory = 'chrome' | 'firefox';
 
 export const BUILD_BASE_PATH = 'dist';
@@ -61,12 +75,11 @@ export class ExtensionBuilder {
         this.manifestVersion = manifestVersion;
         this.manifestVersionName = manifestVersionName;
 
-        const { PATH, ...baseEnv } = process.env;
-        this.env = {
+        this.env = pickPublicEnv({
             ...readRootDotEnv(),
-            ...baseEnv,
+            ...process.env,
             REACT_APP_DEV_MODE: this.isDevMode.toString()
-        } as Record<string, string>;
+        });
     }
 
     public async build(extraEnv: Record<string, string>) {
@@ -80,7 +93,7 @@ export class ExtensionBuilder {
                     mode: this.isDevMode ? 'development' : 'production',
                     configFile: config,
                     define: {
-                        'process.env': { ...this.env, ...extraEnv },
+                        'process.env': pickPublicEnv({ ...this.env, ...extraEnv }),
                         __APP_VERSION__: JSON.stringify(this.version),
                         __WALLETCONNECT_PROJECT_ID__: JSON.stringify(
                             extraEnv.WALLETCONNECT_PROJECT_ID ??

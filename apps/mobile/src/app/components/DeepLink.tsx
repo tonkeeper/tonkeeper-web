@@ -30,6 +30,8 @@ import {
 } from './RedirectToTonkeeperMobile';
 import { useTonTransactionNotification } from '@tonkeeper/uikit/dist/components/modals/TonTransactionNotificationControlled';
 import { errorMessage } from '@tonkeeper/core/dist/utils/types';
+import { TonAddressNetworkMismatchError } from '@tonkeeper/core/dist/utils/addressNetwork';
+import { useTranslation } from '@tonkeeper/uikit/dist/hooks/translation';
 import { useToast } from '@tonkeeper/uikit/dist/hooks/useNotification';
 import { tonConnectTonkeeperProAppName } from '@tonkeeper/core/dist/service/tonConnect/connectService';
 import { capacitorTonConnectInjectedConnector } from '../../libs/ton-connect/capacitor-injected-connector';
@@ -88,6 +90,7 @@ export const DeepLinkSubscription = () => {
     useMobileProPairSignerSubscription();
 
     const sdk = useAppSdk();
+    const { t } = useTranslation();
     useEffect(() => {
         return subscribeToSignerResponse(val => {
             sdk.uiEvents.emit('signerTxResponse', { method: 'signerTxResponse', params: val });
@@ -178,7 +181,10 @@ export const DeepLinkSubscription = () => {
             try {
                 onNewParamsReceived(await mutateAsync(url));
             } catch (e) {
-                unsupportedLinkError = errorMessage(e);
+                unsupportedLinkError =
+                    e instanceof TonAddressNetworkMismatchError
+                        ? t('address_network_mismatch')
+                        : errorMessage(e);
             }
 
             const modifiedUrl = modifyLinkScheme(url);
@@ -189,7 +195,7 @@ export const DeepLinkSubscription = () => {
                 notifyError(unsupportedLinkError);
             }
         });
-    }, [reset, onNewParamsReceived, mutateAsync, notifyError, trackDeeplinkOpen]);
+    }, [reset, onNewParamsReceived, mutateAsync, notifyError, trackDeeplinkOpen, t]);
 
     return (
         <>

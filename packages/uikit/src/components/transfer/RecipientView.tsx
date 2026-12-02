@@ -32,7 +32,7 @@ import { InputWithScanner } from '../fields/InputWithScanner';
 import { ShowAddress, useShowAddress } from './ShowAddress';
 import { useResolveDns } from '../../state/dns';
 import { Network } from '@tonkeeper/core/dist/entries/network';
-import { Address } from '@ton/core';
+import { isTonAddressForNetwork } from '@tonkeeper/core/dist/utils/addressNetwork';
 
 const Warning = styled(Body2)`
     user-select: none;
@@ -75,18 +75,10 @@ const seeIfValidTonRecipient = (recipient: BaseRecipient | DnsRecipient, tonNetw
         return true;
     }
 
-    try {
-        const parsed = Address.parseFriendly(recipient.address);
-        if (parsed.isTestOnly && tonNetwork === Network.MAINNET) {
-            return false;
-        }
-
-        return true;
-    } catch (_) {
-        //
-    }
-
-    return seeIfValidTonAddress(recipient.address);
+    return (
+        seeIfValidTonAddress(recipient.address) &&
+        isTonAddressForNetwork(recipient.address, tonNetwork)
+    );
 };
 
 const defaultRecipient = { address: '' };

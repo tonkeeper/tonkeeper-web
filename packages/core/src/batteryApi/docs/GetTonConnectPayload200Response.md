@@ -1,10 +1,12 @@
+
 # GetTonConnectPayload200Response
+
 
 ## Properties
 
-| Name      | Type   |
-| --------- | ------ |
-| `payload` | string |
+Name | Type
+------------ | -------------
+`payload` | string
 
 ## Example
 
@@ -27,5 +29,6 @@ const exampleParsed = JSON.parse(exampleJSON) as GetTonConnectPayload200Response
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

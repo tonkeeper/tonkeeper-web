@@ -17,7 +17,10 @@ export const purchaseTypeLabelKey: Record<BatteryPurchaseType, string> = {
     gift: 'battery_history_type_gift',
     'on-the-way-gift': 'battery_history_type_gift_on_the_way',
     ios: 'battery_history_type_ios',
-    android: 'battery_history_type_android'
+    android: 'battery_history_type_android',
+    grant: 'battery_history_type_grant',
+    migration: 'battery_history_type_migration',
+    'migration-out': 'battery_history_type_migration_out'
 };
 
 /** A gift still travelling to its recipient has no charge count yet, only the paid amount. */

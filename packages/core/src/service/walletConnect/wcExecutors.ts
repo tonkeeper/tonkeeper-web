@@ -11,6 +11,7 @@ import { MultichainFeeEstimation } from '../chainkit/multichainTransferService';
 import { getAccountSecret } from '../sign/secrets';
 import { inspectTronTransaction } from '../tron-blockchain/tron-transaction';
 import { WalletConnectNetwork } from './wcChains';
+import { solanaMessageText } from './wcRequestSummary';
 import {
     Eip712TypedData,
     WalletConnectEvmTransaction,
@@ -71,16 +72,23 @@ const getChainPrivateKeyHex = async (
     return hex.startsWith('0x') ? hex : `0x${hex}`;
 };
 
+/** EVM hex addresses compare case-insensitively; base58 TRON and Solana ones exactly. */
 const sameAddress = (network: WalletConnectNetwork, a: string, b: string): boolean => {
     const [left, right] = [a.trim(), b.trim()];
-    return network === 'tron' ? left === right : left.toLowerCase() === right.toLowerCase();
+    return network === 'tron' || network === 'sol'
+        ? left === right
+        : left.toLowerCase() === right.toLowerCase();
 };
+
+const isSolanaRequest = (request: WalletConnectRequestPayload): boolean =>
+    request.kind.startsWith('solana_');
 
 /**
  * Every request names the account it is addressed to — the message signer
  * parameter, a transaction's `from`, the TRON `address` and the owner of
  * the contract a TRON transaction carries — and it must be the address of
- * the key that signs. A missing address is a mismatch.
+ * the key that signs. A missing address is a mismatch, except on Solana,
+ * whose `pubkey` is optional and absent means the session account.
  */
 const assertRequestAddressedTo = async (
     mnemonic: string[],
@@ -88,7 +96,8 @@ const assertRequestAddressedTo = async (
 ): Promise<void> => {
     const wallet = await loadChainkitWallet();
     const ownAddress = wallet.deriveAddress(mnemonic.join(' '), request.network).address;
-    const addressed = [request.address];
+    const addressed =
+        isSolanaRequest(request) && request.address.trim() === '' ? [] : [request.address];
     if (request.kind === 'eth_signTransaction' || request.kind === 'eth_sendTransaction') {
         addressed.push(request.transaction.from ?? '');
     }
@@ -215,12 +224,77 @@ const signEvmTransaction = async (
     });
 };
 
+type SolanaSignedFields = Record<string, unknown>;
+
+/**
+ * Signs a Solana message (`Default`: base58 in, `{signature}` out) or a
+ * serialized transaction (`Transaction`: base64 in, `{signature,
+ * transaction}` out — signatures the dApp already placed are kept).
+ */
+const signSolana = async (
+    mnemonic: string[],
+    payload: string,
+    messageType: 'Default' | 'Transaction'
+): Promise<SolanaSignedFields> => {
+    const mediator = await getChainKitMediator('sol');
+    const signer = mediator.sign.message;
+    if (!signer) {
+        throw new Error('chain-kit has no Solana message signer');
+    }
+    const kit = chainkit();
+    const chain = chainKitChainOf('sol');
+    const wallet = kit.CryptoWallet.Companion.fromMnemonic(mnemonic.join(' '));
+    const json = unwrap(
+        await signer.sign(chain, wallet.getPrivateKey(chain), payload, kit.MessageType[messageType])
+    );
+    const fields: unknown = JSON.parse(json);
+    if (typeof fields !== 'object' || fields === null) {
+        throw new Error('chain-kit Solana signature is not a JSON object');
+    }
+    return fields as SolanaSignedFields;
+};
+
+const requireString = (fields: SolanaSignedFields, key: string): string => {
+    const value = fields[key];
+    if (typeof value !== 'string') {
+        throw new Error(`chain-kit Solana signature lacks ${key}`);
+    }
+    return value;
+};
+
+const signSolanaTransaction = async (
+    mnemonic: string[],
+    transaction: string
+): Promise<{ signature: string; transaction: string }> => {
+    const fields = await signSolana(mnemonic, transaction, 'Transaction');
+    return {
+        signature: requireString(fields, 'signature'),
+        transaction: requireString(fields, 'transaction')
+    };
+};
+
+const sendSolanaTransaction = async (mnemonic: string[], signed: string): Promise<string> => {
+    const mediator = await getChainKitMediator('sol');
+    const kit = chainkit();
+    const chain = chainKitChainOf('sol');
+    const wallet = kit.CryptoWallet.Companion.fromMnemonic(mnemonic.join(' '));
+    const account = kit.Account.Companion.owned(
+        wallet.getAddress(chain),
+        kit.Asset.Coin.Companion.of(chain),
+        wallet.getPublicKeyHex(chain),
+        ''
+    );
+    return unwrap(await mediator.transaction.sendRawTransaction(account, signed));
+};
+
 /**
  * Signs (and for `eth_sendTransaction`, broadcasts) a decoded WalletConnect
  * request with the multichain account's keys. The returned value is the
  * JSON-RPC `result` to relay back: a hex signature / signed-transaction /
- * tx hash for EVM methods, a signature string for `tron_signMessage`, and
- * the signed transaction object for `tron_signTransaction`.
+ * tx hash for EVM methods, a signature string for `tron_signMessage`, the
+ * signed transaction object for `tron_signTransaction`, and the Solana
+ * WalletConnect objects (`{signature}`, `{signature, transaction}`,
+ * `{transactions}`) for the `solana_*` methods.
  *
  * Resolving the mnemonic triggers the app's unlock flow (password prompt
  * or keychain), so this must run from a user-confirmed context.
@@ -281,6 +355,27 @@ export const executeWalletConnectRequestWithMnemonic = async (
                 privateKey: privateKey.slice(2)
             });
             return tronWeb.trx.sign(request.transaction as any);
+        }
+        case 'solana_signMessage': {
+            if (solanaMessageText(request.message) === undefined) {
+                throw new Error('solana_signMessage signs plain text only');
+            }
+            const fields = await signSolana(mnemonic, request.message, 'Default');
+            return { signature: requireString(fields, 'signature') };
+        }
+        case 'solana_signTransaction': {
+            return signSolanaTransaction(mnemonic, request.transaction);
+        }
+        case 'solana_signAndSendTransaction': {
+            const signed = await signSolanaTransaction(mnemonic, request.transaction);
+            return { signature: await sendSolanaTransaction(mnemonic, signed.transaction) };
+        }
+        case 'solana_signAllTransactions': {
+            const transactions: string[] = [];
+            for (const transaction of request.transactions) {
+                transactions.push((await signSolanaTransaction(mnemonic, transaction)).transaction);
+            }
+            return { transactions };
         }
         default: {
             const exhaustive: never = request;

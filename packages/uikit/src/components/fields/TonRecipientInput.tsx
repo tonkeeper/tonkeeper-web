@@ -238,6 +238,9 @@ export const useTonRecipientValidator = () => {
                         result: {
                             address: result.wallet.address,
                             dns: result.wallet,
+                            bounce: await userInputAddressIsBounceable(api, result.wallet.address, {
+                                batched: true
+                            }),
                             blockchain: BLOCKCHAIN_NAME.TON
                         }
                     };

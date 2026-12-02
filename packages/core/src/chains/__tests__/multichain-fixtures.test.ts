@@ -1,7 +1,12 @@
 /* eslint-disable import/no-extraneous-dependencies */
+import { mnemonicToSeed } from 'bip39';
+import { encodeBase58 } from 'ethers';
+import nacl from 'tweetnacl';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { ChainId, ensureReady, getAdapter } from '..';
+import { deriveED25519Path } from '../../service/ed25519';
+import { DEFAULT_BIP44_PATH } from '../derivation';
 
 beforeAll(() => ensureReady());
 
@@ -35,4 +40,16 @@ describe('multichain derivation fixtures', () => {
             expect(address).toBe(expected);
         }
     );
+});
+
+describe('Solana derivation path', () => {
+    it('DEFAULT_BIP44_PATH.sol is the path chain-kit derives the Solana address at', async () => {
+        const seed = await mnemonicToSeed(CANONICAL_BIP39);
+        const { key } = deriveED25519Path(DEFAULT_BIP44_PATH.sol, seed.toString('hex'));
+        const { publicKey } = nacl.sign.keyPair.fromSeed(new Uint8Array(key));
+
+        const { address } = await getAdapter('sol').deriveKeys({ mnemonic: CANONICAL_BIP39 });
+        expect(address).toBe(encodeBase58(publicKey));
+        expect(DEFAULT_BIP44_PATH.sol).toBe("m/44'/501'/0'/0'");
+    });
 });

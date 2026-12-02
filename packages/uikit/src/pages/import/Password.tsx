@@ -12,8 +12,10 @@ export const FinalView: FC<{ afterCompleted: () => void }> = ({ afterCompleted }
         setTimeout(afterCompleted, 3000);
     }, [client, afterCompleted]);
 
+    // The modal body is inset 64px at the top (close button) and 16px at the
+    // bottom; -mt-12 evens the insets so the content centers on the whole card.
     return (
-        <div className="flex flex-1 flex-col items-center justify-center text-center">
+        <div className="-mt-12 flex flex-1 flex-col items-center justify-center text-center">
             <CheckLottieIcon />
             <h2 className="text-h2 text-textPrimary">{t('check_words_success')}</h2>
         </div>

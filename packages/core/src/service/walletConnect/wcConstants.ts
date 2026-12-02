@@ -46,3 +46,14 @@ export const WC_EVM_METHODS = [
 export const WC_TRON_METHODS = ['tron_signMessage', 'tron_signTransaction'] as const;
 
 export const WC_EVM_EVENTS = ['chainChanged', 'accountsChanged'] as const;
+
+export const WC_SOLANA_METHODS = [
+    'solana_getAccounts',
+    'solana_requestAccounts',
+    'solana_signMessage',
+    'solana_signTransaction',
+    'solana_signAndSendTransaction',
+    'solana_signAllTransactions'
+] as const;
+
+export const WC_SOLANA_EVENTS = ['accountsChanged', 'chainChanged'] as const;

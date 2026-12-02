@@ -34,6 +34,20 @@ import {
     ExtraCurrencyTransferActionToJSON,
     ExtraCurrencyTransferActionToJSONTyped,
 } from './ExtraCurrencyTransferAction';
+import type { LoanRepaymentAction } from './LoanRepaymentAction';
+import {
+    LoanRepaymentActionFromJSON,
+    LoanRepaymentActionFromJSONTyped,
+    LoanRepaymentActionToJSON,
+    LoanRepaymentActionToJSONTyped,
+} from './LoanRepaymentAction';
+import type { LoanRequestAction } from './LoanRequestAction';
+import {
+    LoanRequestActionFromJSON,
+    LoanRequestActionFromJSONTyped,
+    LoanRequestActionToJSON,
+    LoanRequestActionToJSONTyped,
+} from './LoanRequestAction';
 import type { DepositStakeAction } from './DepositStakeAction';
 import {
     DepositStakeActionFromJSON,
@@ -195,6 +209,13 @@ import {
     GasRelayActionToJSON,
     GasRelayActionToJSONTyped,
 } from './GasRelayAction';
+import type { LoanIssueAction } from './LoanIssueAction';
+import {
+    LoanIssueActionFromJSON,
+    LoanIssueActionFromJSONTyped,
+    LoanIssueActionToJSON,
+    LoanIssueActionToJSONTyped,
+} from './LoanIssueAction';
 import type { AddExtensionAction } from './AddExtensionAction';
 import {
     AddExtensionActionFromJSON,
@@ -209,6 +230,13 @@ import {
     SetSignatureAllowedActionToJSON,
     SetSignatureAllowedActionToJSONTyped,
 } from './SetSignatureAllowedAction';
+import type { PoolRoundTransitionAction } from './PoolRoundTransitionAction';
+import {
+    PoolRoundTransitionActionFromJSON,
+    PoolRoundTransitionActionFromJSONTyped,
+    PoolRoundTransitionActionToJSON,
+    PoolRoundTransitionActionToJSONTyped,
+} from './PoolRoundTransitionAction';
 import type { SmartContractAction } from './SmartContractAction';
 import {
     SmartContractActionFromJSON,
@@ -390,6 +418,22 @@ export interface Action {
     /**
      * 
      */
+    loanRequest?: LoanRequestAction;
+    /**
+     * 
+     */
+    loanIssue?: LoanIssueAction;
+    /**
+     * 
+     */
+    loanRepayment?: LoanRepaymentAction;
+    /**
+     * 
+     */
+    poolRoundTransition?: PoolRoundTransitionAction;
+    /**
+     * 
+     */
     simplePreview: ActionSimplePreview;
     /**
      * 
@@ -434,6 +478,10 @@ export const ActionTypeEnum = {
     BuyXtr: 'BuyXTR',
     DepositXtr: 'DepositXTR',
     WithdrawXtr: 'WithdrawXTR',
+    LoanRequest: 'LoanRequest',
+    LoanIssue: 'LoanIssue',
+    LoanRepayment: 'LoanRepayment',
+    PoolRoundTransition: 'PoolRoundTransition',
     Unknown: 'Unknown',
 } as const;
 export type ActionTypeEnum = typeof ActionTypeEnum[keyof typeof ActionTypeEnum];
@@ -503,6 +551,10 @@ export function ActionFromJSONTyped(json: any, ignoreDiscriminator: boolean): Ac
         'withdrawXTR': json['WithdrawXTR'] == null ? undefined : WithdrawXTRActionFromJSON(json['WithdrawXTR']),
         'depositXTR': json['DepositXTR'] == null ? undefined : DepositXTRActionFromJSON(json['DepositXTR']),
         'buyXTR': json['BuyXTR'] == null ? undefined : BuyXTRActionFromJSON(json['BuyXTR']),
+        'loanRequest': json['LoanRequest'] == null ? undefined : LoanRequestActionFromJSON(json['LoanRequest']),
+        'loanIssue': json['LoanIssue'] == null ? undefined : LoanIssueActionFromJSON(json['LoanIssue']),
+        'loanRepayment': json['LoanRepayment'] == null ? undefined : LoanRepaymentActionFromJSON(json['LoanRepayment']),
+        'poolRoundTransition': json['PoolRoundTransition'] == null ? undefined : PoolRoundTransitionActionFromJSON(json['PoolRoundTransition']),
         'simplePreview': ActionSimplePreviewFromJSON(json['simple_preview']),
         'baseTransactions': json['base_transactions'],
     };
@@ -553,6 +605,10 @@ export function ActionToJSONTyped(value?: Action | null, ignoreDiscriminator: bo
         'WithdrawXTR': WithdrawXTRActionToJSON(value['withdrawXTR']),
         'DepositXTR': DepositXTRActionToJSON(value['depositXTR']),
         'BuyXTR': BuyXTRActionToJSON(value['buyXTR']),
+        'LoanRequest': LoanRequestActionToJSON(value['loanRequest']),
+        'LoanIssue': LoanIssueActionToJSON(value['loanIssue']),
+        'LoanRepayment': LoanRepaymentActionToJSON(value['loanRepayment']),
+        'PoolRoundTransition': PoolRoundTransitionActionToJSON(value['poolRoundTransition']),
         'simple_preview': ActionSimplePreviewToJSON(value['simplePreview']),
         'base_transactions': value['baseTransactions'],
     };

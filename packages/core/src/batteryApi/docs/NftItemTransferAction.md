@@ -1,16 +1,18 @@
+
 # NftItemTransferAction
+
 
 ## Properties
 
-| Name               | Type                                    |
-| ------------------ | --------------------------------------- |
-| `sender`           | [AccountAddress](AccountAddress.md)     |
-| `recipient`        | [AccountAddress](AccountAddress.md)     |
-| `nft`              | string                                  |
-| `comment`          | string                                  |
-| `encryptedComment` | [EncryptedComment](EncryptedComment.md) |
-| `payload`          | string                                  |
-| `refund`           | [Refund](Refund.md)                     |
+Name | Type
+------------ | -------------
+`sender` | [AccountAddress](AccountAddress.md)
+`recipient` | [AccountAddress](AccountAddress.md)
+`nft` | string
+`comment` | string
+`encryptedComment` | [EncryptedComment](EncryptedComment.md)
+`payload` | string
+`refund` | [Refund](Refund.md)
 
 ## Example
 
@@ -22,7 +24,7 @@ const example = {
   "sender": null,
   "recipient": null,
   "nft": ,
-  "comment": Hi! This is your salary.
+  "comment": Hi! This is your salary. 
 From accounting with love.,
   "encryptedComment": null,
   "payload": 0234de3e21d21b3ee21f3,
@@ -40,5 +42,6 @@ const exampleParsed = JSON.parse(exampleJSON) as NftItemTransferAction
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

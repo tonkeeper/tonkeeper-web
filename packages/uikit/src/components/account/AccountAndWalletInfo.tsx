@@ -2,8 +2,8 @@ import { Body2 } from '../Text';
 import { WalletEmoji } from '../shared/emoji/WalletEmoji';
 import { Dot } from '../Dot';
 import { formatAddress, toShortValue } from '@tonkeeper/core/dist/utils/common';
-import { Account } from '@tonkeeper/core/dist/entries/account';
-import { useActiveAccount, useActiveTonNetwork } from '../../state/wallet';
+import { Account, getNetworkByAccount } from '@tonkeeper/core/dist/entries/account';
+import { useActiveAccount } from '../../state/wallet';
 import { FC } from 'react';
 import { WalletId } from '@tonkeeper/core/dist/entries/wallet';
 import { AccountAndWalletBadgesGroup } from './AccountBadge';
@@ -62,7 +62,6 @@ export const AccountAndWalletInfo: FC<
     const { t } = useTranslation();
     let account: Account = useActiveAccount();
     let wallet = account.activeTonWallet;
-    const network = useActiveTonNetwork();
 
     if ('account' in props && props.account) {
         account = props.account;
@@ -93,7 +92,9 @@ export const AccountAndWalletInfo: FC<
                 <>
                     <Dot />
                     <AddressText>
-                        {toShortValue(formatAddress(wallet.rawAddress, network))}
+                        {toShortValue(
+                            formatAddress(wallet.rawAddress, getNetworkByAccount(account))
+                        )}
                     </AddressText>
                     <AccountAndWalletBadgesGroup account={account} walletId={wallet.id} />
                 </>

@@ -31,6 +31,10 @@ import IcChainBase20 from '../../icons/components/IcChainBase20';
 import IcChainArb20 from '../../icons/components/IcChainArb20';
 import IcChainBsc20 from '../../icons/components/IcChainBsc20';
 import IcChainTron20 from '../../icons/components/IcChainTron20';
+import IcChainSol20 from '../../icons/components/IcChainSol20';
+import IcChainPolygon20 from '../../icons/components/IcChainPolygon20';
+import IcChainAvalanche20 from '../../icons/components/IcChainAvalanche20';
+import IcChainRobinhood20 from '../../icons/components/IcChainRobinhood20';
 
 /**
  * Temporary showcase page for the `primitives/` UI kit. DEV-only — wired into
@@ -480,6 +484,26 @@ const ChainBadgeOverlayShowcase = () => (
         </Tile>
         <Tile label="Tron">
             <ChainBadgeOverlay icon={<IcChainTron20 />}>
+                <SampleTokenIcon />
+            </ChainBadgeOverlay>
+        </Tile>
+        <Tile label="Solana">
+            <ChainBadgeOverlay icon={<IcChainSol20 />}>
+                <SampleTokenIcon />
+            </ChainBadgeOverlay>
+        </Tile>
+        <Tile label="Polygon">
+            <ChainBadgeOverlay icon={<IcChainPolygon20 />}>
+                <SampleTokenIcon />
+            </ChainBadgeOverlay>
+        </Tile>
+        <Tile label="Avalanche">
+            <ChainBadgeOverlay icon={<IcChainAvalanche20 />}>
+                <SampleTokenIcon />
+            </ChainBadgeOverlay>
+        </Tile>
+        <Tile label="Robinhood">
+            <ChainBadgeOverlay icon={<IcChainRobinhood20 />}>
                 <SampleTokenIcon />
             </ChainBadgeOverlay>
         </Tile>

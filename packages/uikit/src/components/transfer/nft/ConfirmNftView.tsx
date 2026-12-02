@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 
+import { ResponseError } from '@tonkeeper/core/dist/2faApi';
 import { NftItem } from '@tonkeeper/core/dist/tonApiV2';
 import React, { FC, ReactNode, useEffect, useMemo, useState } from 'react';
 import { useAppContext } from '../../../hooks/appContext';
@@ -213,6 +214,9 @@ const useSendNft = (
             });
         } catch (e) {
             await notifyError(e);
+            if (e instanceof ResponseError) {
+                throw e;
+            }
         }
 
         await invalidateAccountQueries();

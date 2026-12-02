@@ -1,23 +1,25 @@
+
 # NftItem
+
 
 ## Properties
 
-| Name          | Type                                         |
-| ------------- | -------------------------------------------- |
-| `address`     | string                                       |
-| `index`       | number                                       |
-| `owner`       | [AccountAddress](AccountAddress.md)          |
-| `collection`  | [NftItemCollection](NftItemCollection.md)    |
-| `verified`    | boolean                                      |
-| `metadata`    | { [key: string]: any; }                      |
-| `sale`        | [Sale](Sale.md)                              |
-| `previews`    | [Array&lt;ImagePreview&gt;](ImagePreview.md) |
-| `dns`         | string                                       |
-| `approvedBy`  | Array&lt;string&gt;                          |
-| `includeCnft` | boolean                                      |
-| `trust`       | [TrustType](TrustType.md)                    |
-| `codeHash`    | string                                       |
-| `dataHash`    | string                                       |
+Name | Type
+------------ | -------------
+`address` | string
+`index` | number
+`owner` | [AccountAddress](AccountAddress.md)
+`collection` | [NftItemCollection](NftItemCollection.md)
+`verified` | boolean
+`metadata` | { [key: string]: any; }
+`sale` | [Sale](Sale.md)
+`previews` | [Array&lt;ImagePreview&gt;](ImagePreview.md)
+`dns` | string
+`approvedBy` | Array&lt;string&gt;
+`includeCnft` | boolean
+`trust` | [TrustType](TrustType.md)
+`codeHash` | string
+`dataHash` | string
 
 ## Example
 
@@ -53,5 +55,6 @@ const exampleParsed = JSON.parse(exampleJSON) as NftItem
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

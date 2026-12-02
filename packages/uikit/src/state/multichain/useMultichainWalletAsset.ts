@@ -1,13 +1,13 @@
 import BigNumber from 'bignumber.js';
 import { useQuery } from '@tanstack/react-query';
 
-import { ChainId } from '@tonkeeper/core/dist/chains/types';
 import {
     AssetDetailsAsset,
     getTradingAssetsByIds,
     TradingMarketAsset
 } from '@tonkeeper/core/dist/service/tradingService';
 import {
+    chainIdFromAssetId,
     getMultichainWalletAsset,
     isForeignAccountAsset,
     MultichainApiHttpError,
@@ -33,30 +33,6 @@ export interface MultichainWalletAssetData {
      */
     isError: boolean;
     refetch: () => void;
-}
-
-function chainIdFromAssetId(assetId: string): ChainId | undefined {
-    const head = assetId.split('/')[0];
-    switch (head) {
-        case 'ton':
-            return 'ton';
-        case 'tron':
-            return 'tron';
-        case 'eth':
-        case 'evm':
-        case 'arb':
-        case 'base':
-        case 'bsc':
-        case 'polygon':
-        case 'avalanche':
-            return 'evm';
-        case 'btc':
-            return 'btc';
-        case 'sol':
-            return 'sol';
-        default:
-            return undefined;
-    }
 }
 
 /**

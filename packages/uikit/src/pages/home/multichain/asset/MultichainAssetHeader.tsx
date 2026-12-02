@@ -8,7 +8,7 @@ import { useTranslation } from '../../../../hooks/translation';
 import { MultichainRoute } from '../../../../libs/routes';
 import IcVerification16 from '../../../../icons/components/IcVerification16';
 import { BackButton } from '../../../../primitives/BackButton';
-import { networkLabel, parseAssetIdHead } from '../multichain-utils';
+import { networkFullLabel, parseAssetIdHead } from '../multichain-utils';
 import { MultichainAssetFavoriteButton } from './MultichainAssetFavoriteButton';
 import { MultichainAssetMenu } from './MultichainAssetMenu';
 
@@ -46,7 +46,7 @@ export const MultichainAssetHeader: FC<{
                     )}
                 </div>
                 <div {...mask({ w: 55 })} className="text-body2 text-textSecondary">
-                    {networkLabel(network)}
+                    {networkFullLabel(network)}
                 </div>
             </div>
             <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">

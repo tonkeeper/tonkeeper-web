@@ -60,10 +60,20 @@ export const WalletConnectConfirmSheet: FC<{
             {
                 onSuccess: () => {
                     // Signing requests answer the dapp without touching the
-                    // chain; only eth_sendTransaction broadcasts.
-                    if (request.kind !== 'eth_sendTransaction') return;
-                    const summary = summarizeEvmTransaction(request.transaction);
-                    const isPlainTransfer = summary.kind === 'transfer';
+                    // chain; only the send methods broadcast.
+                    if (
+                        request.kind !== 'eth_sendTransaction' &&
+                        request.kind !== 'solana_signAndSendTransaction'
+                    ) {
+                        return;
+                    }
+                    // A Solana transaction is opaque to the wallet, so it
+                    // reports as a contract call without an amount.
+                    const summary =
+                        request.kind === 'eth_sendTransaction'
+                            ? summarizeEvmTransaction(request.transaction)
+                            : undefined;
+                    const isPlainTransfer = summary?.kind === 'transfer';
                     trackTransactionSent({
                         category: isPlainTransfer ? 'transfer' : 'call',
                         category_detail: isPlainTransfer ? 'coin' : 'unknown',
@@ -72,7 +82,9 @@ export const WalletConnectConfirmSheet: FC<{
                         asset: nativeAsset?.assetId
                             ? normalizeAnalyticsAssetId(nativeAsset.assetId)
                             : nativeCoinAssetId(request.network, Network.MAINNET),
-                        amount: summary.value ? toAnalyticsAmount(summary.value, coin.decimals) : 0,
+                        amount: summary?.value
+                            ? toAnalyticsAmount(summary.value, coin.decimals)
+                            : 0,
                         fee_asset: 'coin',
                         initiated_by: 'walletconnect',
                         ...(dappUrl && { dapp_url: dappUrl })

@@ -203,7 +203,7 @@ test('a TON transfer shows the comment', async ({ mount, page }) => {
 test('swap shows both legs and their networks', async ({ mount, page }) => {
     await mount(<MultichainHistoryDetail activity={swap} isOpen onClose={noop} />);
     await expect(page.getByText('Swapped on', { exact: false })).toBeVisible();
-    await expect(page.getByText('Base → BNB Smart Chain')).toBeVisible();
+    await expect(page.getByText('Base → BSC')).toBeVisible();
 });
 
 test('pending shows the status without a cancel affordance', async ({ mount, page }) => {

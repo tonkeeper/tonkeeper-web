@@ -1,0 +1,73 @@
+{
+    "ticket": "TK-5536",
+    "cases": [
+        {
+            "id": "C1",
+            "type": "smoke",
+            "title": "A WalletConnect dApp request opens one confirm sheet",
+            "wallet": "A",
+            "precondition": "Wallet A is connected to a WalletConnect test dApp on EVM",
+            "steps": ["The dApp sends one personal_sign request"],
+            "expected": "One confirm sheet opens for the request",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C2",
+            "type": "positive",
+            "title": "A request re-sent with the same topic and id opens no second sheet",
+            "wallet": "A",
+            "precondition": "Wallet A is connected to a WalletConnect test dApp; the C1 sheet is open",
+            "steps": [
+                "The dApp sends a second request while the first one is not answered (WalletKit emits the first request again)"
+            ],
+            "expected": "Only one confirm sheet is on screen, and it shows the first request",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C3",
+            "type": "positive",
+            "title": "Distinct requests open one after another",
+            "wallet": "A",
+            "precondition": "Two distinct requests are pending (C2)",
+            "steps": ["Reject the first request in its sheet"],
+            "expected": "The sheet of the second request opens after the first closes; the dApp receives a rejection for the first",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C4",
+            "type": "negative",
+            "title": "After all requests are answered, no sheet opens again",
+            "wallet": "A",
+            "precondition": "C3 done",
+            "steps": ["Reject the second request", "Wait 10 seconds"],
+            "expected": "No confirm sheet is open; the dApp receives a rejection for both requests",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C5",
+            "type": "edge",
+            "title": "A dApp disconnect drops its queued requests",
+            "wallet": "A",
+            "precondition": "Two requests from one dApp are pending",
+            "steps": ["The dApp disconnects the session"],
+            "expected": "The confirm sheets close and do not open again",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C6",
+            "type": "smoke",
+            "title": "Legacy TON wallet home still works",
+            "wallet": "B",
+            "precondition": "Wallet B is active",
+            "steps": ["Open the home screen"],
+            "expected": "The home screen shows the balance and no page error",
+            "verify": "assert",
+            "money": null
+        }
+    ]
+}

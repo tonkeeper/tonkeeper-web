@@ -53,6 +53,7 @@ export class TwoFAMessageSender implements ISender {
     }
 
     public async send(outgoing: WalletOutgoingMessage) {
+        this.assertNoMessageToOwnPlugin(outgoing.messages);
         const params = await this.toPluginExternalParams(outgoing);
 
         const res = await new MessageApi(this.api.twoFaApi).sendMessage({
@@ -78,6 +79,7 @@ export class TwoFAMessageSender implements ISender {
     }
 
     public async estimate(outgoing: WalletOutgoingMessage) {
+        this.assertNoMessageToOwnPlugin(outgoing.messages);
         const transferBody = await this.toTransferBody({
             sendMode: outgoing.sendMode,
             messages: await this.addRefillMessageIfNeeded(outgoing.messages)
@@ -212,6 +214,16 @@ export class TwoFAMessageSender implements ISender {
         await new BlockchainApi(this.api.tonApi.tonApiV2).sendBlockchainMessage({
             sendBlockchainMessageRequest: { boc: ext.toBoc().toString('base64') }
         });
+    }
+
+    private assertNoMessageToOwnPlugin(messages: MessageRelaxed[]) {
+        const plugin = Address.parse(this.pluginAddress);
+        const hasOwnPluginMessage = messages.some(
+            m => m.info.type === 'internal' && m.info.dest.equals(plugin)
+        );
+        if (hasOwnPluginMessage) {
+            throw new Error('Messages to the 2FA plugin of this wallet are not allowed');
+        }
     }
 
     private async addRefillMessageIfNeeded(messages: MessageRelaxed[]): Promise<MessageRelaxed[]> {

@@ -1,7 +1,13 @@
 import { AccountMultichain } from '../../entries/account';
 import { orderMultichainChains } from '../../chains/multichain-chain-order';
 import { ChainKitNetwork } from '../chainkit/chainKitClient';
-import { WC_EVM_EVENTS, WC_EVM_METHODS, WC_TRON_METHODS } from './wcConstants';
+import {
+    WC_EVM_EVENTS,
+    WC_EVM_METHODS,
+    WC_SOLANA_EVENTS,
+    WC_SOLANA_METHODS,
+    WC_TRON_METHODS
+} from './wcConstants';
 
 /**
  * Networks reachable over WalletConnect. TON dApps connect via TonConnect
@@ -15,7 +21,20 @@ const CAIP_CHAIN: Record<WalletConnectNetwork, string> = {
     base: 'eip155:8453',
     arb: 'eip155:42161',
     bsc: 'eip155:56',
-    tron: 'tron:0x2b6653dc'
+    polygon: 'eip155:137',
+    avax: 'eip155:43114',
+    robinhood: 'eip155:4663',
+    tron: 'tron:0x2b6653dc',
+    sol: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'
+};
+
+/**
+ * Identifiers dApps still request a network under besides the advertised
+ * one: older Solana adapters name mainnet by its pre-1.0 genesis hash.
+ * Matched case-sensitively — Solana references are base58.
+ */
+const LEGACY_CAIP_CHAINS: Partial<Record<WalletConnectNetwork, string[]>> = {
+    sol: ['solana:4sGjMW1sUnHzSxGspuhpqLDx6wiyjNtZ']
 };
 
 export const WALLET_CONNECT_NETWORKS = orderMultichainChains(
@@ -24,21 +43,29 @@ export const WALLET_CONNECT_NETWORKS = orderMultichainChains(
 
 export const caipChainOf = (network: WalletConnectNetwork): string => CAIP_CHAIN[network];
 
+/** Every CAIP-2 identifier the network answers to, the advertised one first. */
+export const caipChainsOf = (network: WalletConnectNetwork): string[] => [
+    CAIP_CHAIN[network],
+    ...(LEGACY_CAIP_CHAINS[network] ?? [])
+];
+
 export const networkOfCaipChain = (caipChain: string): WalletConnectNetwork | undefined =>
-    WALLET_CONNECT_NETWORKS.find(network => CAIP_CHAIN[network] === caipChain);
+    WALLET_CONNECT_NETWORKS.find(network => caipChainsOf(network).includes(caipChain));
 
 /** Decimal EIP-155 chain id (`1`, `56`, …) as ERC-681 links carry it. */
 export const networkOfEip155ChainId = (chainId: number): WalletConnectNetwork | undefined =>
     networkOfCaipChain(`eip155:${chainId}`);
 
-const EVM_NETWORKS = WALLET_CONNECT_NETWORKS.filter(network => network !== 'tron');
+export const WALLET_CONNECT_EVM_NETWORKS = WALLET_CONNECT_NETWORKS.filter(network =>
+    CAIP_CHAIN[network].startsWith('eip155:')
+);
 
 /** Hex-encoded EIP-155 chain id (`0x1`) as seen by the injected EVM provider. */
 export const evmHexChainIdOf = (network: WalletConnectNetwork): string =>
     `0x${Number(CAIP_CHAIN[network].split(':')[1]).toString(16)}`;
 
 export const networkOfEvmHexChainId = (chainId: string): WalletConnectNetwork | undefined =>
-    EVM_NETWORKS.find(network => evmHexChainIdOf(network) === chainId.toLowerCase());
+    WALLET_CONNECT_EVM_NETWORKS.find(network => evmHexChainIdOf(network) === chainId.toLowerCase());
 
 export interface WalletConnectNamespace {
     chains: string[];
@@ -60,7 +87,7 @@ export const buildSupportedNamespaces = (
 
     const evmWallet = account.getWalletByChain('evm');
     if (evmWallet && 'rawAddress' in evmWallet) {
-        const chains = WALLET_CONNECT_NETWORKS.filter(n => n !== 'tron').map(caipChainOf);
+        const chains = WALLET_CONNECT_EVM_NETWORKS.map(caipChainOf);
         namespaces.eip155 = {
             chains,
             methods: [...WC_EVM_METHODS],
@@ -77,6 +104,17 @@ export const buildSupportedNamespaces = (
             methods: [...WC_TRON_METHODS],
             events: [],
             accounts: [`${chain}:${tronWallet.rawAddress}`]
+        };
+    }
+
+    const solWallet = account.getWalletByChain('sol');
+    if (solWallet && 'rawAddress' in solWallet) {
+        const chains = caipChainsOf('sol');
+        namespaces.solana = {
+            chains,
+            methods: [...WC_SOLANA_METHODS],
+            events: [...WC_SOLANA_EVENTS],
+            accounts: chains.map(chain => `${chain}:${solWallet.rawAddress}`)
         };
     }
 
@@ -103,16 +141,15 @@ export const proposalNetworks = (
 ): WalletConnectNetwork[] => {
     const requested = new Set(
         [
-            ...Object.values(proposalParams.requiredNamespaces),
-            ...Object.values(proposalParams.optionalNamespaces ?? {})
-        ].flatMap(namespace => namespace.chains ?? [])
+            ...Object.entries(proposalParams.requiredNamespaces),
+            ...Object.entries(proposalParams.optionalNamespaces ?? {})
+        ].flatMap(([key, namespace]) => (key.includes(':') ? [key] : namespace.chains ?? []))
     );
     const supported = buildSupportedNamespaces(account);
     const offered = new Set(Object.values(supported).flatMap(namespace => namespace.chains ?? []));
-    return WALLET_CONNECT_NETWORKS.filter(network => {
-        const chain = caipChainOf(network);
-        return requested.has(chain) && offered.has(chain);
-    });
+    return WALLET_CONNECT_NETWORKS.filter(network =>
+        caipChainsOf(network).some(chain => requested.has(chain) && offered.has(chain))
+    );
 };
 
 /**
@@ -133,4 +170,24 @@ export const sessionNetworks = (namespaces: {
         }
     }
     return WALLET_CONNECT_NETWORKS.filter(network => granted.has(network));
+};
+
+/**
+ * Addresses a session granted on `network`, under any of the network's
+ * CAIP-2 identifiers, without duplicates.
+ */
+export const sessionAddressesOn = (
+    namespaces: { [namespace: string]: { accounts: string[] } },
+    network: WalletConnectNetwork
+): string[] => {
+    const identifiers = caipChainsOf(network);
+    const addresses = Object.values(namespaces).flatMap(namespace =>
+        namespace.accounts.flatMap(account => {
+            const parts = account.split(':');
+            return identifiers.includes(parts.slice(0, 2).join(':'))
+                ? [parts.slice(2).join(':')]
+                : [];
+        })
+    );
+    return [...new Set(addresses)];
 };

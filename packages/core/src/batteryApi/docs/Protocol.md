@@ -1,11 +1,13 @@
+
 # Protocol
+
 
 ## Properties
 
-| Name    | Type   |
-| ------- | ------ |
-| `name`  | string |
-| `image` | string |
+Name | Type
+------------ | -------------
+`name` | string
+`image` | string
 
 ## Example
 
@@ -29,5 +31,6 @@ const exampleParsed = JSON.parse(exampleJSON) as Protocol
 console.log(exampleParsed)
 ```
 
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints)
-[[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+

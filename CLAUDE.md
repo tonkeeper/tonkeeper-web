@@ -449,7 +449,7 @@ defined (flat **or** nested) in the other namespace; `yarn lint:i18n` will not c
 export GITHUB_TOKEN=<your-token>
 yarn workspace @tonkeeper/core generate:tonkeeperApi   # tonendpoint_backend
 yarn workspace @tonkeeper/core generate:2faApi          # tonkeeper_2fa_backend
-yarn workspace @tonkeeper/core generate:batteryApi      # custodial-battery
+yarn workspace @tonkeeper/core generate:batteryApi      # mobile_private shared/api/battery.yaml
 yarn workspace @tonkeeper/core generate:pro             # pro_backend
 yarn workspace @tonkeeper/core generate:tonConsoleApi   # tonconsole_backend
 yarn workspace @tonkeeper/core generate:swapsApi        # swaps_backend_go (Swap/Onramp/Exchange/P2p)
@@ -464,6 +464,9 @@ full model set. To regenerate against a feature branch instead of `main`, set
 ```sh
 SWAPS_BACKEND_BRANCH=multichain-ramps yarn workspace @tonkeeper/core generate:swapsApi
 ```
+
+`generate:batteryApi` reads the spec from the `dev` branch of mobile_private, the copy the native
+apps sync from the backend; `BATTERY_SPEC_BRANCH` picks another branch.
 
 `generate:analytics` takes the same kind of override — `ANALYTICS_SCHEMAS_BRANCH` — for trying a
 proposed event out in the client before its schema PR is merged:

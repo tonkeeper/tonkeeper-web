@@ -1,6 +1,6 @@
 import queryString from 'query-string';
 
-import { TransferInitParams } from '../AppSdk';
+import { MultichainTransferInitParams, TransferInitParams } from '../AppSdk';
 import { BLOCKCHAIN_NAME } from '../entries/crypto';
 import {
     parseAssetIdTransfer,
@@ -9,6 +9,7 @@ import {
 } from './deeplinkingService';
 import { resolveMultichainTransferIntent } from './multichainTransferIntent';
 import { MultichainWalletAsset } from './multichainWalletService';
+import { decimalAmountToAtomicUnits, parseSolanaTransferLink } from './solanaTransferLink';
 
 export type ScannedTransfer =
     | { kind: 'transfer'; payload: TransferInitParams }
@@ -53,7 +54,8 @@ const queryParam = (query: queryString.ParsedQuery, name: string): string | unde
 /**
  * Reads a value scanned on the multichain send form as the transfer link
  * it may be — TON (`ton://transfer/…`, `tonkeeper://…`, universal links,
- * `asset_id` links), ERC-681 `ethereum:` and `tron:` — producing the
+ * `asset_id` links), ERC-681 `ethereum:`, Solana Pay `solana:` and
+ * `tron:` — producing the
  * transfer payload that `resolveMultichainTransferIntent` resolves
  * against the asset being sent. Anything else is handed back as text.
  *
@@ -68,6 +70,14 @@ export function parseScannedTransfer(
     const ethereum = parseEthereumTransferLink(value);
     if (ethereum) {
         return { kind: 'transfer', payload: { ...ethereum, from: 'qr-code', origin: 'qr_code' } };
+    }
+
+    const solana = parseSolanaTransferLink(value);
+    if (solana) {
+        return { kind: 'transfer', payload: { ...solana, from: 'qr-code', origin: 'qr_code' } };
+    }
+    if (value.toLowerCase().startsWith('solana:')) {
+        return { kind: 'unsupported' };
     }
 
     const tonAddress = tonTransferAddress(value);
@@ -125,6 +135,32 @@ export function parseScannedTransfer(
     return { kind: 'text', value };
 }
 
+const hasDecimalAmount = (
+    payload: TransferInitParams
+): payload is MultichainTransferInitParams & { decimalAmount: string } =>
+    'decimalAmount' in payload &&
+    (payload as MultichainTransferInitParams).decimalAmount !== undefined;
+
+/**
+ * Turns a payload's whole-unit `decimalAmount` into the atomic `amount`
+ * the intent resolver reads, using the decimals of the asset it pins.
+ * When the wallet doesn't hold that asset the amount is dropped and the
+ * resolver reports the asset as unavailable. `null` means the amount is
+ * finer than the asset allows: the link cannot be honoured exactly and
+ * is rejected rather than rounded.
+ */
+export function settleDecimalAmount(
+    payload: TransferInitParams,
+    assets: MultichainWalletAsset[]
+): TransferInitParams | null {
+    if (!hasDecimalAmount(payload)) return payload;
+    const { decimalAmount, ...rest } = payload;
+    const asset = assets.find(a => a.assetId === payload.assetId);
+    if (!asset) return rest;
+    const amount = decimalAmountToAtomicUnits(decimalAmount, asset.decimals);
+    return amount === null ? null : { ...rest, amount };
+}
+
 export type ScannedSendForm =
     | { kind: 'form'; toAddress: string; amountDisplay?: string; comment?: string }
     | { kind: 'expired' }
@@ -145,7 +181,10 @@ export function scannedSendForm(
     if (parsed.kind === 'expired' || parsed.kind === 'unsupported') return parsed;
     if (parsed.kind === 'text') return { kind: 'form', toAddress: parsed.value };
 
-    const intent = resolveMultichainTransferIntent(parsed.payload, [asset]);
+    const payload = settleDecimalAmount(parsed.payload, [asset]);
+    if (payload === null) return { kind: 'unsupported' };
+
+    const intent = resolveMultichainTransferIntent(payload, [asset]);
     return {
         kind: 'form',
         toAddress: intent.form.toAddress ?? '',

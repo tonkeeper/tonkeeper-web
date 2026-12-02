@@ -11,20 +11,24 @@ describe('multichain chain display order', () => {
     it('matches the native apps order', () => {
         expect(MULTICHAIN_CHAIN_DISPLAY_ORDER).toEqual([
             'ton',
-            'tron',
             'eth',
-            'btc',
-            'base',
             'bsc',
-            'arb'
+            'sol',
+            'tron',
+            'arb',
+            'robinhood',
+            'btc',
+            'polygon',
+            'base',
+            'avax'
         ]);
     });
 
     it('orders and deduplicates subsets while trailing unknown chains', () => {
         expect(orderMultichainChains(['arb', 'unknown', 'eth', 'ton', 'tron', 'eth'])).toEqual([
             'ton',
-            'tron',
             'eth',
+            'tron',
             'arb',
             'unknown'
         ]);
@@ -34,11 +38,14 @@ describe('multichain chain display order', () => {
         expect(networksOfChains(['btc', 'evm', 'ton'])).toEqual([
             'ton',
             'eth',
-            'btc',
-            'base',
             'bsc',
-            'arb'
+            'arb',
+            'robinhood',
+            'btc',
+            'polygon',
+            'base',
+            'avax'
         ]);
-        expect(networksOfChains(['sol'])).toEqual([]);
+        expect(networksOfChains(['sol'])).toEqual(['sol']);
     });
 });

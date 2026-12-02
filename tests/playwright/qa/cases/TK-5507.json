@@ -1,0 +1,115 @@
+{
+    "ticket": "TK-5507",
+    "cases": [
+        {
+            "id": "C1",
+            "type": "smoke",
+            "title": "A dApp with a plain manifest URL still connects through the proxy",
+            "wallet": "A",
+            "precondition": "Web app unlocked with wallet A; a test dApp whose manifest URL encodes to base64 without + or /",
+            "steps": ["Open the dApp connect link", "Wait for the connect request screen"],
+            "expected": "Connect request shows the dApp name and icon from the manifest; no manifest error",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C2",
+            "type": "smoke",
+            "title": "Manifest proxy request is sent and answered with 200",
+            "wallet": "B",
+            "precondition": "Web app unlocked with wallet B; network requests are recorded",
+            "steps": ["Open a TonConnect connect link", "Inspect the request to c.tonapi.io"],
+            "expected": "One manifest request to c.tonapi.io returns 200",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C3",
+            "type": "positive",
+            "title": "Manifest URL whose base64 contains + loads through the proxy",
+            "wallet": "both",
+            "precondition": "A manifest URL whose btoa() output contains '+' (for example a URL with a '>' or '~' path character sequence); dApp serves that manifest",
+            "steps": ["Open the connect link for that manifest", "Read the proxy request URL"],
+            "expected": "Proxy URL contains '-' where '+' was, no '+' and no space in the encoded part; proxy returns 200 and the connect screen shows the dApp name and icon",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C4",
+            "type": "positive",
+            "title": "Manifest URL whose base64 contains / loads through the proxy",
+            "wallet": "both",
+            "precondition": "A manifest URL whose btoa() output contains '/' (for example a URL with '?' sequences); dApp serves that manifest",
+            "steps": ["Open the connect link for that manifest", "Read the proxy request URL"],
+            "expected": "Proxy URL contains '_' where '/' was, no raw '/' in the encoded part; proxy returns 200 and the connect screen shows the dApp name and icon",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C5",
+            "type": "positive",
+            "title": "Manifest URL with both + and / loads and padding is kept",
+            "wallet": "A",
+            "precondition": "A manifest URL whose base64 contains both '+' and '/' and ends with '=' or '=='",
+            "steps": ["Open the connect link", "Read the proxy request URL"],
+            "expected": "Encoded part uses only URL-safe characters (A-Z a-z 0-9 - _) plus trailing '=' padding; the padding is still present; manifest loads",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C6",
+            "type": "negative",
+            "title": "Unreachable manifest shows a connect error, not a hang",
+            "wallet": "A",
+            "precondition": "A manifest URL that returns 404",
+            "steps": ["Open the connect link"],
+            "expected": "The app shows the manifest-load error state; no crash; proxy URL is still URL-safe",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C7",
+            "type": "negative",
+            "title": "Encoded manifest URL never contains a literal space or raw +",
+            "wallet": "B",
+            "precondition": "Several manifest URLs whose base64 contains + (run the connect for each)",
+            "steps": ["Open each connect link", "Check each proxy request URL"],
+            "expected": "No proxy request contains '+' or '%20' in the encoded manifest parameter",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C8",
+            "type": "edge",
+            "title": "Manifest URL whose base64 needs 0, 1 and 2 padding characters",
+            "wallet": "A",
+            "precondition": "Three manifest URLs with lengths giving no padding, '=' and '=='",
+            "steps": ["Connect to each dApp in turn", "Check each proxy request URL"],
+            "expected": "Padding is kept exactly as btoa() produced it in all three; every manifest loads",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C9",
+            "type": "edge",
+            "title": "Manifest URL with a long query string and non-ASCII-safe characters",
+            "wallet": "B",
+            "precondition": "Manifest URL over 200 characters with a query string with ?, &, = and ~",
+            "steps": ["Open the connect link", "Check the proxy request"],
+            "expected": "Manifest loads; decoding the proxy parameter (swap - to +, _ to /) gives the original manifest URL",
+            "verify": "assert",
+            "money": null
+        },
+        {
+            "id": "C10",
+            "type": "edge",
+            "title": "Reconnect to an already connected dApp with a + manifest",
+            "wallet": "A",
+            "precondition": "dApp from C3 already connected",
+            "steps": ["Reload the web app", "Open the dApp connected list in settings"],
+            "expected": "The dApp shows its name and icon; no manifest error",
+            "verify": "assert",
+            "money": null
+        }
+    ]
+}
