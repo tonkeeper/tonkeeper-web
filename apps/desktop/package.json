@@ -56,7 +56,7 @@
         "@vercel/webpack-asset-relocator-loader": "1.7.3",
         "autoprefixer": "^10.4.20",
         "css-loader": "^6.0.0",
-        "electron": "^41.10.3",
+        "electron": "^45.5.0",
         "eslint": "^8.0.1",
         "eslint-plugin-import": "^2.25.0",
         "node-loader": "^2.0.0",
@@ -67,7 +67,7 @@
         "ts-loader": "^9.2.2",
         "ts-node": "^10.0.0",
         "typescript": "^4.9.4",
-        "vitest": "^3.2.4",
+        "vitest": "^5.1.2",
         "webpack": "^5.104.0"
     },
     "dependencies": {
@@ -81,7 +81,7 @@
         "electron-log": "^5.0.1",
         "electron-store": "^8.1.0",
         "eventsource": "^4.0.0",
-        "i18next": "^23.7.7",
+        "i18next": "^27.2.10",
         "keytar": "^7.9.0",
         "node-polyfill-webpack-plugin": "^4.1.0",
         "os-locale": "^6.0.2",
