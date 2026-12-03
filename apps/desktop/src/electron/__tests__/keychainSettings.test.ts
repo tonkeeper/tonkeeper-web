@@ -882,18 +882,19 @@ describe('keychainSettings unfinished sealing', () => {
         expect(savedState()?.sealPending).toBe(true);
     });
 
-    it('keeps the pending state over a restart and clears it once a check seals the rest', async () => {
+    it('keeps the pending state over restarts and clears it once a check seals the rest', async () => {
         const entries = keychainEntries({ 'Wallet-a': 'word one two', 'Wallet-b': 'beef' });
         const writes = failingWrites(entries);
         await (await loadModules()).keychainSettings.setPassword('1234', entries);
 
-        const { keychainSettings } = await loadModules();
-        expect(keychainSettings.getSecurity().encryptionPending).toBe(true);
+        const restarted = (await loadModules()).keychainSettings;
+        expect(restarted.getSecurity().encryptionPending).toBe(true);
 
-        await keychainSettings.checkPassword('1234', undefined, entries);
-        expect(keychainSettings.getSecurity().encryptionPending).toBe(true);
+        await restarted.checkPassword('1234', undefined, entries);
+        expect(restarted.getSecurity().encryptionPending).toBe(true);
 
         writes.failing = false;
+        const { keychainSettings } = await loadModules();
         await keychainSettings.checkPassword('1234', READ_A, entries);
         expect(keychainSettings.getSecurity().encryptionPending).toBe(false);
         expect(savedState()?.sealPending).toBeUndefined();
@@ -956,16 +957,82 @@ describe('keychainSettings unfinished sealing', () => {
         biometry.available = true;
         const entries = keychainEntries({ 'Wallet-a': 'word one two' });
         const writes = failingWrites(entries);
-        const { keychainSettings } = await loadModules();
-        await keychainSettings.setPassword('1234', entries);
-        await keychainSettings.setBiometry(true);
-        expect(keychainSettings.getSecurity().encryptionPending).toBe(true);
+        const first = (await loadModules()).keychainSettings;
+        await first.setPassword('1234', entries);
+        await first.setBiometry(true);
+        expect(first.getSecurity().encryptionPending).toBe(true);
 
         writes.failing = false;
+        const { keychainSettings } = await loadModules();
         await keychainSettings.promptBiometry('reason', READ_A, entries);
 
         expect(entries.values.get('Wallet-a')?.startsWith('v2:')).toBe(true);
         expect(keychainSettings.getSecurity().encryptionPending).toBe(false);
+    });
+
+    it('stops after three failed entries in a row and keeps the rest as they are', async () => {
+        const stored = Object.fromEntries(
+            ['a', 'b', 'c', 'd', 'e'].map(name => [`Wallet-${name}`, `word ${name}`])
+        );
+        const entries = keychainEntries(stored);
+        failingWrites(entries);
+        const write = entries.write;
+        const attempts: string[] = [];
+        entries.write = async (account: string, value: string) => {
+            if (value.startsWith('v2:')) attempts.push(account);
+            return write(account, value);
+        };
+        const { keychainSettings } = await loadModules();
+
+        await keychainSettings.setPassword('1234', entries);
+
+        expect(attempts).toEqual(['Wallet-a', 'Wallet-b', 'Wallet-c']);
+        expect(Object.fromEntries(entries.values)).toEqual(stored);
+        expect(keychainSettings.getSecurity().encryptionPending).toBe(true);
+        expect(keychainSettings.takeReports()).toEqual([
+            { outcome: 'error', error: 'secret_not_saved' }
+        ]);
+    });
+
+    it('goes on past a single entry that fails', async () => {
+        const entries = keychainEntries({
+            'Wallet-a': 'word a',
+            'Wallet-b': 'word b',
+            'Wallet-c': 'word c'
+        });
+        const write = entries.write;
+        entries.write = async (account: string, value: string) => {
+            if (account === 'Wallet-a' && value.startsWith('v2:')) throw new Error('denied');
+            return write(account, value);
+        };
+        const { keychainSettings } = await loadModules();
+
+        await keychainSettings.setPassword('1234', entries);
+
+        expect(entries.values.get('Wallet-a')).toBe('word a');
+        expect(entries.values.get('Wallet-b')?.startsWith('v2:')).toBe(true);
+        expect(entries.values.get('Wallet-c')?.startsWith('v2:')).toBe(true);
+        expect(keychainSettings.getSecurity().encryptionPending).toBe(true);
+    });
+
+    it('does not repeat a pass that could not store an entry until the next start', async () => {
+        const entries = keychainEntries({ 'Wallet-a': 'word one two' });
+        const writes = failingWrites(entries);
+        const { keychainSettings } = await loadModules();
+        await keychainSettings.setPassword('1234', entries);
+
+        writes.failing = false;
+        expect(await keychainSettings.checkPassword('1234', READ_A, entries)).toBe(true);
+        expect(entries.values.get('Wallet-a')).toBe('word one two');
+        expect(keychainSettings.getSecurity().encryptionPending).toBe(true);
+        expect(
+            await keychainSettings.open('word one two', keychainSettings.authorize(READ_A))
+        ).toBe('word one two');
+
+        const restarted = (await loadModules()).keychainSettings;
+        await restarted.checkPassword('1234', undefined, entries);
+        expect(entries.values.get('Wallet-a')?.startsWith('v2:')).toBe(true);
+        expect(restarted.getSecurity().encryptionPending).toBe(false);
     });
 
     it('is pending after the key came back from its keychain copy', async () => {

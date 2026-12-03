@@ -228,6 +228,7 @@ const createKey = async (password: string, secrets: StoredSecrets) => {
         }
     }
     allEntriesSealed = false;
+    sealingDeferred = false;
     await saveSealedKey(
         { ...without(state, 'passwordHash'), sealPending: true },
         sealedKey,
@@ -302,12 +303,21 @@ const refreshKeyCopy = async (key: string, secrets: StoredSecrets) => {
  * is shown to open again, so an interrupted run leaves every entry readable
  * and the next run picks up the rest. A failure here never decides the
  * operation that triggered the run; it leaves `sealPending` set, so the run
- * is repeated on every later check until one confirms that nothing is left.
+ * is repeated on a later check until one confirms that nothing is left.
  *
  * Listing reads every entry, so once a run has left nothing behind the
  * process does not list again: every later write is sealed already.
  */
 let allEntriesSealed = false;
+
+/**
+ * Each sealed entry costs two slow key derivations before its write. A
+ * keychain that refuses writes, e.g. one that is full, refuses every entry
+ * that is left, so the run stops after a few failures in a row, and it is
+ * not repeated until the app starts again.
+ */
+const MAX_FAILED_SEALS_IN_A_ROW = 3;
+let sealingDeferred = false;
 
 const recordSealing = (complete: boolean) => {
     allEntriesSealed = complete;
@@ -320,7 +330,7 @@ const recordSealing = (complete: boolean) => {
 };
 
 const sealStoredSecrets = async (key: string, secrets: StoredSecrets) => {
-    if (allEntriesSealed) return;
+    if (allEntriesSealed || sealingDeferred) return;
     let entries: { account: string; value: string }[];
     let failed: boolean;
     try {
@@ -336,6 +346,7 @@ const sealStoredSecrets = async (key: string, secrets: StoredSecrets) => {
     const unreadable = failed;
     let sealedNow = 0;
     let notSaved = false;
+    let failedInARow = 0;
     for (const { account, value } of entries) {
         if (isV2EncryptedSecret(value)) continue;
         try {
@@ -346,12 +357,19 @@ const sealStoredSecrets = async (key: string, secrets: StoredSecrets) => {
                 throw new Error('Sealed value was not stored');
             }
             sealedNow += 1;
+            failedInARow = 0;
         } catch (e) {
             failed = true;
             notSaved = true;
+            failedInARow += 1;
             console.error(`Failed to seal keychain entry "${account}"`, e);
+            if (failedInARow >= MAX_FAILED_SEALS_IN_A_ROW) {
+                console.error('Stopped sealing keychain entries until the next start');
+                break;
+            }
         }
     }
+    sealingDeferred = notSaved;
     recordSealing(!failed);
     // A pass that found every secret sealed already is the usual state and
     // is not reported.
@@ -714,6 +732,7 @@ export const keychainSettings = {
             store.set(STATE_KEY, {});
             authorizations = [];
             allEntriesSealed = false;
+            sealingDeferred = false;
             keyCopyInLine = false;
         }),
 
