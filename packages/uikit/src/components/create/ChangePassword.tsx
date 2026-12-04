@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import React, { FC, useCallback, useState } from 'react';
+import React, { FC, useCallback, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { useAppSdk } from '../../hooks/appSdk';
 import { useTranslation } from '../../hooks/translation';
@@ -8,6 +8,7 @@ import { Input } from '../fields/Input';
 import { Notification, NotificationBlock } from '../Notification';
 import { usePasswordStorage } from '../../hooks/useStorage';
 import { validatePassword } from '@tonkeeper/core/dist/service/passwordService';
+import { createPasswordSubmissionGuard } from './passwordSubmissionGuard';
 
 const Block = styled.div`
     display: flex;
@@ -73,6 +74,7 @@ const ChangePasswordContent: FC<{ handleClose: () => void }> = ({ handleClose })
     >(undefined);
 
     const { mutateAsync, isLoading, reset } = useUpdatePassword();
+    const submissionGuard = useRef(createPasswordSubmissionGuard());
 
     const [old, setOldPassword] = useState('');
     const [password, setPassword] = useState('');
@@ -80,13 +82,23 @@ const ChangePasswordContent: FC<{ handleClose: () => void }> = ({ handleClose })
 
     const onUpdate: React.FormEventHandler<HTMLFormElement> = async e => {
         e.preventDefault();
-        reset();
-
-        const err = await mutateAsync({ old, password, confirm });
-        if (err) {
-            setError(err);
-        } else {
-            handleClose();
+        if (isLoading) {
+            return;
+        }
+        const release = submissionGuard.current.acquire();
+        if (!release) {
+            return;
+        }
+        try {
+            reset();
+            const err = await mutateAsync({ old, password, confirm });
+            if (err) {
+                setError(err);
+            } else {
+                handleClose();
+            }
+        } finally {
+            release();
         }
     };
 
