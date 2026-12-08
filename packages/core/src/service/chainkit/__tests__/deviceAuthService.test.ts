@@ -298,4 +298,17 @@ describe('DeviceAuthService', () => {
         await expect(service.refreshToken('stale-jwt')).resolves.toBe('jwt-1');
         expect(calls.length).toBe(requestsAfterRegister);
     });
+
+    it.each([0, -5, 'abc'])('rejects expires_in %s', async expiresIn => {
+        enqueue(CHALLENGE_URL, 200, { challenge: challengeValue(1) });
+        enqueue(REGISTER_URL, 200, {
+            device_id: 'device-1',
+            device_jwt: 'jwt-1',
+            refresh_token: 'refresh-1',
+            expires_in: expiresIn
+        });
+        await expect(makeService(new MemoryStorage()).getAccessToken()).resolves.toBeNull();
+        const warned = vi.mocked(console.warn).mock.calls.map(call => String(call[1]));
+        expect(warned.some(text => text.includes('invalid expires_in'))).toBe(true);
+    });
 });

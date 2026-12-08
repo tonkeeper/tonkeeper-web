@@ -53,6 +53,10 @@ export interface GetWalletRafflesRequest {
      * 
      */
     isNew?: boolean;
+    /**
+     * Client country (ISO alpha-2) set by Cloudflare
+     */
+    cFIPCountry?: string;
 }
 
 export interface MarkWalletRaffleImportOperationRequest {
@@ -102,6 +106,7 @@ export interface RafflesApiInterface {
      * @param {string} [lang] Language code; falls back to en
      * @param {Array<string>} [ids] Filter by raffle ids
      * @param {boolean} [isNew] 
+     * @param {string} [cFIPCountry] Client country (ISO alpha-2) set by Cloudflare
      * @throws {RequiredError}
      * @memberof RafflesApiInterface
      */
@@ -114,6 +119,7 @@ export interface RafflesApiInterface {
      * @param {string} [lang] Language code; falls back to en
      * @param {Array<string>} [ids] Filter by raffle ids
      * @param {boolean} [isNew] 
+     * @param {string} [cFIPCountry] Client country (ISO alpha-2) set by Cloudflare
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof RafflesApiInterface
@@ -243,6 +249,10 @@ export class RafflesApi extends runtime.BaseAPI implements RafflesApiInterface {
         }
 
         const headerParameters: runtime.HTTPHeaders = {};
+
+        if (requestParameters['cFIPCountry'] != null) {
+            headerParameters['CF-IPCountry'] = String(requestParameters['cFIPCountry']);
+        }
 
         if (this.configuration && this.configuration.accessToken) {
             const token = this.configuration.accessToken;

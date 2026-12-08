@@ -427,10 +427,10 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
                         })
                     }
                     onContinue={quote => {
-                        analytics.clickRampInsertAmountContinue(
-                            { ...analyticsCtx, provider: quote.merchant },
-                            quote
-                        );
+                        analytics.clickRampInsertAmountContinue({
+                            ...analyticsCtx,
+                            provider: quote.merchant
+                        });
                         placeOrder(quote);
                     }}
                     isContinueLoading={createOrder.isLoading}

@@ -18,10 +18,14 @@ import { EXTERNAL_SENDER_CHOICE, useGetSender } from '../useSender';
 import { useTonRawTransactionService } from '../useBlockchainService';
 import {
     requireTwoFAServicePubKey,
+    useOnForeignTwoFAPlugin,
     useTwoFAServiceConfig,
     useTwoFAWalletConfig
 } from '../../../state/two-fa';
-import { TwoFAEncoder } from '@tonkeeper/core/dist/service/ton-blockchain/encoder/two-fa-encoder';
+import {
+    TwoFAEncoder,
+    TwoFAForeignPluginKeysError
+} from '@tonkeeper/core/dist/service/ton-blockchain/encoder/two-fa-encoder';
 import { isStandardTonWallet } from '@tonkeeper/core/dist/entries/wallet';
 import { QueryKey } from '../../../libs/queryKey';
 import { FLAGGED_FEATURE, useIsFeatureEnabled } from '../../../state/tonendpoint';
@@ -30,6 +34,7 @@ export function useSendTwoFADeploy(estimation: Estimation<TonAsset>) {
     const track = useAnalyticsTrack();
     const { mutateAsync: invalidateAccountQueries } = useInvalidateActiveWalletQueries();
     const notifyError = useNotifyErrorHandle();
+    const onForeignPlugin = useOnForeignTwoFAPlugin();
     const getSender = useGetSender();
     const rawTransactionService = useTonRawTransactionService();
     const { data: twoFAWalletConfig } = useTwoFAWalletConfig();
@@ -81,6 +86,10 @@ export function useSendTwoFADeploy(estimation: Estimation<TonAsset>) {
                 wallet: wallet.rawAddress
             });
         } catch (e) {
+            if (e instanceof TwoFAForeignPluginKeysError) {
+                await onForeignPlugin();
+                return false;
+            }
             await notifyError(e);
             return false;
         }

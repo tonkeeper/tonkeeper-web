@@ -101,8 +101,19 @@ export enum MultichainRoute {
     staking = '/multichain/staking',
     browser = '/multichain/browser',
     browserCategory = '/multichain/browser/category',
+    perps = '/multichain/perps',
     settings = '/multichain/settings'
 }
+
+/** Subroutes of {@link MultichainRoute.perps}, relative to it. */
+export enum PerpsRoute {
+    market = '/market',
+    search = '/search'
+}
+
+/** A market by id, or by ticker for the market route to resolve. */
+export const perpsMarketPath = (marketId: number | string) =>
+    `${MultichainRoute.perps}${PerpsRoute.market}/${marketId}`;
 
 /**
  * Subroutes of {@link MultichainRoute.settings}, matched inside
@@ -153,6 +164,12 @@ export const MULTICHAIN_ACTION_STAKE = 'stake';
  * Cash sell flow on arrival; the flow lives in the page's local state.
  */
 export const MULTICHAIN_ACTION_SELL = 'sell';
+/** {@link MULTICHAIN_ACTION_PARAM} value the perps market page reads to open its auto-close sheet. */
+export const PERPS_ACTION_AUTO_CLOSE = 'auto_close';
+/** Query on {@link MultichainRoute.history} preselecting the type filter, e.g. `perps`. */
+export const MULTICHAIN_HISTORY_TYPE_PARAM = 'type';
+export const multichainHistoryPerpsPath = () =>
+    `${MultichainRoute.history}?${MULTICHAIN_HISTORY_TYPE_PARAM}=perps`;
 /** Query on {@link MultichainRoute.browser} preselecting the catalog chain filter. */
 export const MULTICHAIN_BROWSER_CHAIN_PARAM = 'chain';
 

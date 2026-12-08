@@ -57,6 +57,9 @@ for (const file of fs.readdirSync(SRC)) {
     const srcPath = path.join(SRC, file);
     const dstPath = path.join(DST, file);
 
+    // Schema folders carry asset subfolders (images for the docs), not schemas.
+    if (fs.statSync(srcPath).isDirectory()) continue;
+
     if (!file.endsWith('.yaml') || file === 'analytics.yaml') {
         fs.copyFileSync(srcPath, dstPath);
         continue;

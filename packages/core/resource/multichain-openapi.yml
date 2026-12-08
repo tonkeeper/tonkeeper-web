@@ -403,8 +403,32 @@ components:
             schema:
                 type: boolean
                 default: false
+        CountryHeader:
+            name: CF-IPCountry
+            in: header
+            required: false
+            description: 'Client country (ISO alpha-2) set by Cloudflare'
+            schema:
+                type: string
 
     schemas:
+        WalletPerps:
+            type: object
+            description: 'Perps account of the wallet'
+            required: [status]
+            properties:
+                status:
+                    type: string
+                    enum: [ok, none, unavailable]
+                    description: 'none: no perps account; unavailable: could not read it'
+                equity:
+                    type: string
+                    description: 'Equity in USD, only when status is ok'
+                fiat_price:
+                    type: object
+                    additionalProperties:
+                        type: string
+                    description: 'Equity per currency, only when status is ok'
         Ok:
             type: object
             required:
@@ -568,20 +592,16 @@ components:
                     deprecated: true
                     type: boolean
                     description:
-                        "True when the asset appears on a curated list (main core coins, Trust
-                        Wallet assets, ton-blockchain jettons). Clients can use this for a verified
-                        badge and/or a 'show unverified' toggle."
+                        'True when verification is whitelist or trusted, or the asset is a main core
+                        coin. Use verification instead.'
                 is_scam:
                     deprecated: true
                     type: boolean
-                    description:
-                        'Backend-classified scam flag on the token itself (global, not per-wallet).
-                        Clients may render a warning badge or hide by default in balances and
-                        activities.'
+                    description: 'Always false. Use verification instead.'
                 verification:
                     type: string
                     enum: [blacklist, none, whitelist, trusted]
-                    description: Union of verify and is_scam
+                    description: Asset verification status
                 capabilities:
                     $ref: '#/components/schemas/AssetCapabilities'
         AssetCapability:
@@ -808,7 +828,9 @@ components:
                 'Classified activity kind emitted by the indexer. Kept as a closed enum so clients
                 can build exhaustive rendering / filters; new values require a coordinated backend
                 release. The `perps.*` kinds only appear with `show_perps=true` or
-                `activity_type=perps`.'
+                `activity_type=perps`. A `perps.position_reduced` row can become
+                `perps.position_closed` under the same id, when a later fill of the same order
+                closes the position.'
             enum:
                 - send
                 - receive
@@ -841,6 +863,8 @@ components:
                 - repay
                 - airdrop
                 - perps.position_opened
+                - perps.position_increased
+                - perps.position_reduced
                 - perps.position_closed
                 - perps.balance_deposit
                 - perps.balance_withdrawal
@@ -881,6 +905,8 @@ components:
                 - repay
                 - airdrop
                 - perps.position_opened
+                - perps.position_increased
+                - perps.position_reduced
                 - perps.position_closed
                 - perps.balance_deposit
                 - perps.balance_withdrawal
@@ -921,12 +947,27 @@ components:
                 name:
                     type: string
                     description: Current DNS name of the address (TON mainnet only), e.g. alice.ton
+        ActivityExplorerLink:
+            type: object
+            description: 'Explorer link for one entry of tx_ids.'
+            required: [tx_id, chain, url]
+            properties:
+                tx_id:
+                    type: string
+                    description: 'The tx_ids entry this link opens, format: chain:txhash'
+                chain:
+                    $ref: '#/components/schemas/Chain'
+                url:
+                    type: string
         Activity:
             type: object
             required: [activity_type, status, block_time, from_chain, to_chain, direction, tx_ids]
             properties:
                 activity_type:
-                    $ref: '#/components/schemas/ActivityType'
+                    type: string
+                    description:
+                        One of ActivityType; kept a plain string so a new kind does not break older
+                        clients
                 status:
                     $ref: '#/components/schemas/ActivityStatus'
                 block_time:
@@ -936,9 +977,12 @@ components:
                     type: integer
                     format: int64
                 from_chain:
-                    $ref: '#/components/schemas/Chain'
+                    type: string
+                    description:
+                        Chain of the sender; perps rows carry lighter, which is not a Chain value
                 to_chain:
-                    $ref: '#/components/schemas/Chain'
+                    type: string
+                    description: Chain of the receiver; same values as from_chain
                 wallet_address:
                     type: string
                 direction:
@@ -1010,6 +1054,14 @@ components:
                         'Ready-to-open explorer URL for the primary tx (source chain for cross-chain
                         bridges). Omitted when the chain has no known explorer template — clients
                         should hide the link in that case.'
+                explorer_urls:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ActivityExplorerLink'
+                    description:
+                        'Explorer links for every tx_ids entry, in tx_ids order (a cross-chain swap
+                        carries both the source and the destination tx). Entries whose chain has no
+                        known explorer template are left out.'
                 is_read:
                     type: boolean
                     description:
@@ -1035,16 +1087,27 @@ components:
                         `lighter`, activity types `perps.*`): `{symbol, asset_id, side, reason,
                         account_index, settled_at}`, plus the position figures a detail screen draws
                         from, all decimal strings and absent when unknown: `size` (base units),
-                        `size_usd`, `entry_price` (the position's average entry), `leverage` (e.g.
-                        `"40"`), and on `perps.position_opened` `margin_usd`, what the open put up;
-                        on `perps.position_closed` `close_price`, `result_pct` (the result against
-                        the margin behind the closed part, in percent) and `funding_usd` (funding
-                        already inside the result, signed). `side` is the side of the position,
-                        `long` or `short`, not the direction of the trade. `reason` is set on
-                        `perps.position_closed` only: `manual`, `take_profit`, `stop_loss` or
-                        `liquidation`. `asset_id` is the market's catalog asset
-                        (`lighter/<network>/<market_id>`); `account_index` is the Lighter account;
-                        `settled_at` is when a deposit arrived.
+                        `size_usd`, `entry_price` (the position's average entry; on an open or an
+                        add, the price of that order), `leverage` (e.g. `"40"`). On
+                        `perps.position_opened` and `perps.position_increased` (an add to an open
+                        position): `margin_usd`, what the order put up. On `perps.position_reduced`
+                        (a partial close) and `perps.position_closed` (the whole position closed, or
+                        flipped): `close_price` and `result_pct` (the result against the margin
+                        behind the closed part, in percent). On `perps.position_closed` only:
+                        `funding_usd`, the total funding of the position over its life, signed
+                        (positive was received), already inside the result. `side` is the side of
+                        the position, `long` or `short`, not the direction of the trade. `reason` is
+                        set on `perps.position_reduced` and `perps.position_closed`: `manual`,
+                        `take_profit`, `stop_loss` or `liquidation`. `asset_id` is the market's
+                        catalog asset (`lighter/<network>/<market_id>`); `account_index` is the
+                        Lighter account; `settled_at` is when a deposit arrived. On a
+                        `perps.balance_withdrawal` with status `failed` (a withdrawal through an
+                        aggregator): `outcome` is what happened to the money, `refunded` (it is back
+                        on the perps balance), `failed` or `expired` (the payout was never made);
+                        `failure_code` is why, `not_sent` (the money never reached the aggregator),
+                        `reverted` (a transaction was reverted) or `other`. Clients draw their text
+                        from it and treat an unknown value as `other`. It is always set, `other` on
+                        `expired`. A withdrawal that failed before this was added has neither.
         PendingTransaction:
             type: object
             description:
@@ -1074,7 +1137,9 @@ components:
                         `provider_route_id` — the aggregator's own route id, for swaps.xyz its
                         `txId`, which registers the broadcast hash and keys the pending swap so the
                         webhook and this row converge; `route_id` — the swap backend's own id for
-                        the route, stored as sent and not interpreted here.
+                        the route, stored as sent and not interpreted here; `to_address` — on a
+                        cross-chain swap, the recipient on the destination chain (the quote's
+                        `recipient_address`), shown as the pending swap's counterparty.
         TronRpcMethod:
             type: string
             description: >-
@@ -1091,6 +1156,7 @@ components:
                 - getcontractinfo
                 - triggerconstantcontract
                 - broadcasttransaction
+                - broadcasthex
         TronRpcGetMethod:
             type: string
             description: >-
@@ -1377,6 +1443,55 @@ components:
                         $ref: '#/components/schemas/RaffleStory'
                 progress:
                     $ref: '#/components/schemas/RaffleProgress'
+                leaderboard:
+                    $ref: '#/components/schemas/RaffleLeaderboard'
+        RaffleLeaderboard:
+            type: object
+            description: 'Points and ranking of a leaderboard raffle; set only for that kind'
+            required: [trade_points, hold_points, points, top]
+            properties:
+                next_hold_at:
+                    type: string
+                    format: date-time
+                    description: 'End of the current hold window; absent once no window is left'
+                trade_points:
+                    type: string
+                    description: 'Decimal string, two decimals'
+                hold_points:
+                    type: string
+                    description: 'Decimal string, two decimals'
+                points:
+                    type: string
+                    description: 'Sum of trade_points and hold_points; decimal string, two decimals'
+                rank:
+                    type: integer
+                    minimum: 1
+                    description: 'Absent until the wallet is on the leaderboard'
+                result:
+                    type: string
+                    enum: [reserve, seat_opened]
+                    description:
+                        'After the reveal: in the reserve (status lost), or a seat passed on from
+                        the reserve (status won)'
+                top:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/RaffleLeaderboardRow'
+        RaffleLeaderboardRow:
+            type: object
+            required: [rank, address, points, is_me]
+            properties:
+                rank:
+                    type: integer
+                    minimum: 1
+                address:
+                    type: string
+                    description: 'Shortened address, aaaa…bbbb'
+                points:
+                    type: string
+                    description: 'Decimal string, two decimals'
+                is_me:
+                    type: boolean
         AuthChallenge:
             type: object
             required: [challenge, expires_at]
@@ -1438,7 +1553,7 @@ components:
                     description: >-
                         Format 2 wallet_id: `base32(format ‖ kind_byte ‖
                         blake2b160(LP("keeper.wallet.id.v2") ‖ LP(kind) ‖ LP(rootPub)))`, where
-                        `format` = 2 and `kind_byte` = 1 for multichain.
+                        `format` = 2 and `kind_byte` = 1 for multichain, 0x80 for ledger.
                 wallet_proof:
                     type: string
                     minLength: 130
@@ -1506,6 +1621,91 @@ components:
                         minLength: 36
                         maxLength: 36
                         pattern: '^[a-z2-7]{36}$'
+        SwapRouteFactsSource:
+            description:
+                'What the indexer resolved the reported source transaction to. TON sources only.'
+            type: object
+            required: [chain, resolved_at]
+            properties:
+                chain:
+                    type: string
+                reported_tx_hash:
+                    type: string
+                    description: 'The hash the app reported.'
+                resolved_tx_hash:
+                    type: string
+                    description: "The user's own wallet transaction."
+                trace_id:
+                    type: string
+                landed_msg_hash:
+                    type: string
+                    description: 'The external message that reached the chain.'
+                resolved_at:
+                    type: string
+                    format: date-time
+        SwapRouteFactsDestination:
+            description:
+                'The receive the indexer matched to the route, the TON trace in which the user
+                received the destination asset, or both.'
+            type: object
+            required: [chain]
+            properties:
+                chain:
+                    type: string
+                matched_at:
+                    type: string
+                    format: date-time
+                external_id:
+                    type: string
+                trace_id:
+                    type: string
+                    description: 'The TON trace in which the user received the destination asset.'
+                tx_hash:
+                    type: string
+                block_time:
+                    type: string
+                    format: date-time
+                amount:
+                    type: string
+                    pattern: '^[0-9]+$'
+                    description: 'Integer amount in base units.'
+                amount_usd:
+                    type: string
+                    pattern: '^[0-9]+(\.[0-9]+)?$'
+                    description: 'Decimal USD value.'
+                candidates:
+                    type: integer
+                    description: 'How many receives fitted the route when it matched.'
+        SwapRouteFactsRoute:
+            type: object
+            required: [route_id, source, destination]
+            properties:
+                route_id:
+                    type: string
+                    format: uuid
+                source:
+                    nullable: true
+                    allOf:
+                        - $ref: '#/components/schemas/SwapRouteFactsSource'
+                destination:
+                    nullable: true
+                    allOf:
+                        - $ref: '#/components/schemas/SwapRouteFactsDestination'
+        SwapRouteFactsResult:
+            type: object
+            required: [routes, unknown]
+            properties:
+                routes:
+                    type: array
+                    description: 'Known routes, in the order of the request.'
+                    items:
+                        $ref: '#/components/schemas/SwapRouteFactsRoute'
+                unknown:
+                    type: array
+                    description: 'Requested ids with no stored route.'
+                    items:
+                        type: string
+                        format: uuid
         Jwk:
             type: object
             required: [kty, crv, x, y, kid, alg, use]
@@ -1778,6 +1978,23 @@ components:
                                 minLength: 36
                                 maxLength: 36
                                 pattern: '^[a-z2-7]{36}$'
+        SwapRouteFactsRequest:
+            description: 'Route ids to look up.'
+            required: true
+            content:
+                application/json:
+                    schema:
+                        type: object
+                        required: [route_ids]
+                        properties:
+                            route_ids:
+                                type: array
+                                minItems: 1
+                                maxItems: 80
+                                uniqueItems: true
+                                items:
+                                    type: string
+                                    format: uuid
         WalletPushSubscribe:
             description: >-
                 Register the device's push token. There is no challenge and no per-wallet proof: the
@@ -2007,8 +2224,10 @@ components:
                                 additionalProperties:
                                     type: string
                                 description:
-                                    'Current price per currency, e.g. {"USD": "0.999", "TON":
-                                    "0.789"}'
+                                    'Wallet total per currency, perps included, e.g. {"USD":
+                                    "0.999", "TON": "0.789"}'
+                            perps:
+                                $ref: '#/components/schemas/WalletPerps'
                             next_cursor:
                                 type: string
         WalletAsset:
@@ -2160,6 +2379,12 @@ components:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/IntrospectResult'
+        SwapRouteFacts:
+            description: 'Stored facts for the requested routes'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/SwapRouteFactsResult'
         Jwks:
             description: 'Public keys for verifying device access tokens'
             content:
@@ -2775,6 +3000,7 @@ paths:
                 - $ref: '#/components/parameters/LangQuery'
                 - $ref: '#/components/parameters/RaffleIdsQuery'
                 - $ref: '#/components/parameters/IsNewUserQuery'
+                - $ref: '#/components/parameters/CountryHeader'
             responses:
                 '200':
                     $ref: '#/components/responses/Raffles'
@@ -2863,6 +3089,36 @@ paths:
                     $ref: '#/components/responses/BadRequest'
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '500':
+                    $ref: '#/components/responses/InternalError'
+
+    /internal/swap-routes/facts:
+        post:
+            operationId: getSwapRouteFacts
+            summary: Read what the indexer recorded for swap routes, by route id
+            tags:
+                - internal
+            security:
+                - internalAuth: []
+            requestBody:
+                $ref: '#/components/requestBodies/SwapRouteFactsRequest'
+            responses:
+                '200':
+                    $ref: '#/components/responses/SwapRouteFacts'
+                '400':
+                    $ref: '#/components/responses/BadRequest'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: 'Signed correctly, but this caller may not call this endpoint'
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [error]
+                                properties:
+                                    error:
+                                        type: string
                 '500':
                     $ref: '#/components/responses/InternalError'
 

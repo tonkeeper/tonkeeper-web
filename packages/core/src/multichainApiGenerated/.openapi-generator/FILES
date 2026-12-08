@@ -15,6 +15,7 @@ apis/index.ts
 index.ts
 models/Activity.ts
 models/ActivityDirection.ts
+models/ActivityExplorerLink.ts
 models/ActivityFee.ts
 models/ActivityFeeType.ts
 models/ActivityParty.ts
@@ -44,6 +45,7 @@ models/GetAssets200Response.ts
 models/GetDeviceBindings200Response.ts
 models/GetDeviceBindingsRequest.ts
 models/GetNodes200Response.ts
+models/GetSwapRouteFactsRequest.ts
 models/GetWalletActivities200Response.ts
 models/GetWalletAssets200Response.ts
 models/GetWalletRaffles200Response.ts
@@ -65,6 +67,8 @@ models/RaffleCTA.ts
 models/RaffleCompactBanner.ts
 models/RaffleHero.ts
 models/RaffleHistoryItem.ts
+models/RaffleLeaderboard.ts
+models/RaffleLeaderboardRow.ts
 models/RaffleMilestone.ts
 models/RafflePrize.ts
 models/RaffleProgress.ts
@@ -85,6 +89,10 @@ models/SearchAssets200Response.ts
 models/StonfiSwapStatus.ts
 models/SubscribeDevicePushRequest.ts
 models/SummaryAsset.ts
+models/SwapRouteFactsDestination.ts
+models/SwapRouteFactsResult.ts
+models/SwapRouteFactsRoute.ts
+models/SwapRouteFactsSource.ts
 models/SyncStatus.ts
 models/TronRpcGetMethod.ts
 models/TronRpcMethod.ts
@@ -93,6 +101,7 @@ models/UnregisterWalletsRequest.ts
 models/Wallet.ts
 models/WalletAccount.ts
 models/WalletChallenge.ts
+models/WalletPerps.ts
 models/WalletRegisterItem.ts
 models/WalletRegisterResult.ts
 models/index.ts

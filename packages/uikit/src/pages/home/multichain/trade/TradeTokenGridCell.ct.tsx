@@ -1,7 +1,8 @@
 import { TradingMarketAsset } from '@tonkeeper/core/dist/service/tradingService';
 
 import { screenshot } from '../../../../../playwright/test';
-import { TradeTokenGridCell } from './TradeTokenGridCell';
+import { ChainChip } from '../../../../primitives';
+import { TradeGridCell, TradeTokenGridCell } from './TradeTokenGridCell';
 
 // Edge cases the screenshot suite targets:
 //   - native coin renders without a chain badge; a token on a known chain
@@ -10,6 +11,7 @@ import { TradeTokenGridCell } from './TradeTokenGridCell';
 //     explicit sign formatting.
 //   - long symbol truncates inside the fixed cell width.
 //   - missing image falls back to the network glyph.
+//   - a perp cell carries a leverage tag beside its ticker.
 
 const sampleAsset = (overrides: Partial<TradingMarketAsset>): TradingMarketAsset => ({
     assetId: 'ton/mainnet/coin',
@@ -44,5 +46,24 @@ screenshot('TradeTokenGridCell row of four', () => (
             })}
         />
         <TradeTokenGridCell asset={sampleAsset({ assetId: 'btc/mainnet/coin', symbol: 'BTC' })} />
+    </div>
+));
+
+screenshot('TradeGridCell with leverage tag', () => (
+    <div className={ROW}>
+        <TradeGridCell
+            image=""
+            title="BTC"
+            titleExtras={<ChainChip label="50x" />}
+            change24hPercent="2.41"
+            onClick={() => {}}
+        />
+        <TradeGridCell
+            image=""
+            title="1000BONK"
+            titleExtras={<ChainChip label="100x" />}
+            change24hPercent="-12.84"
+            onClick={() => {}}
+        />
     </div>
 ));

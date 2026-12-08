@@ -1,4 +1,5 @@
 import { Action, ActionStatusEnum, NftItem, Price } from '@tonkeeper/core/dist/tonApiV2';
+import { getPriceSymbol } from './priceSymbol';
 import { formatDecimals } from '@tonkeeper/core/dist/utils/balance';
 import { formatAddress } from '@tonkeeper/core/dist/utils/common';
 import React, { FC, useState } from 'react';
@@ -220,7 +221,7 @@ export const NftPurchaseAction: FC<{
                 <FirstLine>
                     <FirstLabel>{t('transaction_type_purchase')}</FirstLabel>
                     <AmountText>-&thinsp;{formatDecimals(nftPurchase.amount.value)}</AmountText>
-                    <AmountText>{nftPurchase.amount.tokenName}</AmountText>
+                    <AmountText>{getPriceSymbol(nftPurchase.amount)}</AmountText>
                 </FirstLine>
                 <SecondLine>
                     <SecondaryText>{nftPurchase.auctionType}</SecondaryText>
@@ -242,10 +243,10 @@ const Amount = styled(Body1)`
 `;
 
 const Image = styled.img<{ isSpam: boolean; isUnverified: boolean }>`
+    display: block;
     width: 96px;
     height: 96px;
-    margin-top: 5px;
-    margin-bottom: 15px;
+    margin: 5px auto 15px;
     border-radius: ${props => props.theme.cornerMedium};
     user-select: none;
     ${p =>
@@ -262,10 +263,13 @@ const Image = styled.img<{ isSpam: boolean; isUnverified: boolean }>`
 `;
 
 const Icon = styled.span`
-    position: relative;
-    top: 3px;
     margin-left: 4px;
     user-select: none;
+
+    svg {
+        display: inline-block;
+        vertical-align: -0.2em;
+    }
 `;
 
 const UnverifiedLabel = styled(Body2)`
@@ -362,7 +366,7 @@ const NftActivityHeader: FC<{
             )}
             {amount && (
                 <Amount>
-                    {formatDecimals(amount.value)} {amount.tokenName}
+                    {formatDecimals(amount.value)} {getPriceSymbol(amount)}
                 </Amount>
             )}
             <ActionDate kind={kind} timestamp={timestamp} />

@@ -11,6 +11,8 @@ import {
     MULTICHAIN_BROWSER_CHAIN_PARAM,
     MultichainRoute,
     MultichainSettingsRoute,
+    PERPS_ACTION_AUTO_CLOSE,
+    perpsMarketPath,
     StakingRoute,
     WalletSettingsRoute
 } from '../../libs/routes';
@@ -21,6 +23,7 @@ import { useAddWalletFlow } from '../../components/modals/AddWalletFlow';
 import {
     BrowserDeeplinkParams,
     DappDeeplinkParams,
+    PerpsDeeplinkParams,
     PoolDeeplinkParams,
     RampDeeplinkParams,
     TradeAssetDeeplinkParams,
@@ -34,6 +37,8 @@ import { setDappBrowserOpenSource } from '../analytics/dapp-browser';
 import { setStakingOpenSource } from '../analytics/staking';
 import { useTradeAnalytics } from '../analytics/trade';
 import { useAppSdk } from '../appSdk';
+import { markPerpsEntry } from '../../state/perps/perpsEntry';
+import { useIsPerpsEnabled } from '../../state/perps/usePerpsEnabled';
 
 /**
  * Deeplink destinations depend on the active account's shell: a multichain
@@ -181,6 +186,33 @@ export const useOpenMigrationDeeplink = () => {
             }?${MIGRATION_FROM_PARAM}=deeplink`
         );
     }, [navigate, isMultichain]);
+};
+
+/** A silent no-op where Perps is off, as on the natives. */
+export const useOpenPerpsDeeplink = () => {
+    const navigate = useNavigate();
+    const isPerpsEnabled = useIsPerpsEnabled();
+    return useCallback(
+        (params: PerpsDeeplinkParams) => {
+            if (!isPerpsEnabled) {
+                return;
+            }
+            markPerpsEntry(params.entryPoint ?? 'other');
+            if (params.ticker !== undefined) {
+                navigate(perpsMarketPath(params.ticker));
+                return;
+            }
+            if (params.marketId === undefined) {
+                navigate(MultichainRoute.perps);
+                return;
+            }
+            const query = params.autoClose
+                ? `?${new URLSearchParams({ [MULTICHAIN_ACTION_PARAM]: PERPS_ACTION_AUTO_CLOSE })}`
+                : '';
+            navigate(`${perpsMarketPath(params.marketId)}${query}`);
+        },
+        [navigate, isPerpsEnabled]
+    );
 };
 
 export const useOpenBrowserDeeplink = () => {

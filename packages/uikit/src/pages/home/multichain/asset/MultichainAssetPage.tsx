@@ -15,6 +15,8 @@ import { PLACEHOLDER_ASSET } from '../multichain-placeholders';
 import { useMultichainWalletAsset } from '../../../../state/multichain/useMultichainWalletAsset';
 import { useAssetDetails } from '../../../../state/trading/useAssetDetails';
 import { FLAGGED_FEATURE, useIsFeatureEnabled } from '../../../../state/tonendpoint';
+import { useIsPerpsEnabled } from '../../../../state/perps/usePerpsEnabled';
+import { usePerpsSignedSymbols } from '../../../../state/perps/usePerpsMarkets';
 import {
     ChartPeriod,
     ChartScrubPoint,
@@ -41,6 +43,7 @@ import { MultichainAssetTradingActivity } from './MultichainAssetTradingActivity
 import { MultichainAssetLinks } from './MultichainAssetLinks';
 import { MultichainAssetActionBar } from './MultichainAssetActionBar';
 import { MultichainAssetActionRow } from './MultichainAssetActionRow';
+import { firstPerpMarket, MultichainAssetPerpPosition } from './MultichainAssetPerpPosition';
 
 export const MultichainAssetPage: FC<{ assetId: string; compact?: boolean }> = ({
     assetId,
@@ -63,6 +66,11 @@ export const MultichainAssetPage: FC<{ assetId: string; compact?: boolean }> = (
         (detailsLoading || (details?.capabilities?.capabilities.includes('swap') ?? false));
     const canCashBuy = details?.capabilities?.capabilities.includes('onramp') ?? false;
     const canCashSell = details?.capabilities?.capabilities.includes('offramp') ?? false;
+    const perpsEnabled = useIsPerpsEnabled();
+    const signedPerpSymbols = usePerpsSignedSymbols();
+    const perpMarket = perpsEnabled
+        ? firstPerpMarket(details?.asset.perpMarkets, signedPerpSymbols)
+        : undefined;
     const [period, setPeriod] = useState<ChartPeriod>('M');
     const [scrub, setScrub] = useState<ChartScrubPoint | null>(null);
     const chart = useAssetCharts(assetId, period);
@@ -190,6 +198,12 @@ export const MultichainAssetPage: FC<{ assetId: string; compact?: boolean }> = (
                         canCashBuy={canCashBuy}
                         canCashSell={canCashSell}
                         className={hasBalance ? 'pt-2' : 'pt-4'}
+                    />
+                )}
+                {details && perpMarket && (
+                    <MultichainAssetPerpPosition
+                        symbol={details.asset.symbol}
+                        market={perpMarket}
                     />
                 )}
                 {hasBalance && <MultichainAssetTransactionHistory asset={viewAsset} />}

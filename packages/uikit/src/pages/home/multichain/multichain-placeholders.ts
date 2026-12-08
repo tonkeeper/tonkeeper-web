@@ -7,6 +7,7 @@ import type {
 } from '@tonkeeper/core/dist/service/browserCatalogService';
 import type { NFT } from '@tonkeeper/core/dist/entries/nft';
 import type { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
+import type { PerpsMarketSummary } from '@tonkeeper/core/dist/service/perps/perpsMarkets';
 import type {
     TradingMarketAsset,
     TradingShelfGroup
@@ -171,5 +172,20 @@ export const PLACEHOLDER_BROWSER_CATEGORIES: BrowserCategory[] = Array.from(
         id: `placeholder-category-${index}`,
         title: 'Placeholder',
         apps: PLACEHOLDER_BROWSER_APPS
+    })
+);
+
+/** Market ids are negative so a placeholder can never collide with a real market. */
+export const PLACEHOLDER_PERPS_MARKETS: PerpsMarketSummary[] = Array.from(
+    { length: PLACEHOLDER_ROW_COUNT },
+    (_, index) => ({
+        marketId: -1 - index,
+        symbol: 'TOKEN',
+        name: 'Placeholder',
+        image: '',
+        maxLeverage: 10,
+        price: '2.345',
+        change24hPercent: '1.23',
+        volume24h: '2345000'
     })
 );

@@ -69,6 +69,26 @@ export interface TradingDeeplinkParams {
     shelf?: string;
 }
 
+export interface PerpsDeeplinkParams {
+    /** Absent, with no `ticker` either, opens the Perps home. */
+    marketId?: number;
+    /** A market named by its symbol, any case; the app resolves it to an id. */
+    ticker?: string;
+    /** Opens the market's auto-close (take-profit / stop-loss) sheet. */
+    autoClose?: boolean;
+    /** The in-app placement that opened the link; absent for any other link. */
+    entryPoint?: PerpsLinkEntryPoint;
+}
+
+const PERPS_ENTRY_POINT_QUERY = 'entry_point';
+
+/**
+ * The only entry points a link may name: a link from outside the app must
+ * not pass for one of the in-app placements.
+ */
+const PERPS_LINK_ENTRY_POINTS = ['main_banner', 'loyalty'] as const;
+export type PerpsLinkEntryPoint = (typeof PERPS_LINK_ENTRY_POINTS)[number];
+
 export interface TradeAssetDeeplinkParams {
     /** Canonical asset id, `chain/network/type/address`. */
     assetId: string;
@@ -266,6 +286,56 @@ export function parseTradingDeeplink(url: string): TradingDeeplinkParams | null 
     } catch (e) {
         return null;
     }
+}
+
+/**
+ * `perps`, `perps/market/<id>`, `perps/market/<id>/auto-close` or
+ * `perps/market/<ticker>`, with an optional `entry_point` query.
+ */
+export function parsePerpsDeeplink(url: string): PerpsDeeplinkParams | null {
+    try {
+        const data = queryString.parseUrl(url);
+        const paths = getUrlPaths(data.url);
+        const entryPoint = PERPS_LINK_ENTRY_POINTS.find(
+            entry => entry === data.query[PERPS_ENTRY_POINT_QUERY]
+        );
+        const entry = entryPoint ? { entryPoint } : {};
+
+        if (paths[0] !== 'perps') {
+            return null;
+        }
+        if (paths.length === 1) {
+            return entry;
+        }
+        if (paths[1] !== 'market') {
+            return null;
+        }
+        const market = paths[2] ?? '';
+        if (/^\d+$/.test(market)) {
+            return { marketId: Number(market), autoClose: paths[3] === 'auto-close', ...entry };
+        }
+        if (/^[A-Za-z0-9]+$/.test(market) && paths.length === 3) {
+            return { ticker: market, ...entry };
+        }
+        return null;
+    } catch (e) {
+        return null;
+    }
+}
+
+/** A Perps link opened by a wallet home banner names the banner as its entry point. */
+export function withPerpsBannerEntry(url: string): string {
+    if (!parsePerpsDeeplink(url)) {
+        return url;
+    }
+    const data = queryString.parseUrl(url);
+    if (data.query[PERPS_ENTRY_POINT_QUERY] !== undefined) {
+        return url;
+    }
+    return queryString.stringifyUrl({
+        url,
+        query: { [PERPS_ENTRY_POINT_QUERY]: 'main_banner' }
+    });
 }
 
 /**

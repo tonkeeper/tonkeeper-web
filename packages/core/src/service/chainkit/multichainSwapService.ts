@@ -104,6 +104,9 @@ const networkOf = (chainId: string): ChainKitNetwork => {
     return network;
 };
 
+const isCrossSwapAggregator = (value: string): value is CrossSwapAggregator =>
+    (Object.values(CrossSwapAggregator) as string[]).includes(value);
+
 const CHAIN_FAMILY: Record<string, CrossSwapChainFamily> = {
     ton: CrossSwapChainFamily.Ton,
     tron: CrossSwapChainFamily.Tron,
@@ -117,13 +120,16 @@ const CHAIN_FAMILY: Record<string, CrossSwapChainFamily> = {
  * than the swaps catalog, so no pair restrictions come with the asset: a pair
  * no route serves surfaces as the quote's `pair_not_allowed`.
  */
-export const crossSwapAssetOf = (asset: {
-    assetId: string;
-    symbol: string;
-    name: string;
-    decimals: number;
-    image?: string;
-}): CrossSwapAsset => {
+export const crossSwapAssetOf = (
+    asset: {
+        assetId: string;
+        symbol: string;
+        name: string;
+        decimals: number;
+        image?: string;
+    },
+    swapAggregators: readonly string[] = []
+): CrossSwapAsset => {
     const network = normalizeSwapNetwork(asset.assetId.split('/')[0]);
     return normalizeCrossSwapAsset({
         assetId: asset.assetId,
@@ -132,7 +138,7 @@ export const crossSwapAssetOf = (asset: {
         decimals: asset.decimals,
         image: asset.image || undefined,
         chainFamily: CHAIN_FAMILY[network] ?? CrossSwapChainFamily.Evm,
-        supportedAggregators: []
+        supportedAggregators: swapAggregators.filter(isCrossSwapAggregator)
     });
 };
 
@@ -494,7 +500,7 @@ const checkPayloadAgainstRoute = (
         throw new Error(`Swap payload ${payloadId} approves a chain coin`);
     }
     const quotedSpend = baseUnits(
-        route.sourceAmount ?? route.maximumSourceAmount,
+        route.maximumSourceAmount ?? route.sourceAmount,
         'quoted source amount',
         payloadId
     );

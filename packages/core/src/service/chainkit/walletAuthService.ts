@@ -130,6 +130,13 @@ const signRecoverable = (walletAuthKey: string, message: Uint8Array): Uint8Array
 };
 
 /**
+ * A proof by the wallet root key over an LP-framed message, lowercase hex:
+ * the form every backend that re-derives the wallet id from a signature takes.
+ */
+export const signWalletProof = (walletAuthKey: string, message: Uint8Array): string =>
+    bytesToHex(signRecoverable(walletAuthKey, message));
+
+/**
  * Mint the `X-Wallet-Authorization` value for one device access token:
  * `base64url_nopad(sign(LP("keeper.wallet.auth.v1") ‖ LP(blake2b256(utf8(jwt)))))`.
  * The JWS is committed to verbatim — dots and all — so the token is

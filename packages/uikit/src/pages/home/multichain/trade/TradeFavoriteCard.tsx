@@ -25,11 +25,7 @@ import { TokenTrustedBadge } from '../TokenCell';
 export const TradeFavoriteCard: FC<{
     stub: TradingFavoriteStub;
     market?: TradingMarketAsset;
-    /**
-     * The market batch is still in flight: the change line renders as a
-     * loading bar so the card keeps its final two-line height instead of
-     * growing when the data lands.
-     */
+    /** The market batch is still in flight: the change line shows a loading bar. */
     marketLoading?: boolean;
     editing?: boolean;
     onOpen?: () => void;
@@ -78,17 +74,17 @@ export const TradeFavoriteCard: FC<{
                         </span>
                         {market && <TokenTrustedBadge verification={market.verification} />}
                     </span>
-                    {(diff || diffLoading) && (
-                        <span
-                            {...mask({ w: 28, h: 8 })}
-                            className={`text-body3 ${diffColorClass(market?.change24hPercent)}`}
-                        >
-                            {/* The nbsp keeps the line box at text height while
-                                the bar overlays it — an empty span would collapse
-                                to the 8px bar and still jump on hydration. */}
-                            {diff ?? '\u00A0'}
-                        </span>
-                    )}
+                    <span
+                        {...mask({ w: 28, h: 8 })}
+                        className={`self-center text-body3 ${diffColorClass(
+                            market?.change24hPercent
+                        )}`}
+                    >
+                        {/* The line is always there, empty for a market with no
+                            change: cards of one rail keep one height. The nbsp
+                            keeps it at text height under the loading bar. */}
+                        {diff ?? '\u00A0'}
+                    </span>
                 </span>
             </button>
             {editing && (

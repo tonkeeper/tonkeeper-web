@@ -1,5 +1,6 @@
 import SendActionNotification from '@tonkeeper/uikit/dist/components/transfer/SendNotifications';
 import { MultichainPromo } from '@tonkeeper/uikit/dist/components/modals/MultichainPromoModal';
+import { TwoFASecurityGuard } from '@tonkeeper/uikit/dist/components/settings/two-fa/TwoFASecurityGuard';
 import ReceiveNotification from '@tonkeeper/uikit/dist/components/home/ReceiveNotification';
 import NftNotification from '@tonkeeper/uikit/dist/components/nft/NftNotification';
 import SendNftNotification from '@tonkeeper/uikit/dist/components/transfer/nft/SendNftNotification';
@@ -43,6 +44,7 @@ export const BackgroundElements = () => {
             <SendActionNotification />
             <SharedBackgroundElements />
             <MultichainPromo />
+            <TwoFASecurityGuard />
         </>
     );
 };

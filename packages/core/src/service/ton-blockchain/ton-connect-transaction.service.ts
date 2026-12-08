@@ -16,11 +16,34 @@ import {
 } from '../../entries/tonConnect';
 import { TonConnectEncoder } from './encoder/ton-connect-encoder';
 import { assertBalanceEnough, assertMessagesNumberSupported } from './utils';
-import { Cell } from '@ton/core';
+import { Address, Cell } from '@ton/core';
 import { assertUnreachable } from '../../utils/types';
 import { TON_ASSET } from '../../entries/crypto/asset/constants';
 import { maxBigNumber } from '../../utils/common';
 import { TwoFAMessageSender } from './sender/two-fa-message-sender';
+import { TwoFAEncoder } from './encoder/two-fa-encoder';
+
+/**
+ * The 2FA extension accepts its install message only from the wallet itself, so a wallet
+ * message to the extension address is the only way to set up the extension. Only the
+ * dedicated 2FA flows may send it; a dApp request that does is refused.
+ */
+export const assertNoTwoFAExtensionDestination = (
+    api: APIConfig,
+    walletRawAddress: string,
+    transaction: TonConnectTransactionPayload
+) => {
+    const extensionAddress = new TwoFAEncoder(api, walletRawAddress).pluginAddress;
+    const messages = [
+        ...transaction.messages,
+        ...Object.values(transaction.messagesVariants ?? {}).flatMap(
+            variant => variant?.messages ?? []
+        )
+    ];
+    if (messages.some(message => Address.parse(message.address).equals(extensionAddress))) {
+        throw new Error('Transaction destination is not allowed');
+    }
+};
 
 export class TonConnectTransactionService {
     constructor(private readonly api: APIConfig, private readonly wallet: TonContract) {}
@@ -95,6 +118,8 @@ export class TonConnectTransactionService {
         transaction: TonConnectTransactionPayload,
         estimation?: TonEstimation
     ) {
+        assertNoTwoFAExtensionDestination(this.api, this.wallet.rawAddress, transaction);
+
         if (isStandardTonWallet(this.wallet)) {
             assertMessagesNumberSupported(transaction.messages.length, this.wallet.version);
         }

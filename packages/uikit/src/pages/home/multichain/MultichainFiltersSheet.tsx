@@ -42,17 +42,27 @@ export interface MultichainFilterToggle {
 /**
  * The Filters bottom sheet both natives open from the history and
  * Manage Crypto top bars: a list of switch rows, one per filter. The
- * toggles apply immediately — the sheet has no confirm step.
+ * toggles apply immediately — the sheet has no confirm step. Other
+ * settings sheets of switch rows reuse it with their own title.
  */
 export const MultichainFiltersSheet: FC<{
     isOpen: boolean;
     onClose: () => void;
     toggles: MultichainFilterToggle[];
-}> = ({ isOpen, onClose, toggles }) => {
+    /** `Filters` when unset. */
+    title?: string;
+    /** On desktop: `content` is the tall card, `alert` sizes to the rows. */
+    variant?: 'content' | 'alert';
+}> = ({ isOpen, onClose, toggles, title, variant = 'content' }) => {
     const { t } = useTranslation();
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} variant="content" topBarTitle={t('filters')}>
+        <Modal
+            isOpen={isOpen}
+            onClose={onClose}
+            variant={variant}
+            topBarTitle={title ?? t('filters')}
+        >
             <div className="flex flex-col gap-2 pb-2">
                 {toggles.map(toggle => (
                     <div

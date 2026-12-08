@@ -26,12 +26,14 @@ export function useEstimateTransfer({
     recipient,
     amount,
     isMax,
-    senderType
+    senderType,
+    enabled = true
 }: {
     recipient: RecipientData;
     amount: AssetAmount<Asset>;
     isMax: boolean;
     senderType: AllChainsSenderType | undefined;
+    enabled?: boolean;
 }) {
     const tonSenderChoice = useMemo(() => {
         if (senderType === undefined || !isTonAsset(amount.asset)) {
@@ -112,7 +114,7 @@ export function useEstimateTransfer({
         {
             refetchInterval: isTronAsset(amount.asset) ? false : DefaultRefetchInterval,
             refetchOnMount: 'always',
-            enabled: !!getSender && senderType !== undefined,
+            enabled: enabled && !!getSender && senderType !== undefined,
             retry: isTronAsset(amount.asset) ? false : 2
         }
     );

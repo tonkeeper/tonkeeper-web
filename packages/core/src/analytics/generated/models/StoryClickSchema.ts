@@ -2,17 +2,16 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { StoryIdSchema } from './StoryIdSchema';
+import type { StoryPageNumberSchema } from './StoryPageNumberSchema';
 /**
- * A call-to-action button on a Story page was tapped. Only fires for stories that have CTA buttons (a subset of all stories).
+ * A call-to-action button on a Story page was tapped. Only fires for stories that have CTA buttons (a subset of all stories). On the Perps terms story, the button on its last page accepts the terms.
  *
  */
 export type StoryClickSchema = {
     eventName: string;
-    /**
-     * Backend-defined identifier of the story (same open vocabulary as story_open).
-     *
-     */
-    story_id: string;
+    story_id: StoryIdSchema;
+    page_number?: StoryPageNumberSchema;
     /**
      * What kind of target the button opens:
      *

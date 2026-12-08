@@ -20,13 +20,13 @@ import {
     ActivityStatusToJSON,
     ActivityStatusToJSONTyped,
 } from './ActivityStatus';
-import type { Chain } from './Chain';
+import type { ActivityExplorerLink } from './ActivityExplorerLink';
 import {
-    ChainFromJSON,
-    ChainFromJSONTyped,
-    ChainToJSON,
-    ChainToJSONTyped,
-} from './Chain';
+    ActivityExplorerLinkFromJSON,
+    ActivityExplorerLinkFromJSONTyped,
+    ActivityExplorerLinkToJSON,
+    ActivityExplorerLinkToJSONTyped,
+} from './ActivityExplorerLink';
 import type { ActivityFeeType } from './ActivityFeeType';
 import {
     ActivityFeeTypeFromJSON,
@@ -41,13 +41,6 @@ import {
     ActivityPartyToJSON,
     ActivityPartyToJSONTyped,
 } from './ActivityParty';
-import type { ActivityType } from './ActivityType';
-import {
-    ActivityTypeFromJSON,
-    ActivityTypeFromJSONTyped,
-    ActivityTypeToJSON,
-    ActivityTypeToJSONTyped,
-} from './ActivityType';
 import type { ActivityDirection } from './ActivityDirection';
 import {
     ActivityDirectionFromJSON,
@@ -77,9 +70,9 @@ import {
  */
 export interface Activity {
     /**
-     * 
+     * One of ActivityType; kept a plain string so a new kind does not break older clients
      */
-    activityType: ActivityType;
+    activityType: string;
     /**
      * 
      */
@@ -93,13 +86,13 @@ export interface Activity {
      */
     blockNumber?: number;
     /**
-     * 
+     * Chain of the sender; perps rows carry lighter, which is not a Chain value
      */
-    fromChain: Chain;
+    fromChain: string;
     /**
-     * 
+     * Chain of the receiver; same values as from_chain
      */
-    toChain: Chain;
+    toChain: string;
     /**
      * 
      */
@@ -196,6 +189,10 @@ export interface Activity {
      */
     explorerUrl?: string;
     /**
+     * Explorer links for every tx_ids entry, in tx_ids order (a cross-chain swap carries both the source and the destination tx). Entries whose chain has no known explorer template are left out.
+     */
+    explorerUrls?: Array<ActivityExplorerLink>;
+    /**
      * Has the wallet owner acknowledged this activity in the app. Client-driven flag.
      */
     isRead?: boolean;
@@ -204,7 +201,7 @@ export interface Activity {
      */
     isSpam?: boolean;
     /**
-     * Chain-specific extras (memo, input data, etc.). Known fields: `comment` — plaintext memo attached to the transfer; `encrypted_comment` — `{encryption_type, cipher_text}` of a memo only the recipient can read; `tron_resource` — `{energy, bandwidth}`, what a TRON transaction cost its sender in resources. Energy and bandwidth are resource units, the two fees are sun of the TRX fee spent on each. A sender with staked energy or free bandwidth burns no TRX at all, so `fee_amount` of 0 is the normal case there and this object is the real cost; `perps` — on a Lighter perps row (chain `lighter`, activity types `perps.*`): `{symbol, asset_id, side, reason, account_index, settled_at}`, plus the position figures a detail screen draws from, all decimal strings and absent when unknown: `size` (base units), `size_usd`, `entry_price` (the position's average entry), `leverage` (e.g. `"40"`), and on `perps.position_opened` `margin_usd`, what the open put up; on `perps.position_closed` `close_price`, `result_pct` (the result against the margin behind the closed part, in percent) and `funding_usd` (funding already inside the result, signed). `side` is the side of the position, `long` or `short`, not the direction of the trade. `reason` is set on `perps.position_closed` only: `manual`, `take_profit`, `stop_loss` or `liquidation`. `asset_id` is the market's catalog asset (`lighter/<network>/<market_id>`); `account_index` is the Lighter account; `settled_at` is when a deposit arrived.
+     * Chain-specific extras (memo, input data, etc.). Known fields: `comment` — plaintext memo attached to the transfer; `encrypted_comment` — `{encryption_type, cipher_text}` of a memo only the recipient can read; `tron_resource` — `{energy, bandwidth}`, what a TRON transaction cost its sender in resources. Energy and bandwidth are resource units, the two fees are sun of the TRX fee spent on each. A sender with staked energy or free bandwidth burns no TRX at all, so `fee_amount` of 0 is the normal case there and this object is the real cost; `perps` — on a Lighter perps row (chain `lighter`, activity types `perps.*`): `{symbol, asset_id, side, reason, account_index, settled_at}`, plus the position figures a detail screen draws from, all decimal strings and absent when unknown: `size` (base units), `size_usd`, `entry_price` (the position's average entry; on an open or an add, the price of that order), `leverage` (e.g. `"40"`). On `perps.position_opened` and `perps.position_increased` (an add to an open position): `margin_usd`, what the order put up. On `perps.position_reduced` (a partial close) and `perps.position_closed` (the whole position closed, or flipped): `close_price` and `result_pct` (the result against the margin behind the closed part, in percent). On `perps.position_closed` only: `funding_usd`, the total funding of the position over its life, signed (positive was received), already inside the result. `side` is the side of the position, `long` or `short`, not the direction of the trade. `reason` is set on `perps.position_reduced` and `perps.position_closed`: `manual`, `take_profit`, `stop_loss` or `liquidation`. `asset_id` is the market's catalog asset (`lighter/<network>/<market_id>`); `account_index` is the Lighter account; `settled_at` is when a deposit arrived. On a `perps.balance_withdrawal` with status `failed` (a withdrawal through an aggregator): `outcome` is what happened to the money, `refunded` (it is back on the perps balance), `failed` or `expired` (the payout was never made); `failure_code` is why, `not_sent` (the money never reached the aggregator), `reverted` (a transaction was reverted) or `other`. Clients draw their text from it and treat an unknown value as `other`. It is always set, `other` on `expired`. A withdrawal that failed before this was added has neither.
      */
     meta?: { [key: string]: any; };
 }
@@ -235,12 +232,12 @@ export function ActivityFromJSONTyped(json: any, ignoreDiscriminator: boolean): 
     }
     return {
         
-        'activityType': ActivityTypeFromJSON(json['activity_type']),
+        'activityType': json['activity_type'],
         'status': ActivityStatusFromJSON(json['status']),
         'blockTime': (json['block_time'] == null ? json['block_time'] : parseDateTime(json['block_time'])),
         'blockNumber': json['block_number'] == null ? undefined : json['block_number'],
-        'fromChain': ChainFromJSON(json['from_chain']),
-        'toChain': ChainFromJSON(json['to_chain']),
+        'fromChain': json['from_chain'],
+        'toChain': json['to_chain'],
         'walletAddress': json['wallet_address'] == null ? undefined : json['wallet_address'],
         'direction': ActivityDirectionFromJSON(json['direction']),
         'fromAddress': json['from_address'] == null ? undefined : json['from_address'],
@@ -264,6 +261,7 @@ export function ActivityFromJSONTyped(json: any, ignoreDiscriminator: boolean): 
         'protocol': json['protocol'] == null ? undefined : json['protocol'],
         'txIds': json['tx_ids'],
         'explorerUrl': json['explorer_url'] == null ? undefined : json['explorer_url'],
+        'explorerUrls': json['explorer_urls'] == null ? undefined : ((json['explorer_urls'] as Array<any>).map(ActivityExplorerLinkFromJSON)),
         'isRead': json['is_read'] == null ? undefined : json['is_read'],
         'isSpam': json['is_spam'] == null ? undefined : json['is_spam'],
         'meta': json['meta'] == null ? undefined : json['meta'],
@@ -281,12 +279,12 @@ export function ActivityToJSONTyped(value?: Activity | null, ignoreDiscriminator
 
     return {
         
-        'activity_type': ActivityTypeToJSON(value['activityType']),
+        'activity_type': value['activityType'],
         'status': ActivityStatusToJSON(value['status']),
         'block_time': value['blockTime'] == null ? value['blockTime'] : serializeDateTime(value['blockTime']),
         'block_number': value['blockNumber'],
-        'from_chain': ChainToJSON(value['fromChain']),
-        'to_chain': ChainToJSON(value['toChain']),
+        'from_chain': value['fromChain'],
+        'to_chain': value['toChain'],
         'wallet_address': value['walletAddress'],
         'direction': ActivityDirectionToJSON(value['direction']),
         'from_address': value['fromAddress'],
@@ -310,6 +308,7 @@ export function ActivityToJSONTyped(value?: Activity | null, ignoreDiscriminator
         'protocol': value['protocol'],
         'tx_ids': value['txIds'],
         'explorer_url': value['explorerUrl'],
+        'explorer_urls': value['explorerUrls'] == null ? undefined : ((value['explorerUrls'] as Array<any>).map(ActivityExplorerLinkToJSON)),
         'is_read': value['isRead'],
         'is_spam': value['isSpam'],
         'meta': value['meta'],

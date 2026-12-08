@@ -7,7 +7,8 @@ import {
     crossSwapErrorCode,
     crossSwapProviderErrorCode,
     isPairNotAllowedError,
-    preferredCrossSwapRoute
+    preferredCrossSwapRoute,
+    supportsExactOutput
 } from '@tonkeeper/core/dist/swapsApi';
 import type {
     CrossSwapAsset,
@@ -244,7 +245,12 @@ const isValidAmountInput = (value: string, decimals: number): boolean =>
     decimals > 0 ? new RegExp(`^\\d*(?:\\.\\d{0,${decimals}})?$`).test(value) : /^\d*$/.test(value);
 
 const sourceUnits = (amount: string, decimals: number): string | undefined => {
-    if (!/^\d*(?:\.\d*)?$/.test(amount) || !amount || new BigNumber(amount).lte(0)) {
+    if (
+        !/^\d*(?:\.\d*)?$/.test(amount) ||
+        !amount ||
+        new BigNumber(amount).isNaN() ||
+        new BigNumber(amount).lte(0)
+    ) {
         return undefined;
     }
     return new BigNumber(amount).shiftedBy(decimals).integerValue(BigNumber.ROUND_DOWN).toFixed(0);
@@ -943,13 +949,21 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         amount: string;
         replaced: string;
     }>();
-    const isMax = maxFill !== undefined && amount === maxFill;
+    // The side the user typed; `amount` belongs to it, and the other side
+    // follows the quote.
+    const [inputSide, setInputSide] = useState<'source' | 'destination'>('source');
+    const isMax = inputSide === 'source' && maxFill !== undefined && amount === maxFill;
     const [slippageBps, setSlippageBps] = useState(FALLBACK_SLIPPAGE_DEFAULT_BPS);
     const [unlimitedApproval, setUnlimitedApproval] = useState(false);
     const [rateInverted, setRateInverted] = useState(false);
     const [feeSheetOpen, setFeeSheetOpen] = useState(false);
     const [batteryOpen, setBatteryOpen] = useState(false);
-    const debouncedAmount = useDebouncedValue(amount, 500);
+    // The side and the amount settle together: typing on the other side must
+    // not quote the previous side's number as the new side's amount.
+    const typedInput = useMemo(() => ({ side: inputSide, amount }), [inputSide, amount]);
+    const debouncedInput = useDebouncedValue(typedInput, 500);
+    const debouncedAmount = debouncedInput.amount;
+    const inputSettled = debouncedInput === typedInput;
 
     useEffect(() => {
         if (
@@ -1018,6 +1032,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         if (isOpen) return;
         setScreen('form');
         setAmount('');
+        setInputSide('source');
         setLastSwitch(undefined);
         setSource(undefined);
         setDestination(undefined);
@@ -1040,25 +1055,33 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         setSlippageBps(slippageDefaultBps);
     }, [slippageChainKey, slippageDefaultBps, slippageOptionsKey]);
 
+    const canEditReceive = !!source && !!destination && supportsExactOutput(source, destination);
+    const outputMode = inputSide === 'destination' && canEditReceive;
+    // A pair that can't be quoted by output drops an amount typed as the receive side.
+    useEffect(() => {
+        if (inputSide === 'destination' && !canEditReceive) {
+            setInputSide('source');
+            setAmount('');
+        }
+    }, [inputSide, canEditReceive]);
+
     const sourceWallet = walletAssetOf(source);
     const sourceBalance = walletBalance(sourceWallet);
-    const amountExceedsBalance = !!amount && new BigNumber(amount).gt(sourceBalance);
-    const minimumAmount = source ? MIN_SWAP_AMOUNT[source.assetId] : undefined;
-    const belowMinimum =
-        minimumAmount !== undefined &&
-        !!amount &&
-        new BigNumber(amount).gt(0) &&
-        new BigNumber(amount).lt(minimumAmount);
-    const units = source ? sourceUnits(debouncedAmount, source.decimals) : undefined;
+    const typedAsset = outputMode ? destination : source;
+    const inputUnits =
+        typedAsset && debouncedInput.side === inputSide
+            ? sourceUnits(debouncedAmount, typedAsset.decimals)
+            : undefined;
+
     // An amount the wallet can't cover is still priced, so the rate and the
     // receive amount stay filled in next to the shortfall; Continue is what
     // stays blocked.
     const quote = useCrossSwapQuote({
         sourceAsset: source,
         destinationAsset: destination,
-        sourceAmount: units,
+        ...(outputMode ? { destinationAmount: inputUnits } : { sourceAmount: inputUnits }),
         slippageBps,
-        isMax: maxFill !== undefined && debouncedAmount === maxFill,
+        isMax: !outputMode && maxFill !== undefined && debouncedAmount === maxFill,
         paused: screen === 'done'
     });
     // Emptying the amount disables the query, but `keepPreviousData` still
@@ -1067,7 +1090,9 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // refetch also keeps the previous data, so an errored quote must not keep
     // pricing the swap off the stale route either.
     const liveRoute =
-        units && !quote.isError ? preferredCrossSwapRoute(quote.data?.routes ?? []) : undefined;
+        inputUnits && !quote.isError
+            ? preferredCrossSwapRoute(quote.data?.routes ?? [])
+            : undefined;
     // The confirm step never shows or sends a route past its expiry: back in
     // a tab that sat in the background, the last quote is masked until the
     // refetch on return replaces it.
@@ -1077,6 +1102,27 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         new Date(liveRoute.dateExpire).getTime() <= Date.now()
             ? undefined
             : liveRoute;
+    // The base units of the source the quote prices: typed, or the route's own
+    // expected input when the receive side was typed.
+    const units = outputMode ? route?.sourceAmount : inputUnits;
+    const sendAmount =
+        outputMode && source
+            ? route?.sourceAmount
+                ? new BigNumber(route.sourceAmount).shiftedBy(-source.decimals).toFixed()
+                : ''
+            : amount;
+    // By output, the swap can pull up to the route's maximum, slippage included.
+    const maxSendAmount =
+        outputMode && source && route?.maximumSourceAmount
+            ? new BigNumber(route.maximumSourceAmount).shiftedBy(-source.decimals).toFixed()
+            : sendAmount;
+    const amountExceedsBalance = !!maxSendAmount && new BigNumber(maxSendAmount).gt(sourceBalance);
+    const minimumAmount = source ? MIN_SWAP_AMOUNT[source.assetId] : undefined;
+    const belowMinimum =
+        minimumAmount !== undefined &&
+        !!sendAmount &&
+        new BigNumber(sendAmount).gt(0) &&
+        new BigNumber(sendAmount).lt(minimumAmount);
     const routeSpend =
         source && route && isChainCoin(source) ? swapCoinSpend(source, route.payloads) : undefined;
     const insufficient =
@@ -1088,10 +1134,10 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // amount is still sitting in the debounce window before the request fires.
     const quoteBusy =
         quote.isFetching ||
-        (!!source && amount !== debouncedAmount && !!sourceUnits(amount, source.decimals));
+        (!!typedAsset && !inputSettled && !!sourceUnits(amount, typedAsset.decimals));
     // Settled failure for the currently typed amount — otherwise states
     // flash while the user is still typing or a request is in flight.
-    const quoteSettled = !!units && amount === debouncedAmount && !quoteBusy;
+    const quoteSettled = !!inputUnits && inputSettled && !quoteBusy;
     const quoteFailed = quoteSettled && quote.isError;
     // An empty quote with a provider reason other than `no_route` (amount
     // below the provider minimum, region blocked, provider down) is not a
@@ -1120,7 +1166,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             : undefined;
     const receiveAmount = receiveValue ? formatAmount(receiveValue) : '';
     const sourceFiat = sourceWallet?.price
-        ? formatFiatCurrency(fiat, new BigNumber(amount || 0).multipliedBy(sourceWallet.price))
+        ? formatFiatCurrency(fiat, new BigNumber(sendAmount || 0).multipliedBy(sourceWallet.price))
         : undefined;
     const destinationWallet = walletAssetOf(destination);
     const destinationBalance = walletBalance(destinationWallet);
@@ -1183,7 +1229,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         coin: estimation,
         coinBalance: sourceNative ? BigInt(new BigNumber(sourceNative.balance).toFixed(0)) : 0n,
         coinSpend: source ? swapCoinSpend(source, prepared.data?.payloads) : undefined,
-        sourceUnits: units ? BigInt(units) : undefined,
+        sourceUnits: units ? BigInt(route?.maximumSourceAmount ?? units) : undefined,
         enabled: confirming && !relay.relayed
     });
     // The relayer pays the chain: the coin estimate and the coin shortfall say nothing then.
@@ -1301,6 +1347,16 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
 
     const swapAssets = () => {
         if (!source || !destination) return;
+        // The typed amount keeps its token: it moves to the other side with it,
+        // and the quote follows. Pairs that can't be quoted by output keep the
+        // receive side read-only, so there the quote's receive amount moves over.
+        if (canEditReceive) {
+            setSource(destination);
+            setDestination(source);
+            setInputSide(inputSide === 'source' ? 'destination' : 'source');
+            setLastSwitch(undefined);
+            return;
+        }
         // Switching straight back restores what was typed rather than the
         // quote's receive amount, which is net of fees and slippage and would
         // shrink the amount on every round trip.
@@ -1335,6 +1391,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             );
             return;
         }
+        setInputSide('source');
         setAmount(max.toFixed());
         setMaxFill(max.toFixed());
     };
@@ -1358,7 +1415,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         const sendSession = startSwapRedOperation(track, 'send', {
             from_asset: analyticsRoute.asset_from,
             to_asset: analyticsRoute.asset_to,
-            from_amount: amount,
+            from_amount: sendAmount,
             fee_paid_in: analyticsRoute.fee_asset,
             provider: analyticsRoute.provider_name
         });
@@ -1376,7 +1433,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                     assetIdChain(asset) === assetIdChain(to_asset) ? 'onchain' : 'cross_chain',
                 asset,
                 to_asset,
-                amount: new BigNumber(amount || 0).toNumber(),
+                amount: new BigNumber(sendAmount || 0).toNumber(),
                 fee_asset: analyticsRoute.fee_asset
             });
             setScreen('done');
@@ -1459,7 +1516,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         const spend =
             coinSpend !== undefined
                 ? new BigNumber(coinSpend.toString()).shiftedBy(-decimals)
-                : new BigNumber(sourceIsCoin ? amount || 0 : 0);
+                : new BigNumber(sourceIsCoin ? sendAmount || 0 : 0);
         const required = estimation.data
             ? spend.plus(
                   new BigNumber(estimation.data.feeAmount.toString()).shiftedBy(
@@ -1578,7 +1635,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         !!destination &&
         !!route &&
         !!units &&
-        amount === debouncedAmount &&
+        inputSettled &&
         !quote.isFetching &&
         !insufficient &&
         !belowMinimum &&
@@ -1832,8 +1889,17 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                 <MultichainSwapAmountCard
                                     label={t('swap_send')}
                                     asset={source}
-                                    amount={amount}
-                                    onAmount={setAmount}
+                                    amount={
+                                        outputMode
+                                            ? quoteBusy || quoteUnavailable
+                                                ? ''
+                                                : sendAmount
+                                            : amount
+                                    }
+                                    onAmount={value => {
+                                        setInputSide('source');
+                                        setAmount(value);
+                                    }}
                                     onAsset={() => setScreen('pick-source')}
                                     onMax={sourceBalance.gt(0) ? setMaxAmount : undefined}
                                     balance={sourceBalance}
@@ -1855,9 +1921,27 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                 <MultichainSwapAmountCard
                                     label={t('swap_receive')}
                                     asset={destination}
-                                    amount={quoteBusy || quoteUnavailable ? '' : receiveAmount}
+                                    amount={
+                                        outputMode
+                                            ? amount
+                                            : quoteBusy || quoteUnavailable
+                                            ? ''
+                                            : canEditReceive && receiveValue
+                                            ? receiveValue.toFixed()
+                                            : receiveAmount
+                                    }
+                                    onAmount={
+                                        canEditReceive
+                                            ? value => {
+                                                  setInputSide('destination');
+                                                  setAmount(value);
+                                              }
+                                            : undefined
+                                    }
                                     placeholder={
-                                        quoteUnavailable ? t('multichain_swap_no_quote') : undefined
+                                        quoteUnavailable && !outputMode
+                                            ? t('multichain_swap_no_quote')
+                                            : undefined
                                     }
                                     onAsset={() => setScreen('pick-destination')}
                                     balance={destinationBalance}
@@ -1907,7 +1991,9 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                     setScreen('confirm');
                                 }}
                             >
-                                {belowMinimum && source && minimumAmount !== undefined
+                                {outputMode && insufficient && !belowMinimum
+                                    ? t('swap_not_enough_funds')
+                                    : belowMinimum && source && minimumAmount !== undefined
                                     ? t('multichain_swap_minimum_amount', {
                                           amount: formatAmount(minimumAmount, {
                                               unit: source.symbol
@@ -1957,7 +2043,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                     {t('swap_send')}
                                 </div>
                                 <div className="text-num3 text-textPrimary">
-                                    {formatAmount(amount, { unit: source.symbol, exact: true })}
+                                    {formatAmount(sendAmount, { unit: source.symbol, exact: true })}
                                 </div>
                             </div>
                         </div>

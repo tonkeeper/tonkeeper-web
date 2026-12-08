@@ -2,6 +2,7 @@ import {
     Configuration,
     CrosschainApi,
     CrossSwapAggregator,
+    CrossSwapExactType,
     ResponseError,
     SwapApi
 } from '../swapsApiGenerated';
@@ -201,6 +202,52 @@ export const crossSwapQuoteRequestOptions = (
     includePayload: true,
     returnDepositAddress: sourceChainId.split('/')[0] !== 'ton'
 });
+
+export interface CrossSwapQuoteRequestArgs {
+    sourceAsset: CrossSwapAsset;
+    destinationAsset: CrossSwapAsset;
+    senderAddress: string;
+    recipientAddress: string;
+    slippageBps: number;
+    /** Base units to pay; the typed side unless `destinationAmount` is set. */
+    sourceAmount?: string;
+    /** Base units to receive; when set, the quote is by output and `sourceAmount` is ignored. */
+    destinationAmount?: string;
+    isMax?: boolean;
+}
+
+/**
+ * The quote request for the typed side. By output it carries the amount to
+ * receive and no source amount; MAX applies only to the amount to pay.
+ */
+export const buildCrossSwapQuoteRequest = (
+    args: CrossSwapQuoteRequestArgs
+): CreateCrossSwapQuoteRequest | undefined => {
+    const exactOutput = args.destinationAmount !== undefined;
+    if (!(exactOutput ? args.destinationAmount : args.sourceAmount)) return undefined;
+    return {
+        sourceAsset: args.sourceAsset.assetId,
+        ...(exactOutput
+            ? { destinationAmount: args.destinationAmount }
+            : { sourceAmount: args.sourceAmount }),
+        destinationAsset: args.destinationAsset.assetId,
+        senderAddress: args.senderAddress,
+        recipientAddress: args.recipientAddress,
+        slippageBps: args.slippageBps,
+        exactType: exactOutput ? CrossSwapExactType.ExactOutput : CrossSwapExactType.ExactInput,
+        ...(args.isMax && !exactOutput && { isMax: true }),
+        ...crossSwapQuoteRequestOptions(args.sourceAsset.chainId)
+    };
+};
+
+/**
+ * Only swaps.xyz quotes by output amount, so the receive amount is typed
+ * only for a pair whose two assets both list it.
+ */
+export const supportsExactOutput = (source: CrossSwapAsset, destination: CrossSwapAsset): boolean =>
+    [source, destination].every(asset =>
+        asset.supportedAggregators.includes(CrossSwapAggregator.Swapsxyz)
+    );
 
 /**
  * The one route a quote is priced and sent with, as the native apps pick it:

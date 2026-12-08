@@ -170,5 +170,31 @@ export enum AppKey {
 
     BROWSER_TABS = 'browser_tabs',
 
-    EXTENSION_POPUP_ID = 'extension_popup_id'
+    EXTENSION_POPUP_ID = 'extension_popup_id',
+
+    PERPS_CLIENT_ORDER_INDEX = 'perps_client_order_index',
+
+    PERPS_PENDING_JOURNAL = 'perps_pending_journal',
+
+    PERPS_FUNDING_JOURNAL = 'perps_funding_journal',
+
+    PERPS_WITHDRAW_JOURNAL = 'perps_withdraw_journal',
+
+    PERPS_SECURITY_BLOCK = 'perps_security_block',
+
+    PERPS_INTEGRATOR_APPROVAL = 'perps_integrator_approval',
+
+    PERPS_STORY_ACCEPTED = 'perps_story_accepted',
+
+    PERPS_EVENT_NOTICES = 'perps_event_notices',
+
+    PERPS_CHART_TRADE_MARKERS = 'perps_chart_trade_markers',
+
+    PERPS_OPEN_LEVERAGE = 'perps_open_leverage',
+
+    PERPS_ACCOUNT_INDEX = 'perps_account_index',
+
+    PERPS_UNREADABLE_INDEX = 'perps_unreadable_index',
+
+    PERPS_OWNER_ADDRESS = 'perps_owner_address'
 }

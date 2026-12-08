@@ -49,6 +49,8 @@ export const ActivityTypeFilter = {
     Repay: 'repay',
     Airdrop: 'airdrop',
     PerpsPositionOpened: 'perps.position_opened',
+    PerpsPositionIncreased: 'perps.position_increased',
+    PerpsPositionReduced: 'perps.position_reduced',
     PerpsPositionClosed: 'perps.position_closed',
     PerpsBalanceDeposit: 'perps.balance_deposit',
     PerpsBalanceWithdrawal: 'perps.balance_withdrawal',

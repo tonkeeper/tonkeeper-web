@@ -21,6 +21,7 @@ import {
     Toast,
     TokenSwitch
 } from '../../primitives';
+import IcCheckmarkCircle16 from '../../icons/components/IcCheckmarkCircle16';
 import IcSnowflake16 from '../../icons/components/IcSnowflake16';
 import IcPlus28 from '../../icons/components/IcPlus28';
 import IcArrowUp28 from '../../icons/components/IcArrowUp28';
@@ -164,6 +165,12 @@ const ToastShowcase = () => (
         </Tile>
         <Tile label="loading">
             <Toast text="Submitting…" loading />
+        </Tile>
+        <Tile label="icon">
+            <Toast
+                text="Funds deposited"
+                icon={<IcCheckmarkCircle16 className="size-4 text-accentGreen" />}
+            />
         </Tile>
     </Section>
 );

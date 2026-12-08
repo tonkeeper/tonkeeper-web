@@ -9,6 +9,8 @@ import { DEFAULT_DUST_FILTERS } from '@tonkeeper/core/dist/service/dustFilterSer
 import type { SafeModeState } from '@tonkeeper/core/dist/service/safeModeService';
 import { FiatCurrencies } from '@tonkeeper/core/dist/entries/fiat';
 import { WalletVersion } from '@tonkeeper/core/dist/entries/wallet';
+import { setMultichainAuthSession } from '@tonkeeper/core/dist/service/chainkit/multichainApiAuth';
+import type { DeviceAuthService } from '@tonkeeper/core/dist/service/chainkit/deviceAuthService';
 import type { Config as BatteryConfig } from '@tonkeeper/core/dist/batteryApi';
 import { Configuration as ConfigurationV2 } from '@tonkeeper/core/dist/tonApiV2';
 import { Network } from '@tonkeeper/core/dist/entries/network';
@@ -52,7 +54,26 @@ export type TestMode = 'desktop' | 'mobile';
 
 export type HooksConfig = {
     mode?: TestMode;
+    /**
+     * Registers a device session that always holds a valid token. Hermes
+     * opens no socket without one, so tests that read live perps prices
+     * set it (and answer the socket with `mockHermes`).
+     */
+    deviceSession?: boolean;
 };
+
+const CT_ACCESS_TOKEN = 'ct-access-token';
+
+const stubDeviceSession = {
+    getAccessToken: async () => CT_ACCESS_TOKEN,
+    getSessionInfo: async () => ({
+        deviceId: 'ct-device',
+        accessToken: CT_ACCESS_TOKEN,
+        expiresAt: Date.now() + 24 * 3_600_000
+    }),
+    refreshToken: async () => CT_ACCESS_TOKEN,
+    getUserId: async () => 'ct-user'
+} as unknown as DeviceAuthService;
 
 const themeForMode = (mode: TestMode): DefaultTheme => ({
     ...defaultTheme,
@@ -191,6 +212,9 @@ const testAppContext: IAppContext = {
 // portfolio rows call `useNavigate`, which transitively touches both.
 beforeMount<HooksConfig>(async ({ App, hooksConfig }) => {
     const mode = hooksConfig?.mode ?? 'desktop';
+    if (hooksConfig?.deviceSession) {
+        setMultichainAuthSession(stubDeviceSession);
+    }
     const testTranslationContext = {
         t: translate,
         i18n: {

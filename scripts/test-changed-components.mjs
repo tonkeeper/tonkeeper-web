@@ -29,8 +29,13 @@
 //   BASE_REF=origin/release node scripts/test-changed-components.mjs
 //   CT_CHUNK_SIZE=20 node scripts/test-changed-components.mjs --all
 //   node scripts/test-changed-components.mjs --all -- --update-snapshots
+//   node scripts/test-changed-components.mjs --select-only  # print the selection, run nothing
+//
+// --select-only needs only git and node, so CI runs it before `yarn install`
+// and skips the install, the package build and the browser when it selects
+// nothing. On GitHub Actions it also writes `tests=<count>` to $GITHUB_OUTPUT.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { appendFileSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -69,7 +74,8 @@ const argv = process.argv.slice(2);
 const ownArgs = argv.includes('--') ? argv.slice(0, argv.indexOf('--')) : argv;
 const passThrough = argv.includes('--') ? argv.slice(argv.indexOf('--') + 1) : [];
 const runAll = ownArgs.includes('--all');
-const pathArgs = ownArgs.filter(a => a !== '--all');
+const selectOnly = ownArgs.includes('--select-only');
+const pathArgs = ownArgs.filter(a => a !== '--all' && a !== '--select-only');
 
 const git = (...args) =>
     execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' })
@@ -205,7 +211,7 @@ async function runChunked(testFiles) {
     }
     console.log(
         `[test-changed] ${sorted.length} test files > CT_CHUNK_SIZE=${CHUNK_SIZE}; ` +
-        `running ${chunks.length} chunks to bound the CT bundle's memory.`
+            `running ${chunks.length} chunks to bound the CT bundle's memory.`
     );
     const failedChunks = [];
     for (const [i, chunk] of chunks.entries()) {
@@ -228,6 +234,34 @@ async function runChunked(testFiles) {
     }
 }
 
+/** The component tests the change set affects; logs why they were picked. */
+function selectChangedTests() {
+    const { files, baseRefMissing } = changedFiles();
+    // Without the base ref the change set is only the working tree, which on CI
+    // is empty — selecting nothing and passing. Run everything instead, so a
+    // missing ref can never look like a green gate.
+    if (baseRefMissing && process.env.CI) {
+        console.log('[test-changed] base ref unavailable on CI; running all.');
+        return collectCtFiles(join(uikitDir, 'src'));
+    }
+
+    const globalChanges = files.filter(affectsAllTests);
+    if (globalChanges.length > 0) {
+        console.log('[test-changed] shared component-test infrastructure changed; running all:');
+        globalChanges.forEach(f => console.log(`  - ${f}`));
+        return collectCtFiles(join(uikitDir, 'src'));
+    }
+
+    const testFiles = toTestFiles(files);
+    if (testFiles.length === 0) {
+        console.log('[test-changed] no component tests affected by the change set — skipping.');
+        return [];
+    }
+    console.log(`[test-changed] ${testFiles.length} affected test file(s):`);
+    testFiles.forEach(f => console.log(`  - ${f}`));
+    return testFiles;
+}
+
 try {
     if (runAll) {
         await runChunked(collectCtFiles(join(uikitDir, 'src')));
@@ -245,33 +279,14 @@ try {
         process.exit(0);
     }
 
-    const { files, baseRefMissing } = changedFiles();
-    // Without the base ref the change set is only the working tree, which on CI
-    // is empty — selecting nothing and passing. Run everything instead, so a
-    // missing ref can never look like a green gate.
-    if (baseRefMissing && process.env.CI) {
-        console.log('[test-changed] base ref unavailable on CI; running all.');
-        await runChunked(collectCtFiles(join(uikitDir, 'src')));
+    const testFiles = selectChangedTests();
+    if (selectOnly) {
+        if (process.env.GITHUB_OUTPUT) {
+            appendFileSync(process.env.GITHUB_OUTPUT, `tests=${testFiles.length}\n`);
+        }
         process.exit(0);
     }
-
-    const globalChanges = files.filter(affectsAllTests);
-    if (globalChanges.length > 0) {
-        console.log('[test-changed] shared component-test infrastructure changed; running all:');
-        globalChanges.forEach(f => console.log(`  - ${f}`));
-        await runChunked(collectCtFiles(join(uikitDir, 'src')));
-        process.exit(0);
-    }
-
-    const testFiles = toTestFiles(files);
-    if (testFiles.length === 0) {
-        console.log('[test-changed] no component tests affected by the change set — skipping.');
-        process.exit(0);
-    }
-
-    console.log(`[test-changed] ${testFiles.length} affected test file(s):`);
-    testFiles.forEach(f => console.log(`  - ${f}`));
-    await runChunked(testFiles);
+    if (testFiles.length > 0) await runChunked(testFiles);
 } catch (err) {
     process.exit(err.status ?? 1);
 }

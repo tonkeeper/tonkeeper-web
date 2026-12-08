@@ -1,6 +1,14 @@
 import { AssetAmount } from '@tonkeeper/core/dist/entries/crypto/asset/asset-amount';
 import { RecipientData } from '@tonkeeper/core/dist/entries/send';
-import React, { FC, PropsWithChildren, useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+    FC,
+    PropsWithChildren,
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState
+} from 'react';
 import { useEstimateTransfer } from '../../hooks/blockchain/useEstimateTransfer';
 import { useSendTransfer } from '../../hooks/blockchain/useSendTransfer';
 import { TransferInitiatedBy } from '../../hooks/analytics/events-hooks';
@@ -33,9 +41,7 @@ import {
 } from '../../hooks/blockchain/sender/useTronSender';
 import { AllChainsSenderType, isTronSenderOption } from '../../hooks/blockchain/sender/sender-type';
 import { Button } from '../fields/Button';
-import styled from 'styled-components';
 import { ExclamationMarkCircleIcon } from '../Icon';
-import { Label2 } from '../Text';
 import { useTranslation } from '../../hooks/translation';
 import { useTopUpTronFeeBalanceNotification } from '../modals/TopUpTronFeeBalanceNotificationControlled';
 import { NotEnoughBatteryBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBatteryBalanceError';
@@ -53,23 +59,16 @@ const gaslessApproximateFee = (asset: TonAsset, tokenToTonRate: number) => {
     return AssetAmount.fromRelativeAmount({ asset: asset, amount: relativeAmount });
 };
 
-const ExclamationMarkCircleIconStyled = styled(ExclamationMarkCircleIcon)`
-    min-width: 32px;
-    min-height: 32px;
-    color: ${p => p.theme.accentRed};
-`;
-
-const TopUpFeeBanner = styled.div`
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    align-items: center;
-    width: 100%;
-`;
-
-const ErrorLabel = styled(Label2)`
-    color: ${p => p.theme.accentRed};
-`;
+/**
+ * Keeps `value` as it was before the send started. The send changes balances,
+ * so a fee priced again afterwards can read "Insufficient funds" on a
+ * transfer that went through.
+ */
+function useFrozenWhile<T>(value: T, frozen: boolean): T {
+    const kept = useRef(value);
+    if (!frozen) kept.current = value;
+    return kept.current;
+}
 
 export const ConfirmTransferView: FC<
     PropsWithChildren<{
@@ -138,11 +137,13 @@ export const ConfirmTransferView: FC<
         [availableSenderChoices]
     );
 
+    const [sendStarted, setSendStarted] = useState(false);
     const estimation = useEstimateTransfer({
         recipient: rest.recipient,
         amount: assetAmountPatched,
         isMax,
-        senderType: selectedSenderType
+        senderType: selectedSenderType,
+        enabled: !sendStarted
     });
     const mutation = useSendTransfer({
         recipient: rest.recipient,
@@ -262,27 +263,43 @@ export const ConfirmTransferView: FC<
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isMax, assetAmount, selectedSenderType, assetWeiBalanceKey, tokenToTonRate.data]);
 
+    useEffect(() => {
+        if (mutation.isLoading || mutation.data === true) setSendStarted(true);
+        else if (mutation.isIdle || mutation.isError || mutation.data === false)
+            setSendStarted(false);
+    }, [mutation.isLoading, mutation.isIdle, mutation.isError, mutation.data]);
+
+    const shown = useFrozenWhile(
+        {
+            estimation,
+            assetAmount: assetAmountPatched,
+            selectedSenderType,
+            availableSenderChoices
+        },
+        sendStarted || mutation.isLoading || mutation.data === true
+    );
+
     const noAvailableTronSenders = (
-        availableSenderChoices as (TonSenderChoiceUserAvailable | TronSenderOption)[]
+        shown.availableSenderChoices as (TonSenderChoiceUserAvailable | TronSenderOption)[]
     )?.every(c => isTronSenderOption(c) && !c.isEnoughBalance);
 
     return (
         <ConfirmView
-            estimation={estimation}
+            estimation={shown.estimation}
             {...mutation}
             {...rest}
-            assetAmount={assetAmountPatched}
-            selectedSenderType={selectedSenderType}
+            assetAmount={shown.assetAmount}
+            selectedSenderType={shown.selectedSenderType}
             onSenderTypeChange={onSenderTypeChange}
-            availableSendersOptions={availableSenderChoices}
+            availableSendersOptions={shown.availableSenderChoices}
         >
             {noAvailableTronSenders && (
                 <ConfirmViewButtonsSlot>
-                    <TopUpFeeBanner>
-                        <ExclamationMarkCircleIconStyled />
-                        <ErrorLabel>
+                    <div className="flex w-full flex-col items-center gap-1.5">
+                        <ExclamationMarkCircleIcon className="min-h-8 min-w-8 text-accentRed" />
+                        <span className="text-label2 text-accentRed">
                             {t('send_confirm_tron_no_enough_balance_for_fee_error')}
-                        </ErrorLabel>
+                        </span>
                         <Button
                             size="large"
                             marginTop
@@ -295,7 +312,7 @@ export const ConfirmTransferView: FC<
                         >
                             {t('tron_fee_banner_fee_options')}
                         </Button>
-                    </TopUpFeeBanner>
+                    </div>
                 </ConfirmViewButtonsSlot>
             )}
         </ConfirmView>

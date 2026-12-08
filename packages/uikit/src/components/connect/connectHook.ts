@@ -19,6 +19,7 @@ import {
     parseEthereumTransferLink,
     parseMainDeeplink,
     parseMigrationDeeplink,
+    parsePerpsDeeplink,
     parsePoolDeeplink,
     parseReceiveDeeplink,
     parseStakingDeeplink,
@@ -32,6 +33,7 @@ import {
     seeIfBringToFrontLink,
     BrowserDeeplinkParams,
     DappDeeplinkParams,
+    PerpsDeeplinkParams,
     PoolDeeplinkParams,
     RampDeeplinkParams,
     SwapDeeplinkParams,
@@ -93,6 +95,7 @@ export const useProcessOpenedLink = (options?: {
     onWithdrawDeeplink?: (params: RampDeeplinkParams) => void;
     onTradingDeeplink?: (params: TradingDeeplinkParams) => void;
     onTradeAssetDeeplink?: (params: TradeAssetDeeplinkParams) => void;
+    onPerpsDeeplink?: (params: PerpsDeeplinkParams) => void;
     onDappDeeplink?: (params: DappDeeplinkParams) => void;
     onReceiveDeeplink?: () => void;
     onBackupDeeplink?: () => void;
@@ -273,6 +276,12 @@ export const useProcessOpenedLink = (options?: {
             const tradeAssetDeeplinkParams = parseTradeAssetDeeplink(url);
             if (tradeAssetDeeplinkParams) {
                 options?.onTradeAssetDeeplink?.(tradeAssetDeeplinkParams);
+                return null;
+            }
+
+            const perpsDeeplinkParams = parsePerpsDeeplink(url);
+            if (perpsDeeplinkParams) {
+                options?.onPerpsDeeplink?.(perpsDeeplinkParams);
                 return null;
             }
 

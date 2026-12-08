@@ -7,14 +7,15 @@
 // rewrite, so path filters like `playwright test src/.../Foo.ct.tsx` keep working.
 import { test as base, expect } from '@playwright/experimental-ct-react';
 import type { Locator, Page } from 'playwright-core';
-import type { TestMode } from './index';
+import type { HooksConfig, TestMode } from './index';
 
 export { expect };
 /**
  * Requests to the hosts `Tonendpoint` talks to (API plus both boot hosts)
- * that a test doesn't answer with `page.route` are aborted, so no screenshot
- * depends on live backend data. Page-level routes take precedence over this
- * context-level fallback.
+ * and to the perps backends (tk-perps, kandelabr, the Hermes socket) that a
+ * test doesn't answer with `page.route` / `page.routeWebSocket` are aborted
+ * or left unanswered, so no screenshot depends on live backend data.
+ * Page-level routes take precedence over these context-level fallbacks.
  */
 export const test = base.extend<{ blockTonkeeperApi: void }>({
     blockTonkeeperApi: [
@@ -22,6 +23,8 @@ export const test = base.extend<{ blockTonkeeperApi: void }>({
             await context.route(/^https:\/\/(api|boot|block)\.tonkeeper\.com\//, route =>
                 route.abort()
             );
+            await context.route(/\/(tk-perps|kandelabr)\//, route => route.abort());
+            await context.routeWebSocket(/\/hermes\//, () => {});
             await use();
         },
         { auto: true }
@@ -37,6 +40,8 @@ type ScreenshotOptions = {
      * through interaction (an opened tooltip, a toggled row, …).
      */
     interact?: (component: Locator, page: Page) => Promise<void>;
+    /** Extra mount-harness switches; `mode` comes from the helper. */
+    hooksConfig?: Omit<HooksConfig, 'mode'>;
 };
 
 /** Viewport size per mode. Mirrors the breakpoints the app targets. */
@@ -73,7 +78,7 @@ export function screenshot(
     title: string,
     render: () => JSX.Element,
     mode: TestMode = 'desktop',
-    options: Pick<ScreenshotOptions, 'interact' | 'setupPage'> = {}
+    options: Pick<ScreenshotOptions, 'interact' | 'setupPage' | 'hooksConfig'> = {}
 ) {
     test(title, async ({ mount, page }) => {
         test.skip(!SCREENSHOTS_SUPPORTED, SKIP_REASON);
@@ -81,7 +86,9 @@ export function screenshot(
         if (options.setupPage) {
             await options.setupPage(page, mode);
         }
-        const component = await mount(render(), { hooksConfig: { mode } });
+        const component = await mount(render(), {
+            hooksConfig: { ...options.hooksConfig, mode }
+        });
         if (options.interact) {
             await options.interact(component, page);
         }
@@ -118,7 +125,9 @@ export function screenshotEachMode(
             if (setupPage) {
                 await setupPage(page, mode);
             }
-            const component = await mount(render(), { hooksConfig: { mode } });
+            const component = await mount(render(), {
+                hooksConfig: { ...options.hooksConfig, mode }
+            });
             if (options.interact) {
                 await options.interact(component, page);
             }

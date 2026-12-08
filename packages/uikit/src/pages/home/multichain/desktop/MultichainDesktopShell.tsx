@@ -42,9 +42,10 @@ export const MultichainDesktopShell: FC<{
         scrollRef.current?.scrollTo(0, 0);
     }, [scrollPage]);
 
-    // The asset page owns the bottom of the column: its Buy/Sell bar sticks
-    // there, and the mockup shows no section nav underneath it.
-    const showTabBar = !pathname.startsWith(MultichainRoute.asset);
+    // Asset and Perps pages own the bottom of the column: their Buy/Sell,
+    // Deposit or Long/Short bar sticks there, with no section nav under it.
+    const showTabBar =
+        !pathname.startsWith(MultichainRoute.asset) && !pathname.startsWith(MultichainRoute.perps);
 
     return (
         <div className="flex h-screen gap-6 overflow-hidden bg-backgroundPage py-6 pl-6">

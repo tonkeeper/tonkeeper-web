@@ -57,6 +57,19 @@
     }
 
     /*
+     * Roboto Mono Regular (Apache 2.0), subset to Latin and Cyrillic: the
+     * design's `Label 3 Mono` style for chart figures, which keeps prices of
+     * equal length equally wide.
+     */
+    @font-face {
+        font-family: 'Roboto Mono';
+        src: url('./fonts/RobotoMono-Regular.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+    }
+
+    /*
      * Inter (OFL) subset to Latin + Vietnamese, variable weight axis kept so
      * the 450/500/600 steps of the type scale resolve to drawn instances.
      * Only ever downloaded when the `vi` stack below is active — browsers

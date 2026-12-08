@@ -7,6 +7,7 @@ import {
     GetAllKeys200Response,
     GetPopularApps200ResponseFromJSON,
     Middleware,
+    StoriesApi,
     SystemApi
 } from '../tonkeeperApiGenerated';
 import type {
@@ -21,7 +22,8 @@ import type {
     MyIp200Response,
     Platform,
     PopularApp,
-    PopularCategory
+    PopularCategory,
+    StoryInfo
 } from '../tonkeeperApiGenerated';
 
 export interface BootParams {
@@ -76,10 +78,20 @@ export interface TonendpointConfig {
         disable_crypto_subscription: boolean;
         /** Default safe-mode state for accounts without their own choice. */
         safe_mode_enabled: boolean;
+        /** Perps is offered where this is on; the server decides per region. */
+        perps_enabled?: boolean;
     };
 
     ton_connect_bridge: string;
     tonapiV2Endpoint: string;
+    /**
+     * Per-feature access the backend decides for the user's region; read
+     * through `perpsAccessOf`. A block that is present replaces
+     * `flags.perps_enabled` for Perps.
+     */
+    feature_access?: { perps?: { state?: string } | null } | null;
+    /** The contracts and hosts Perps may name, as a signed block; read through `readPerpsSecurityBlock`. */
+    perps_security?: { payload: string; signature: string; key_version: number };
     tonApiV2Key?: string;
     tonapiIOEndpoint: string;
     tron_api_url: string;
@@ -474,6 +486,28 @@ export class Tonendpoint {
         if (!response.ok) throw new Error(`Failed to get "/banners" data (${response.status})`);
         const data = (await response.json()) as { banners?: HomeBanner[] };
         return Array.isArray(data.banners) ? data.banners : [];
+    };
+
+    /**
+     * One backend story in `lang`, or `undefined` when the backend does not serve it.
+     * The backend serves wallet-scoped stories (`perps`) only to a request that names
+     * the multichain wallet; the generated client has no `wallet_id` parameter.
+     */
+    story = async (
+        storyId: string,
+        lang?: string,
+        walletId?: string
+    ): Promise<StoryInfo | undefined> => {
+        const query = toCommonQuery(this.params, { lang });
+        if (walletId) query.wallet_id = walletId;
+        const api = new StoriesApi(
+            new Configuration({
+                basePath: this.tonkeeperApiUrl,
+                middleware: [extraQueryMiddleware(query)]
+            })
+        );
+        const { stories } = await api.getStoriesBatch({ ids: storyId });
+        return stories.find(story => story.storyId === storyId);
     };
 
     public supportedCurrencies = async (): Promise<Currency[]> => {

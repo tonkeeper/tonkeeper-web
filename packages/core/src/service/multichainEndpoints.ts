@@ -36,6 +36,13 @@ export const multichainApiOrigin = (): string => multichainOrigin;
 
 export const multichainApiBaseUrl = (): string => `${multichainOrigin}/api/v1`;
 
+/**
+ * Where tk-perps, kandelabr and Hermes live: the multichain host without
+ * the boot config's path, which routes only the multichain API itself
+ * (`https://app.geo.tonkeeper.com/multi` → `https://app.geo.tonkeeper.com`).
+ */
+export const multichainServicesOrigin = (): string => new URL(multichainOrigin).origin;
+
 export const tradingApiOrigin = (): string => tradingOrigin;
 
 /** Test-only: restore the compiled defaults so tests don't leak a configured host. */

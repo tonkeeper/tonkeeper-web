@@ -12,6 +12,7 @@ import {
     useOpenDepositDeeplink,
     useOpenMainDeeplink,
     useOpenMigrationDeeplink,
+    useOpenPerpsDeeplink,
     useOpenPoolDeeplink,
     useOpenReceiveDeeplink,
     useOpenStakingDeeplink,
@@ -40,6 +41,7 @@ export const useDeeplinkHandlers = (options?: {
     const openWithdrawDeeplink = useOpenWithdrawDeeplink();
     const openTradingDeeplink = useOpenTradingDeeplink();
     const openTradeAssetDeeplink = useOpenTradeAssetDeeplink();
+    const openPerpsDeeplink = useOpenPerpsDeeplink();
     const openDappDeeplink = useOpenDappDeeplink();
     const openReceiveDeeplink = useOpenReceiveDeeplink();
     const openBackupDeeplink = useOpenBackupDeeplink();
@@ -62,6 +64,7 @@ export const useDeeplinkHandlers = (options?: {
         onWithdrawDeeplink: openWithdrawDeeplink,
         onTradingDeeplink: openTradingDeeplink,
         onTradeAssetDeeplink: openTradeAssetDeeplink,
+        onPerpsDeeplink: openPerpsDeeplink,
         onDappDeeplink: openDappDeeplink,
         onReceiveDeeplink: openReceiveDeeplink,
         onBackupDeeplink: openBackupDeeplink,

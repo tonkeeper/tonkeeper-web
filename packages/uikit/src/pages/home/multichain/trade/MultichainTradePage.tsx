@@ -6,17 +6,22 @@ import { ModalCenterError } from '../../../../components/shared/ModalCenterState
 import IcExclamationmarkCircle28 from '../../../../icons/components/IcExclamationmarkCircle28';
 import { useNavigate } from '../../../../hooks/router/useNavigate';
 import { MultichainRoute } from '../../../../libs/routes';
+import { useOpenPerps } from '../../../../state/perps/perpsEntry';
+import { useIsPerpsEnabled } from '../../../../state/perps/usePerpsEnabled';
 import { useShelvesConfig } from '../../../../state/trading/useShelvesConfig';
 import { MultichainMobileTabBar } from '../MultichainMobileTabBar';
 import { CryptoCatalogPage } from '../catalog/CryptoCatalogPage';
 import { networkCodeFromLabel } from '../multichain-utils';
 import { PLACEHOLDER_SHELF_GROUPS } from '../multichain-placeholders';
 import { TradeFavoritesSection } from './TradeFavoritesSection';
+import { TradePerpsShelf } from './TradePerpsShelf';
 import { TradeSearchEntry } from './TradeSearchEntry';
+import { TradeServicesRow } from './TradeServicesRow';
 import { TradeShelfSection, TradeShelfSeeAllArgs } from './TradeShelfSection';
 
 /**
- * Trade tab of the multichain shell: search entry on top, then the
+ * Trade tab of the multichain shell: search entry and the category row on
+ * top, the Perps shelf when the account has Perps, then the
  * server-configured shelf groups (trending, core tokens, commodities, top
  * movers, stocks & ETFs — whatever the config carries, in its order). The
  * page owns the column geometry and the mobile bottom bar, mirroring
@@ -28,6 +33,8 @@ import { TradeShelfSection, TradeShelfSeeAllArgs } from './TradeShelfSection';
  */
 export const MultichainTradePage: FC<{ compact?: boolean }> = ({ compact = false }) => {
     const navigate = useNavigate();
+    const openPerps = useOpenPerps();
+    const isPerpsEnabled = useIsPerpsEnabled();
     const { data, isError, refetch } = useShelvesConfig();
     // Retries are disabled on the shelves query, so a failure is terminal:
     // the shelves show a retry instead of masking the placeholders forever.
@@ -59,6 +66,15 @@ export const MultichainTradePage: FC<{ compact?: boolean }> = ({ compact = false
                 <TradeSearchEntry
                     onClick={() => openCatalog(new URLSearchParams({ focus: '1' }))}
                 />
+                <TradeServicesRow
+                    onOpenCategory={category => openCatalog(new URLSearchParams({ tab: category }))}
+                    onOpenPerps={
+                        isPerpsEnabled
+                            ? () => openPerps(MultichainRoute.perps, 'trade_tab')
+                            : undefined
+                    }
+                />
+                {isPerpsEnabled && <TradePerpsShelf />}
                 <TradeFavoritesSection />
                 {showError ? (
                     <ModalCenterError

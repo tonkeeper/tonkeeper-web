@@ -32,7 +32,9 @@ export const MoreAssetsButton: FC<{
     /** Avatars of the hidden rows — up to the first 2 are stacked. */
     previews: ReactNode[];
     onClick: () => void;
-}> = ({ previews, onClick }) => {
+    /** In place of `More assets`, for a list of something else. */
+    label?: string;
+}> = ({ previews, onClick, label }) => {
     const { t } = useTranslation();
     const isSkeleton = useIsSkeleton();
 
@@ -52,7 +54,9 @@ export const MoreAssetsButton: FC<{
             <div className="flex h-11 items-center">
                 <AvatarStack previews={previews.slice(0, 2)} />
             </div>
-            <div className="flex-1 text-label1 text-textPrimary">{t('wallet_more_assets')}</div>
+            <div className="flex-1 text-label1 text-textPrimary">
+                {label ?? t('wallet_more_assets')}
+            </div>
             <ChevronDown16 />
         </button>
     );

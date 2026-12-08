@@ -1,5 +1,6 @@
 import React, { FC } from 'react';
 import { Action } from '@tonkeeper/core/dist/tonApiV2';
+import { getPriceSymbol } from '../../../activity/ton/priceSymbol';
 import { useTranslation } from '../../../../hooks/translation';
 import {
     ActionRow,
@@ -33,7 +34,7 @@ export const AuctionBidDesktopAction: FC<{
                 <HistoryCellComment comment={auctionBid.auctionType} />
                 <HistoryCellAmount
                     amount={auctionBid.amount.value}
-                    symbol={auctionBid.amount.tokenName}
+                    symbol={getPriceSymbol(auctionBid.amount)}
                     decimals={9}
                     isFailed={isFailed}
                     isNegative

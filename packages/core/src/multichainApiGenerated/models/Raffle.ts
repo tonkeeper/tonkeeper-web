@@ -76,6 +76,13 @@ import {
     RaffleTaskToJSON,
     RaffleTaskToJSONTyped,
 } from './RaffleTask';
+import type { RaffleLeaderboard } from './RaffleLeaderboard';
+import {
+    RaffleLeaderboardFromJSON,
+    RaffleLeaderboardFromJSONTyped,
+    RaffleLeaderboardToJSON,
+    RaffleLeaderboardToJSONTyped,
+} from './RaffleLeaderboard';
 import type { RaffleCompactBanner } from './RaffleCompactBanner';
 import {
     RaffleCompactBannerFromJSON,
@@ -173,6 +180,10 @@ export interface Raffle {
      * 
      */
     progress?: RaffleProgress;
+    /**
+     * 
+     */
+    leaderboard?: RaffleLeaderboard;
 }
 
 
@@ -226,6 +237,7 @@ export function RaffleFromJSONTyped(json: any, ignoreDiscriminator: boolean): Ra
         'banner': json['banner'] == null ? undefined : RaffleBannerFromJSON(json['banner']),
         'stories': json['stories'] == null ? undefined : ((json['stories'] as Array<any>).map(RaffleStoryFromJSON)),
         'progress': json['progress'] == null ? undefined : RaffleProgressFromJSON(json['progress']),
+        'leaderboard': json['leaderboard'] == null ? undefined : RaffleLeaderboardFromJSON(json['leaderboard']),
     };
 }
 
@@ -259,6 +271,7 @@ export function RaffleToJSONTyped(value?: Raffle | null, ignoreDiscriminator: bo
         'banner': RaffleBannerToJSON(value['banner']),
         'stories': value['stories'] == null ? undefined : ((value['stories'] as Array<any>).map(RaffleStoryToJSON)),
         'progress': RaffleProgressToJSON(value['progress']),
+        'leaderboard': RaffleLeaderboardToJSON(value['leaderboard']),
     };
 }
 

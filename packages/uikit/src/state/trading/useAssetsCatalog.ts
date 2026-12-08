@@ -10,10 +10,15 @@ import {
     TradingAssetsTab,
     TradingMarketAsset
 } from '@tonkeeper/core/dist/service/tradingService';
+import {
+    isPerpsMarketListed,
+    perpsMarketIdFromAssetId
+} from '@tonkeeper/core/dist/service/perps/perpsMarkets';
 
 import { useTranslation } from '../../hooks/translation';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { QueryKey } from '../../libs/queryKey';
+import { usePerpsSignedSymbols } from '../perps/usePerpsMarkets';
 import { useUserFiat } from '../fiat';
 
 export type {
@@ -35,6 +40,8 @@ export interface UseAssetsCatalogArgs {
     filter?: TradingAssetsFilter;
     /** Originating shelf key when navigating from a Trade-tab "see all". */
     sourceShelf?: string;
+    /** Mixes perp markets into the results. The server ignores it when `chain` is set. */
+    showPerps?: boolean;
     /** Fired as each first-page request goes out, with the query it carries. */
     onSearchRequest?: (query: string | undefined) => void;
 }
@@ -56,6 +63,7 @@ export const useAssetsCatalog = ({
     order,
     filter,
     sourceShelf,
+    showPerps,
     onSearchRequest
 }: UseAssetsCatalogArgs) => {
     const fiat = useUserFiat();
@@ -63,6 +71,7 @@ export const useAssetsCatalog = ({
         i18n: { language }
     } = useTranslation();
     const debouncedSearch = useDebouncedValue(search, 250);
+    const signedPerpSymbols = usePerpsSignedSymbols();
 
     const query = useInfiniteQuery<TradingAssetsPage, Error>(
         [
@@ -75,7 +84,8 @@ export const useAssetsCatalog = ({
             sort,
             order,
             filter,
-            sourceShelf
+            sourceShelf,
+            showPerps
         ],
         ({ pageParam }) => {
             if (pageParam === undefined) onSearchRequest?.(debouncedSearch || undefined);
@@ -88,6 +98,7 @@ export const useAssetsCatalog = ({
                 order,
                 filter,
                 sourceShelf,
+                showPerps,
                 cursor: pageParam as string | undefined,
                 pageSize: PAGE_SIZE,
                 lang: language
@@ -101,7 +112,19 @@ export const useAssetsCatalog = ({
         }
     );
 
-    const items = useMemo(() => query.data?.pages.flatMap(page => page.items), [query.data?.pages]);
+    const items = useMemo(
+        () =>
+            query.data?.pages.flatMap(page =>
+                page.items.filter(asset => {
+                    const marketId = perpsMarketIdFromAssetId(asset.assetId);
+                    return (
+                        marketId === undefined ||
+                        isPerpsMarketListed(signedPerpSymbols, marketId, asset.symbol)
+                    );
+                })
+            ),
+        [query.data?.pages, signedPerpSymbols]
+    );
     const chains = query.data?.pages[0]?.chains;
 
     return { ...query, items, chains };

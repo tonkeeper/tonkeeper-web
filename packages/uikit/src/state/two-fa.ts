@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { anyOfKeysParts, QueryKey } from '../libs/queryKey';
 import { useAppSdk } from '../hooks/appSdk';
 import { AppKey } from '@tonkeeper/core/dist/Keys';
+import { IAppSdk } from '@tonkeeper/core/dist/AppSdk';
 import {
     useAccountsState,
     useActiveAccount,
@@ -11,9 +12,12 @@ import {
 } from './wallet';
 import { AccountId, Account } from '@tonkeeper/core/dist/entries/account';
 import { AuthApi, Configuration } from '@tonkeeper/core/dist/2faApi';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useSignTonProof } from '../hooks/accountUtils';
-import { TwoFAEncoder } from '@tonkeeper/core/dist/service/ton-blockchain/encoder/two-fa-encoder';
+import {
+    TwoFAEncoder,
+    TwoFASecurityState
+} from '@tonkeeper/core/dist/service/ton-blockchain/encoder/two-fa-encoder';
 import { assertUnreachable } from '@tonkeeper/core/dist/utils/types';
 import { TonWalletStandard, WalletId, WalletVersion } from '@tonkeeper/core/dist/entries/wallet';
 import { useNotifyErrorHandle, useToast } from '../hooks/useNotification';
@@ -55,16 +59,140 @@ export type TwoFAWalletConfig =
 const twoFaWalletConfigStorageKey = (walletId: string) =>
     AppKey.TWO_FA_WALLET_CONFIG + '::' + walletId;
 
+// The wallet and the plugin change in separate transactions, so during a normal enable or
+// removal one read can see the extension without the plugin. An orphan state is reported only
+// once it has held for this long. Shared across hook instances: every observer of the query runs
+// the same check.
+const ORPHAN_CONFIRM_MS = 30_000;
+const orphanSeenSince = new Map<string, { state: TwoFASecurityState; since: number }>();
+
+const holdOrphanState = async (
+    sdk: IAppSdk,
+    queryClient: QueryClient,
+    walletId: string,
+    state: TwoFASecurityState
+): Promise<TwoFASecurityState | 'pending'> => {
+    if (state !== 'orphan_removable' && state !== 'orphan_blocked') {
+        orphanSeenSince.delete(walletId);
+        return state;
+    }
+
+    const now = Date.now();
+    const seen = orphanSeenSince.get(walletId);
+    const since = seen?.state === state ? seen.since : now;
+    orphanSeenSince.set(walletId, { state, since });
+
+    const storedConfig = await sdk.storage.get<TwoFAWalletConfig>(
+        twoFaWalletConfigStorageKey(walletId)
+    );
+    const inTransition =
+        storedConfig?.status === 'ready-for-deployment' ||
+        storedConfig?.status === 'disabling' ||
+        queryClient.getQueryData([QueryKey.twoFAActivationProcess, walletId]) === true ||
+        queryClient.getQueryData([QueryKey.twoFARemovingProcess, walletId]) === true;
+
+    return now - since >= ORPHAN_CONFIRM_MS && !inTransition ? state : 'pending';
+};
+
+export const useTwoFASecurityState = () => {
+    const sdk = useAppSdk();
+    const wallet = useActiveWallet() as TonWalletStandard;
+    const account = useActiveAccount();
+    const api = useActiveApi();
+    const { servicePubKey } = useTwoFAServiceConfig();
+    const queryClient = useQueryClient();
+
+    const isSuitableAccount = account.type === 'mnemonic' || account.type === 'mam';
+    const isW5 = wallet.version === WalletVersion.V5R1;
+
+    return useQuery<TwoFASecurityState>(
+        [QueryKey.twoFASecurityState, wallet.id, servicePubKey?.toString()],
+        async () => {
+            const state = await new TwoFAEncoder(api, wallet.rawAddress).getSecurityState({
+                servicePubKey: requireTwoFAServicePubKey(servicePubKey),
+                seedPubKey: BigInt('0x' + wallet.publicKey)
+            });
+            const held = await holdOrphanState(sdk, queryClient, wallet.id, state);
+            return held === 'pending' ? 'ok' : held;
+        },
+        {
+            enabled: isSuitableAccount && isW5 && servicePubKey !== undefined,
+            refetchInterval: 10000
+        }
+    );
+};
+
+export type TwoFAGuardState = Exclude<TwoFASecurityState, 'ok' | 'unavailable'>;
+
+/**
+ * Checks each eligible wallet on its first open in an app launch, and again whenever the
+ * wallet's queries are invalidated (a sent transaction, a wallet data refresh): another app
+ * holding the same seed can still add an extension to a wallet found safe earlier. A wallet in
+ * a dangerous state is read again every few seconds until the state clears.
+ *
+ * The first read is the wallet's extension list only; the plugin is read only when its address
+ * is in that list, so almost every wallet costs one request.
+ */
+export const useTwoFASecurityGuard = () => {
+    const sdk = useAppSdk();
+    const wallet = useActiveWallet() as TonWalletStandard;
+    const account = useActiveAccount();
+    const api = useActiveApi();
+    const { servicePubKey } = useTwoFAServiceConfig();
+    const queryClient = useQueryClient();
+
+    const isSuitableAccount = account.type === 'mnemonic' || account.type === 'mam';
+    const isW5 = wallet.version === WalletVersion.V5R1;
+
+    return useQuery<TwoFAGuardState | 'ok' | 'pending'>(
+        [QueryKey.twoFASecurityGuard, wallet.id, servicePubKey?.toString()],
+        async () => {
+            const encoder = new TwoFAEncoder(api, wallet.rawAddress);
+            let state: TwoFASecurityState = 'ok';
+            if (await encoder.isPluginInWalletExtensions()) {
+                state = await encoder.getSecurityState({
+                    servicePubKey: requireTwoFAServicePubKey(servicePubKey),
+                    seedPubKey: BigInt('0x' + wallet.publicKey)
+                });
+            }
+
+            const held = await holdOrphanState(sdk, queryClient, wallet.id, state);
+            return held === 'unavailable' ? 'ok' : held;
+        },
+        {
+            enabled: isSuitableAccount && isW5 && servicePubKey !== undefined,
+            refetchInterval: data => (data && data !== 'ok' ? 10000 : false),
+            refetchOnWindowFocus: false,
+            staleTime: Infinity,
+            cacheTime: Infinity
+        }
+    );
+};
+
+export const useOnForeignTwoFAPlugin = () => {
+    const toast = useToast();
+    const { t } = useTranslation();
+    const queryClient = useQueryClient();
+
+    return useCallback(async () => {
+        toast(t('two_fa_security_unavailable_title'));
+        await queryClient.invalidateQueries([QueryKey.twoFASecurityState]);
+        await queryClient.invalidateQueries([QueryKey.twoFAWalletConfig]);
+    }, [toast, t, queryClient]);
+};
+
 export const useCanViewTwoFA = () => {
     const isEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.TWO_FA);
     const { data } = useTwoFAWalletConfig();
+    const { data: securityState } = useTwoFASecurityState();
     const account = useActiveAccount();
 
     const isSuitableAccount = account.type === 'mnemonic' || account.type === 'mam';
 
     const isW5 =
         (account.activeTonWallet as Partial<TonWalletStandard>)?.version === WalletVersion.V5R1;
-    return (isEnabled && isSuitableAccount && isW5) || data?.status === 'active';
+    const isCompromised = securityState !== undefined && securityState !== 'ok';
+    return (isEnabled && isSuitableAccount && isW5) || data?.status === 'active' || isCompromised;
 };
 
 export const useTwoFAApi = () => {
@@ -155,6 +283,25 @@ export const useTwoFAWalletConfig = (options?: { account?: Account; walletId?: W
                 twoFaWalletConfigStorageKey(wallet.id)
             );
             const originalConfigStatus = config?.status;
+
+            if (twoFAState.type !== 'not_exist') {
+                // Without the service key the plugin keys cannot be checked, and an unchecked
+                // plugin is not trusted. The stored config is kept for when the key is back.
+                if (serviceConfig.servicePubKey === undefined) {
+                    return null;
+                }
+                const keys = await twoFAEncoder.checkPluginKeys({
+                    servicePubKey: serviceConfig.servicePubKey,
+                    seedPubKey: BigInt('0x' + wallet.publicKey)
+                });
+
+                if (keys === 'foreign') {
+                    if (config?.status === 'active' || config?.status === 'disabling') {
+                        await sdk.storage.set(twoFaWalletConfigStorageKey(wallet.id), null);
+                    }
+                    return null;
+                }
+            }
 
             if (twoFAState.type === 'active') {
                 config = {

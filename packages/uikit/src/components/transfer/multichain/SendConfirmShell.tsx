@@ -1,4 +1,4 @@
-import { FC, ReactNode, useEffect, useMemo, useState } from 'react';
+import { FC, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import BigNumber from 'bignumber.js';
 
 import { UserCancelledError } from '@tonkeeper/core/dist/errors/UserCancelledError';
@@ -70,6 +70,20 @@ export interface ShellSend {
     isError: boolean;
     error: Error | null;
     reset: () => void;
+}
+
+/** Whether the transfer was started: priced values must stay as they were when it began. */
+export const isSendStarted = (send: ShellSend) => send.isLoading || send.isSuccess;
+
+/**
+ * Keeps `value` as it was before the send started. The send changes balances,
+ * so a fee priced again afterwards can read "Insufficient funds" on a
+ * transfer that went through.
+ */
+export function useFrozenWhileSending<T>(value: T, send: ShellSend): T {
+    const frozen = useRef(value);
+    if (!isSendStarted(send)) frozen.current = value;
+    return frozen.current;
 }
 
 /** Fiat text for `amount` of an asset priced in fiat, or undefined without a rate. */
@@ -433,12 +447,12 @@ export interface FeeMethodEstimate<K extends string> {
  * Confirm screen for the relayed paths (TON jettons, TRON USD₮): several
  * fee methods priced side by side, the native apps' "Network fee → Choose
  * method" picker when more than one is listed, and the plain two-line fee
- * row when only one is. The user's explicit pick wins; until then
- * `pickDefault` applies and may move as estimates land.
+ * row when only one is. The user's explicit pick wins while it can pay;
+ * otherwise `pickDefault` applies and may move as estimates land.
  */
 export const RelayedSendConfirm = <K extends string>({
-    estimates,
-    methodsLoading,
+    estimates: liveEstimates,
+    methodsLoading: liveMethodsLoading,
     pickDefault,
     send,
     canSend,
@@ -461,6 +475,8 @@ export const RelayedSendConfirm = <K extends string>({
     jetton?: { id: string; price?: BigNumber };
 }) => {
     const { t } = useTranslation();
+    const estimates = useFrozenWhileSending(liveEstimates, send);
+    const methodsLoading = useFrozenWhileSending(liveMethodsLoading, send);
     const feeText = useFeeTextFormatter(jetton);
     const addFunds = useLeaveForAddFunds(props.onClose, props.state.from);
     // The battery screen stacks over the confirm as a second layer, so the
@@ -475,18 +491,16 @@ export const RelayedSendConfirm = <K extends string>({
     const pending = methodsLoading || estimates.some(e => e.isLoading);
     const allFailed = !pending && estimates.length > 0 && usable.length === 0;
 
-    // The default is chosen once, after every method has been priced — the
-    // row shows the loader until then rather than hopping between methods as
-    // estimates land. A manual pick sticks; the default is re-chosen only if
-    // the current method drops out of the list.
-    const [selectedKey, setSelectedKey] = useState<K>();
-    const usableSignature = usable.map(e => `${e.key}:${e.insufficient}`).join('|');
-    useEffect(() => {
-        if (pending) return;
-        if (selectedKey && usable.some(e => e.key === selectedKey)) return;
-        setSelectedKey(pickDefault(usable));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [pending, usableSignature, selectedKey]);
+    // The default follows the estimates: it moves when the chosen method stops paying and
+    // another can. A manual pick holds only while it can pay, as on Android; once it cannot,
+    // the default takes over, and the pick returns if the method can pay again.
+    const [pickedKey, setPickedKey] = useState<K>();
+    const selectedKey =
+        pending || usable.length === 0
+            ? undefined
+            : pickedKey && usable.some(e => e.key === pickedKey && !e.insufficient)
+            ? pickedKey
+            : pickDefault(usable);
     const selected = pending ? undefined : usable.find(e => e.key === selectedKey);
 
     const [sheetOpen, setSheetOpen] = useState(false);
@@ -581,7 +595,7 @@ export const RelayedSendConfirm = <K extends string>({
                 onClose={() => setSheetOpen(false)}
                 options={options}
                 selected={selectedKey}
-                onSelect={setSelectedKey}
+                onSelect={setPickedKey}
             />
             <BatteryModal
                 isOpen={props.isOpen && batteryOpen}

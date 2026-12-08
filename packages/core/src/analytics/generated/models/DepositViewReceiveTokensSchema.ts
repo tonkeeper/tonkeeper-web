@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { AddFundsOptionSchema } from './AddFundsOptionSchema';
+import type { DepositScreenSchema } from './DepositScreenSchema';
 import type { RampSourceSchema } from './RampSourceSchema';
 import type { WalletModeSchema } from './WalletModeSchema';
 /**
@@ -13,6 +14,7 @@ export type DepositViewReceiveTokensSchema = {
     from: RampSourceSchema;
     wallet_mode: WalletModeSchema;
     add_funds_option: AddFundsOptionSchema;
+    deposit_screen?: DepositScreenSchema;
     /**
      * Which network tab is selected on the Receive tokens screen
      */

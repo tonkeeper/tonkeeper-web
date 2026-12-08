@@ -24,6 +24,7 @@ env:
 permissions:
     contents: read
     packages: read
+    pull-requests: read
 
 jobs:
     component-tests:
@@ -35,7 +36,7 @@ jobs:
         # exact rendering environment screenshot baselines are generated against.
         # Keep this tag in sync with the @playwright/* version in packages/uikit.
         container: mcr.microsoft.com/playwright:v1.62.1-jammy
-        timeout-minutes: 20
+        timeout-minutes: 40
         steps:
             - name: Checkout to git repository
               uses: actions/checkout@v4
@@ -47,10 +48,36 @@ jobs:
             - name: Trust workspace
               run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
 
+            # The event carries the base the PR had when it fired. A base changed
+            # after that (or before a re-run) would diff against the wrong branch
+            # and select the whole suite, so the base is read from the PR now.
+            - name: Resolve base branch
+              id: base
+              if: github.event_name == 'pull_request'
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+                  PR_URL: ${{ github.event.pull_request.url }}
+              run: |
+                  base=$(node -e "fetch(process.env.PR_URL, { headers: { authorization: 'Bearer ' + process.env.GITHUB_TOKEN } }).then(r => r.json()).then(pr => console.log(pr.base.ref))")
+                  echo "PR base: $base"
+                  git fetch --no-tags origin "+refs/heads/$base:refs/remotes/origin/$base"
+                  echo "ref=origin/$base" >> "$GITHUB_OUTPUT"
+
+            # Needs only git and node: a PR that touches no component test skips
+            # the install, the package build and the browser below.
+            - name: Select affected component tests
+              id: select
+              if: github.event_name == 'pull_request'
+              env:
+                  BASE_REF: ${{ steps.base.outputs.ref }}
+              run: node scripts/test-changed-components.mjs --select-only
+
             - name: Enable Corepack
+              if: github.event_name != 'pull_request' || steps.select.outputs.tests != '0'
               run: corepack enable
 
             - name: Yarn cache
+              if: github.event_name != 'pull_request' || steps.select.outputs.tests != '0'
               uses: actions/cache@v4
               with:
                   path: ./.yarn/cache
@@ -59,18 +86,20 @@ jobs:
                       ${{ runner.os }}-yarn-
 
             - name: Run install
+              if: github.event_name != 'pull_request' || steps.select.outputs.tests != '0'
               run: yarn install --immutable
 
             # uikit imports @tonkeeper/core from dist/, so build shared packages first.
             - name: Build shared packages
+              if: github.event_name != 'pull_request' || steps.select.outputs.tests != '0'
               run: yarn build:pkg
 
             # PRs: run only the component tests affected by the diff (fast).
             - name: Run affected component tests
-              if: github.event_name == 'pull_request'
+              if: github.event_name == 'pull_request' && steps.select.outputs.tests != '0'
               working-directory: ./packages/uikit
               env:
-                  BASE_REF: origin/${{ github.base_ref }}
+                  BASE_REF: ${{ steps.base.outputs.ref }}
               run: yarn test:ct:changed
 
             # main: run the full suite as the authoritative baseline check.
@@ -92,7 +121,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.update-snapshots
         runs-on: ubuntu-latest
         container: mcr.microsoft.com/playwright:v1.62.1-jammy
-        timeout-minutes: 20
+        timeout-minutes: 40
         permissions:
             contents: write
             packages: read

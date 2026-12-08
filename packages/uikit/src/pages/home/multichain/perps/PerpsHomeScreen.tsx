@@ -1,0 +1,198 @@
+import { FC, useEffect, useRef, useState } from 'react';
+import BigNumber from 'bignumber.js';
+
+import { shortenMultichainAddress } from '@tonkeeper/core/dist/service/multichainActivityService';
+import { PERPS_USDC_DECIMALS } from '@tonkeeper/core/dist/service/perps/funding/perpsFundingAmount';
+import { parsePerpsFundingAssetId } from '@tonkeeper/core/dist/service/perps/funding/perpsFundingAssetId';
+import { withdrawalIsPending } from '@tonkeeper/core/dist/service/perps/funding/perpsWithdrawJournal';
+import { formatPerpsUsd } from '@tonkeeper/core/dist/service/perps/perpsFormat';
+
+import { cn } from '../../../../libs/css';
+import { useAnalyticsTrack } from '../../../../hooks/analytics';
+import { useNavigate } from '../../../../hooks/router/useNavigate';
+import { useTranslation } from '../../../../hooks/translation';
+import {
+    multichainHistoryPerpsPath,
+    MultichainRoute,
+    perpsMarketPath,
+    PerpsRoute
+} from '../../../../libs/routes';
+import { Button } from '../../../../primitives';
+import IcClockOutline28 from '../../../../icons/components/IcClockOutline28';
+import IcMagnifyingGlassOutline28 from '../../../../icons/components/IcMagnifyingGlassOutline28';
+import { usePerpsAccount } from '../../../../state/perps/usePerpsAccount';
+import { usePerpsDeposits } from '../../../../state/perps/usePerpsDeposit';
+import { usePerpsRegionRestricted } from '../../../../state/perps/usePerpsEnabled';
+import { openPerpsRegionSheet } from '../../../../state/perps/perpsRegionSheet';
+import { usePerpsMarketImages } from '../../../../state/perps/usePerpsMarkets';
+import { usePerpsOpenOrders, usePerpsPositions } from '../../../../state/perps/usePerpsPositions';
+import { usePerpsTrading } from '../../../../state/perps/usePerpsTrading';
+import { usePerpsWithdrawals } from '../../../../state/perps/usePerpsWithdraw';
+import { HomeHeaderIconButton } from '../HomeHeaderIconButton';
+import { PerpsDepositFlow } from './deposit/PerpsDepositFlow';
+import { PerpsDepositStatusToast } from './deposit/PerpsDepositStatusToast';
+import { PerpsBalanceCard } from './PerpsBalanceCard';
+import { PerpsExploreSection } from './PerpsExploreSection';
+import { PerpsIntro } from './PerpsIntro';
+import { PerpsOpenPositions } from './PerpsOpenPositions';
+import { PerpsLimitOrders } from './order/PerpsLimitOrders';
+import { PerpsRegionBanner } from './PerpsRegionBanner';
+import { PerpsScreenHeader } from './PerpsScreenHeader';
+import { PerpsPendingWithdrawRow } from './withdraw/PerpsPendingWithdrawRow';
+import { PerpsWithdrawFlow } from './withdraw/PerpsWithdrawFlow';
+
+export const PerpsHomeScreen: FC<{ compact: boolean }> = ({ compact }) => {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    const { data: account } = usePerpsAccount();
+    const openSearch = () => navigate(`${MultichainRoute.perps}${PerpsRoute.search}`);
+    const restricted = usePerpsRegionRestricted();
+    const track = useAnalyticsTrack();
+    const bannerReported = useRef(false);
+    // Once per opening of the screen, also when the region turns restricted while it is up.
+    useEffect(() => {
+        if (!restricted || bannerReported.current) return;
+        bannerReported.current = true;
+        void track({
+            eventName: 'perps_region_restricted_shown',
+            surface: 'banner',
+            source: 'config',
+            flow: 'home'
+        });
+    }, [restricted, track]);
+    const neverFunded = account !== undefined && account.kind !== 'active';
+    const unfunded = !restricted && neverFunded;
+    const [depositOpen, setDepositOpen] = useState(false);
+    const [withdrawOpen, setWithdrawOpen] = useState(false);
+    const [preparingWithdraw, setPreparingWithdraw] = useState(false);
+    const { ensureTradingKey } = usePerpsTrading();
+    // Without the trading key on this device the service reads no free funds, so
+    // the key is made ready first, as on the native apps, and Max has a balance.
+    const openWithdraw = async () => {
+        if (
+            account?.kind === 'active' &&
+            (!account.hasL2Key || account.availableBalance === undefined)
+        ) {
+            setPreparingWithdraw(true);
+            try {
+                await ensureTradingKey();
+            } catch {
+                return;
+            } finally {
+                setPreparingWithdraw(false);
+            }
+        }
+        setWithdrawOpen(true);
+    };
+    const [basicsOpen, setBasicsOpen] = useState(false);
+    const { deposits, markSeen } = usePerpsDeposits();
+    const { withdrawals } = usePerpsWithdrawals();
+    const pendingWithdrawals = withdrawals
+        .filter(withdrawalIsPending)
+        .sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+    const openDeposit = () => setDepositOpen(true);
+    const { data: positions = [] } = usePerpsPositions();
+    const { data: openOrders = [] } = usePerpsOpenOrders();
+    const marketImages = usePerpsMarketImages(
+        Array.from(
+            new Set([
+                ...positions.map(position => position.marketId),
+                ...openOrders.map(item => item.marketId)
+            ])
+        )
+    );
+
+    return (
+        <div
+            className={cn(
+                'flex flex-col bg-backgroundPage',
+                compact ? 'min-h-full' : 'min-h-screen'
+            )}
+        >
+            <PerpsScreenHeader
+                backTo={MultichainRoute.home}
+                title={t('perps_title')}
+                caption={{ label: t('perps_learn_basics'), onClick: () => setBasicsOpen(true) }}
+                wide
+                right={
+                    <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center">
+                        {!neverFunded && (
+                            <HomeHeaderIconButton
+                                label={t('perps_history')}
+                                icon={<IcClockOutline28 />}
+                                onClick={() => navigate(multichainHistoryPerpsPath())}
+                            />
+                        )}
+                        <HomeHeaderIconButton
+                            label={t('perps_search')}
+                            icon={<IcMagnifyingGlassOutline28 />}
+                            onClick={openSearch}
+                        />
+                    </div>
+                }
+            />
+            <div className="flex flex-1 flex-col gap-4 px-4 pb-4 pt-2">
+                {restricted ? (
+                    <PerpsRegionBanner
+                        onLearnMore={() =>
+                            openPerpsRegionSheet({ source: 'config', flow: 'learn_more' })
+                        }
+                    />
+                ) : (
+                    <PerpsBalanceCard
+                        state={account}
+                        onDeposit={openDeposit}
+                        onWithdraw={() => void openWithdraw()}
+                        withdrawLoading={preparingWithdraw}
+                    >
+                        {pendingWithdrawals.map(withdrawal => (
+                            <PerpsPendingWithdrawRow
+                                key={withdrawal.operationId}
+                                amount={formatPerpsUsd(
+                                    new BigNumber(withdrawal.debitUnits).shiftedBy(
+                                        -PERPS_USDC_DECIMALS
+                                    )
+                                )}
+                                recipient={shortenMultichainAddress(
+                                    withdrawal.recipient,
+                                    parsePerpsFundingAssetId(withdrawal.destinationAssetId)
+                                        ?.network ?? ''
+                                )}
+                                onClick={() => navigate(multichainHistoryPerpsPath())}
+                            />
+                        ))}
+                    </PerpsBalanceCard>
+                )}
+                <PerpsOpenPositions
+                    positions={positions}
+                    images={marketImages}
+                    onOpen={marketId => navigate(perpsMarketPath(marketId))}
+                />
+                <PerpsLimitOrders
+                    orders={openOrders}
+                    images={marketImages}
+                    onOpen={marketId => navigate(perpsMarketPath(marketId))}
+                />
+                <PerpsExploreSection onOpenSearch={openSearch} />
+            </div>
+            {unfunded && (
+                <div className="sticky bottom-0 px-4 pb-4">
+                    <Button variant="primaryBlue" size="large" fullWidth onClick={openDeposit}>
+                        {t('perps_deposit')}
+                    </Button>
+                </div>
+            )}
+            <PerpsDepositStatusToast deposits={deposits} show="progress" onSeen={markSeen} />
+            {/* Mounted once opened, so the page reads no wallet assets before that. */}
+            {depositOpen && (
+                <PerpsDepositFlow
+                    isOpen
+                    onClose={() => setDepositOpen(false)}
+                    source="perps_home"
+                />
+            )}
+            {withdrawOpen && <PerpsWithdrawFlow isOpen onClose={() => setWithdrawOpen(false)} />}
+            {basicsOpen && <PerpsIntro mode="basics" onClose={() => setBasicsOpen(false)} />}
+        </div>
+    );
+};

@@ -1,11 +1,15 @@
 import { FC } from 'react';
 
+import { formatPerpsLeverage } from '@tonkeeper/core/dist/service/perps/perpsFormat';
+import { perpsMarketIdFromAssetId } from '@tonkeeper/core/dist/service/perps/perpsMarkets';
 import { TradingMarketAsset } from '@tonkeeper/core/dist/service/tradingService';
 
 import { ChainChip } from '../../../../primitives';
 import { useAppContext } from '../../../../hooks/appContext';
 import { formatFiatCurrency } from '../../../../hooks/balance';
+import { perpsMarketPath } from '../../../../libs/routes';
 import { AssetViewSource } from '../../../../hooks/analytics/asset-view';
+import { useOpenPerps } from '../../../../state/perps/perpsEntry';
 import { useOpenAssetPage } from '../asset/useOpenAssetPage';
 import {
     diffColorClass,
@@ -20,6 +24,7 @@ import {
     TokenTrustedBadge,
     TokenVerificationWarning
 } from '../TokenCell';
+import { TokenImage } from '../TokenImage';
 
 function parsePriceNumber(price: string | undefined): number | undefined {
     if (price === undefined || price === null) return undefined;
@@ -27,6 +32,7 @@ function parsePriceNumber(price: string | undefined): number | undefined {
     return Number.isFinite(parsed) ? parsed : undefined;
 }
 
+/** A perp market is marked by its leverage tag only and opens its Perps market page. */
 export const CryptoCatalogRow: FC<{
     asset: TradingMarketAsset;
     onSelect?: () => void;
@@ -35,12 +41,18 @@ export const CryptoCatalogRow: FC<{
 }> = ({ asset, onSelect, assetViewSource = 'wallet_screen' }) => {
     const { fiat } = useAppContext();
     const openAsset = useOpenAssetPage();
+    const openPerps = useOpenPerps();
     const { network } = parseAssetIdHead(asset.assetId);
     const native = isNativeRow(asset.assetId);
+    const perpMarketId = perpsMarketIdFromAssetId(asset.assetId);
 
     const handleClick = () => {
         if (onSelect) onSelect();
-        openAsset(asset.assetId, assetViewSource);
+        if (perpMarketId !== undefined) {
+            openPerps(perpsMarketPath(perpMarketId), 'search');
+        } else {
+            openAsset(asset.assetId, assetViewSource);
+        }
     };
 
     const priceNum = parsePriceNumber(asset.price);
@@ -49,13 +61,25 @@ export const CryptoCatalogRow: FC<{
     return (
         <TokenCell
             onClick={handleClick}
-            icon={<TokenCellIcon assetId={asset.assetId} image={asset.image} />}
+            icon={
+                perpMarketId !== undefined ? (
+                    <TokenImage src={asset.image} className="size-11 bg-backgroundContentTint" />
+                ) : (
+                    <TokenCellIcon assetId={asset.assetId} image={asset.image} />
+                )
+            }
             title={asset.symbol}
             titleExtras={
-                <>
-                    <TokenTrustedBadge verification={asset.verification} />
-                    {!native && <ChainChip label={networkLabel(network)} />}
-                </>
+                perpMarketId !== undefined ? (
+                    !!asset.maxLeverage && (
+                        <ChainChip label={formatPerpsLeverage(asset.maxLeverage)} />
+                    )
+                ) : (
+                    <>
+                        <TokenTrustedBadge verification={asset.verification} />
+                        {!native && <ChainChip label={networkLabel(network)} />}
+                    </>
+                )
             }
             subtitle={asset.name}
             rightPrimary={priceNum !== undefined ? formatFiatCurrency(fiat, priceNum) : undefined}

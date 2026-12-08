@@ -1,4 +1,5 @@
 import { Action } from '@tonkeeper/core/dist/tonApiV2';
+import { getPriceSymbol } from '../../../activity/ton/priceSymbol';
 import React, { FC } from 'react';
 
 import { eqAddresses } from '@tonkeeper/core/dist/utils/address';
@@ -210,7 +211,7 @@ export const NftPurchaseDesktopAction: FC<{
                     nftAddress={nftPurchase.nft.address}
                     isFailed={action.status === 'failed'}
                     amount={nftPurchase.amount.value}
-                    symbol={nftPurchase.amount.tokenName}
+                    symbol={getPriceSymbol(nftPurchase.amount)}
                 />
             </ActionRow>
         </>

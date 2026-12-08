@@ -33,6 +33,8 @@ import { useSafeModeState } from './useSafeMode';
 export interface MultichainWalletAssetsData {
     assets: MultichainWalletAsset[];
     totalFiat: BigNumber;
+    /** The perps account's equity, already inside `totalFiat`. */
+    perpsFiat?: BigNumber;
 }
 
 export { parseBackendTotalFiat };

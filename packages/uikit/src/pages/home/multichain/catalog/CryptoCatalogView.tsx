@@ -1,4 +1,4 @@
-import { FC, useEffect, useMemo, useRef, useState } from 'react';
+import { FC, Fragment, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
     CATALOG_SORTINGS,
@@ -7,6 +7,7 @@ import {
     TradingCatalogSorting
 } from '@tonkeeper/core/dist/service/tradingService';
 import { MULTICHAIN_CHAIN_DISPLAY_ORDER } from '@tonkeeper/core/dist/chains/multichain-chain-order';
+import { perpsMarketIdFromAssetId } from '@tonkeeper/core/dist/service/perps/perpsMarkets';
 
 import { Loader, SearchField, SkeletonScope } from '../../../../primitives';
 import IcExclamationmarkCircle28 from '../../../../icons/components/IcExclamationmarkCircle28';
@@ -16,9 +17,18 @@ import { ModalCenterError, ModalCenterState } from '../../../../components/share
 import { AssetViewSource } from '../../../../hooks/analytics/asset-view';
 import { TradeSource, useTradeAnalytics } from '../../../../hooks/analytics/trade';
 import { useTranslation } from '../../../../hooks/translation';
+import { cn } from '../../../../libs/css';
+import { useIsPerpsEnabled } from '../../../../state/perps/usePerpsEnabled';
 import { useAssetsCatalog } from '../../../../state/trading/useAssetsCatalog';
+import { ListTitle } from '../ListTitle';
 import { MultichainChainChips } from '../MultichainChainChips';
 import { PLACEHOLDER_CATALOG_ASSETS } from '../multichain-placeholders';
+import {
+    catalogCategoryFromPreset,
+    catalogCategoryRequest,
+    CryptoCatalogCategory,
+    CryptoCatalogCategoryChips
+} from './CryptoCatalogCategories';
 import { CryptoCatalogRow } from './CryptoCatalogRow';
 import { CryptoCatalogSortButton } from './CryptoCatalogSortButton';
 
@@ -31,6 +41,11 @@ export interface CryptoCatalogViewProps {
     filter?: TradingAssetsFilter;
     sourceShelf?: string;
     autoFocusSearch?: boolean;
+    /**
+     * Asset-class chips with perp markets mixed into `All` instead of the
+     * chain chips. `tab` and `filter` then only pick the initial category.
+     */
+    categories?: boolean;
     /** Reported as the `asset_view` entry point when a row is tapped. */
     assetViewSource?: AssetViewSource;
     /** Reported as the `from` of the catalog's `trade_search*` events. */
@@ -51,6 +66,7 @@ export const CryptoCatalogView: FC<CryptoCatalogViewProps> = ({
     filter,
     sourceShelf,
     autoFocusSearch = false,
+    categories = false,
     assetViewSource = 'wallet_screen',
     tradeSource = 'wallet_screen'
 }) => {
@@ -60,6 +76,14 @@ export const CryptoCatalogView: FC<CryptoCatalogViewProps> = ({
     const [search, setSearch] = useState('');
     const [sorting, setSorting] = useState<TradingCatalogSorting>(initialSorting);
     const { sort, order } = CATALOG_SORTINGS[sorting];
+    const perpsEnabled = useIsPerpsEnabled();
+    const [category, setCategory] = useState<CryptoCatalogCategory>(() => {
+        const initial = catalogCategoryFromPreset(tab, filter);
+        return initial === 'perpetuals' && !perpsEnabled ? 'all' : initial;
+    });
+    const request = categories
+        ? catalogCategoryRequest(category, perpsEnabled)
+        : { tab, filter, showPerps: false };
 
     const {
         items,
@@ -71,13 +95,14 @@ export const CryptoCatalogView: FC<CryptoCatalogViewProps> = ({
         isPreviousData,
         refetch
     } = useAssetsCatalog({
-        tab,
-        chain,
+        tab: request.tab,
+        chain: categories ? undefined : chain,
         search,
         sort,
         order,
-        filter,
+        filter: request.filter,
         sourceShelf,
+        showPerps: request.showPerps || undefined,
         onSearchRequest: query => tradeAnalytics.search(tradeSource, query)
     });
 
@@ -104,6 +129,24 @@ export const CryptoCatalogView: FC<CryptoCatalogViewProps> = ({
         if (chipChains && chain && !chipChains.includes(chain)) setChain(undefined);
     }, [chipChains, chain]);
     const searchQuery = search.trim();
+    // A search under `All` lists spot assets and perp markets apart; one
+    // asset can show in both.
+    const sections = useMemo(() => {
+        if (categories && request.showPerps && searchQuery) {
+            const isPerp = (assetId: string) => perpsMarketIdFromAssetId(assetId) !== undefined;
+            return [
+                {
+                    title: t('perps_filter_tokens'),
+                    items: viewItems.filter(asset => !isPerp(asset.assetId))
+                },
+                {
+                    title: t('perps_title'),
+                    items: viewItems.filter(asset => isPerp(asset.assetId))
+                }
+            ].filter(section => section.items.length > 0);
+        }
+        return [{ title: undefined, items: viewItems }];
+    }, [categories, request.showPerps, searchQuery, viewItems, t]);
     // Rows shown under a new filter are the previous filter's until its own
     // first page lands, so a failure there is a first-page retry, not a
     // next-page one.
@@ -137,7 +180,15 @@ export const CryptoCatalogView: FC<CryptoCatalogViewProps> = ({
                 />
             </div>
             <div className="px-4 pb-3">
-                <MultichainChainChips value={chain} onChange={setChain} chains={chipChains} />
+                {categories ? (
+                    <CryptoCatalogCategoryChips
+                        value={category}
+                        onChange={setCategory}
+                        perpsEnabled={perpsEnabled}
+                    />
+                ) : (
+                    <MultichainChainChips value={chain} onChange={setChain} chains={chipChains} />
+                )}
             </div>
             {/* The rounded scroll viewport is pinned inside the card and the
                 rows scroll within it, so its corners stay crisp while
@@ -169,36 +220,53 @@ export const CryptoCatalogView: FC<CryptoCatalogViewProps> = ({
                     )
                 ) : (
                     <div className="hide-scrollbar max-h-full overflow-y-auto rounded-medium pb-24">
-                        <div className="rounded-medium bg-backgroundContent [--tk-skeleton-fill:var(--tk-background-content-tint)]">
-                            {viewItems.map((asset, idx) => (
-                                <div
-                                    key={asset.assetId}
-                                    className={idx === 0 ? '' : 'border-t border-separatorCommon'}
-                                >
-                                    <CryptoCatalogRow
-                                        asset={asset}
-                                        onSelect={() => {
-                                            tradeAnalytics.searchClick(
-                                                tradeSource,
-                                                searchQuery || undefined,
-                                                asset.assetId
-                                            );
-                                            onSelectAsset?.();
-                                        }}
-                                        assetViewSource={assetViewSource}
-                                    />
-                                </div>
-                            ))}
-                            <div ref={sentinelRef} aria-hidden />
-                            {isFetchingNextPage && (
-                                <div className="flex justify-center py-4">
-                                    <Loader size="small" />
-                                </div>
-                            )}
-                            {isError && !isFetchingNextPage && (
-                                <InlineRetryRow onRetry={retryLoadMore} />
-                            )}
-                        </div>
+                        {sections.map((section, sectionIndex) => {
+                            const isLast = sectionIndex === sections.length - 1;
+                            return (
+                                <Fragment key={section.title ?? 'list'}>
+                                    {section.title && <ListTitle title={section.title} />}
+                                    <div
+                                        className={cn(
+                                            'rounded-medium bg-backgroundContent [--tk-skeleton-fill:var(--tk-background-content-tint)]',
+                                            !isLast && 'mb-4'
+                                        )}
+                                    >
+                                        {section.items.map((asset, idx) => (
+                                            <div
+                                                key={asset.assetId}
+                                                className={
+                                                    idx === 0
+                                                        ? ''
+                                                        : 'border-t border-separatorCommon'
+                                                }
+                                            >
+                                                <CryptoCatalogRow
+                                                    asset={asset}
+                                                    onSelect={() => {
+                                                        tradeAnalytics.searchClick(
+                                                            tradeSource,
+                                                            searchQuery || undefined,
+                                                            asset.assetId
+                                                        );
+                                                        onSelectAsset?.();
+                                                    }}
+                                                    assetViewSource={assetViewSource}
+                                                />
+                                            </div>
+                                        ))}
+                                        {isLast && isFetchingNextPage && (
+                                            <div className="flex justify-center py-4">
+                                                <Loader size="small" />
+                                            </div>
+                                        )}
+                                        {isLast && isError && !isFetchingNextPage && (
+                                            <InlineRetryRow onRetry={retryLoadMore} />
+                                        )}
+                                    </div>
+                                </Fragment>
+                            );
+                        })}
+                        <div ref={sentinelRef} aria-hidden />
                     </div>
                 )}
             </div>

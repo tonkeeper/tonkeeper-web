@@ -3,17 +3,18 @@ import { Account, AccountsApi } from '../../tonApiV2';
 import { Address } from '@ton/core';
 
 export async function fetchAccountBatched(api: APIConfig, address: string) {
-    return new Promise<Account>(resolve => {
-        addAccountToFetchBatch(api, address, resolve);
+    return new Promise<Account>((resolve, reject) => {
+        addAccountToFetchBatch(api, address, { resolve, reject });
     });
 }
 
+interface AccountCallbacks {
+    resolve: (account: Account) => void;
+    reject: (reason: unknown) => void;
+}
+
 let batchedAccountsFetcher: BatchedAccountsFetcher | undefined;
-function addAccountToFetchBatch(
-    api: APIConfig,
-    address: string,
-    callback: (account: Account) => void
-) {
+function addAccountToFetchBatch(api: APIConfig, address: string, callbacks: AccountCallbacks) {
     if (batchedAccountsFetcher?.isFlushed) {
         batchedAccountsFetcher = undefined;
     }
@@ -22,11 +23,11 @@ function addAccountToFetchBatch(
         batchedAccountsFetcher = new BatchedAccountsFetcher(api);
     }
 
-    batchedAccountsFetcher.addAccount(address, callback);
+    batchedAccountsFetcher.addAccount(address, callbacks);
 }
 
-class BatchedAccountsFetcher {
-    private accountsFetchRequest: { address: string; callback: (account: Account) => void }[] = [];
+export class BatchedAccountsFetcher {
+    private accountsFetchRequest: { address: string; callbacks: AccountCallbacks }[] = [];
 
     public isFlushed = false;
 
@@ -34,14 +35,14 @@ class BatchedAccountsFetcher {
 
     constructor(private readonly api: APIConfig) {}
 
-    addAccount(address: string, callback: (account: Account) => void) {
+    addAccount(address: string, callbacks: AccountCallbacks) {
         if (this.isFlushed) {
             throw new Error('Flushed');
         }
 
         this.accountsFetchRequest.push({
             address,
-            callback
+            callbacks
         });
 
         if (this.accountsFetchRequest.length === 1) {
@@ -59,21 +60,29 @@ class BatchedAccountsFetcher {
 
         this.isFlushed = true;
 
-        const response = await new AccountsApi(this.api.tonApiV2).getAccounts({
-            getAccountsRequest: {
-                accountIds: this.accountsFetchRequest.map(item =>
-                    Address.parse(item.address).toRawString()
-                )
-            }
-        });
+        let accounts: Account[];
+        try {
+            const response = await new AccountsApi(this.api.tonApiV2).getAccounts({
+                getAccountsRequest: {
+                    accountIds: this.accountsFetchRequest.map(item =>
+                        Address.parse(item.address).toRawString()
+                    )
+                }
+            });
+            accounts = response.accounts;
+        } catch (error) {
+            this.accountsFetchRequest.forEach(item => item.callbacks.reject(error));
+            return;
+        }
 
         this.accountsFetchRequest.forEach(item => {
-            item.callback(
-                response.accounts.find(
-                    (account: Account) =>
-                        account.address === Address.parse(item.address).toRawString()
-                )!
-            );
+            const rawAddress = Address.parse(item.address).toRawString();
+            const account = accounts.find((a: Account) => a.address === rawAddress);
+            if (account) {
+                item.callbacks.resolve(account);
+            } else {
+                item.callbacks.reject(new Error(`Account ${item.address} is missing in response`));
+            }
         });
     }
 }

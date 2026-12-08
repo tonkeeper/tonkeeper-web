@@ -52,6 +52,8 @@ import {
     SendConfirmShell,
     Shortfall,
     fiatOf,
+    isSendStarted,
+    useFrozenWhileSending,
     useNativeAsset
 } from './SendConfirmShell';
 import { FeeMethodBatteryIcon } from './SendFeeMethodSheet';
@@ -109,31 +111,36 @@ const ChainKitSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
     const { fiat } = useAppContext();
 
     const send = useMultichainSendTransfer();
+    const sendStarted = isSendStarted(send);
 
     const { asset } = state;
     const network = parseAssetIdHead(asset.assetId).network;
 
     const input = useChainKitTransferInput(asset, state);
 
-    const estimate = useMultichainEstimateTransfer({ input, enabled: isOpen && !!input });
-    const nativeAsset = useNativeAsset(network);
+    const estimate = useMultichainEstimateTransfer({
+        input,
+        enabled: isOpen && !!input && !sendStarted
+    });
+    const nativeAsset = useFrozenWhileSending(useNativeAsset(network), send);
+    const estimateData = useFrozenWhileSending(estimate.data, send);
 
     const fee = useMemo(
         () =>
-            estimate.data
-                ? new BigNumber(estimate.data.feeAmount.toString()).shiftedBy(
-                      -estimate.data.feeDecimals
+            estimateData
+                ? new BigNumber(estimateData.feeAmount.toString()).shiftedBy(
+                      -estimateData.feeDecimals
                   )
                 : undefined,
-        [estimate.data]
+        [estimateData]
     );
 
     const sentAmount = useMemo(
         () =>
-            new BigNumber((estimate.data?.amount ?? state.amount).toString()).shiftedBy(
+            new BigNumber((estimateData?.amount ?? state.amount).toString()).shiftedBy(
                 -asset.decimals
             ),
-        [estimate.data, state.amount, asset.decimals]
+        [estimateData, state.amount, asset.decimals]
     );
 
     const brokeOnFunds = send.isError && isChainKitInsufficientFunds(send.error);
@@ -181,8 +188,8 @@ const ChainKitSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
                     error={estimate.isError}
                     onRetry={() => estimate.refetch()}
                     value={
-                        fee && estimate.data
-                            ? `${formatAmount(fee)} ${estimate.data.feeSymbol}`
+                        fee && estimateData
+                            ? `${formatAmount(fee)} ${estimateData.feeSymbol}`
                             : undefined
                     }
                 />
@@ -216,6 +223,9 @@ const JettonSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
     const { isOpen, state } = props;
     const { t } = useTranslation();
 
+    const send = useMultichainJettonSend();
+    const sendStarted = isSendStarted(send);
+
     const { asset } = state;
     const tonAsset = useMemo(() => multichainJettonToTonAsset(asset), [asset]);
     const nativeTon = useNativeAsset('ton');
@@ -241,7 +251,7 @@ const JettonSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
         params,
         methods,
         tonBalance,
-        enabled: isOpen && !!params
+        enabled: isOpen && !!params && !sendStarted
     });
     const byKey = useMemo(() => new Map(raw.map(e => [e.method.type, e] as const)), [raw]);
 
@@ -269,8 +279,6 @@ const JettonSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
                 ? { assetId: nativeTon?.assetId ?? TON_COIN_ASSET_ID }
                 : undefined
     }));
-
-    const send = useMultichainJettonSend();
 
     // Paying the fee in the coin is the one method the add-funds sheet can
     // help with; battery and gasless shortfalls just disable the row.
@@ -335,6 +343,9 @@ const TronUsdtSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
     const { isOpen, state } = props;
     const { t } = useTranslation();
 
+    const send = useMultichainTronUsdtSend();
+    const sendStarted = isSendStarted(send);
+
     const { asset } = state;
     const nativeTon = useNativeAsset('ton');
     const nativeTrx = useNativeAsset('tron');
@@ -358,7 +369,7 @@ const TronUsdtSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
         methods,
         tonBalance,
         trxBalance,
-        enabled: isOpen
+        enabled: isOpen && !sendStarted
     });
     const byKey = useMemo(() => new Map(raw.map(e => [e.method, e] as const)), [raw]);
 
@@ -386,8 +397,6 @@ const TronUsdtSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
                 ? nativeTon && { assetId: nativeTon.assetId }
                 : nativeTrx && { assetId: nativeTrx.assetId }
     }));
-
-    const send = useMultichainTronUsdtSend();
 
     return (
         <RelayedSendConfirm

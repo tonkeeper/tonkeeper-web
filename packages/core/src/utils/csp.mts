@@ -42,6 +42,10 @@ export const baseCspConfig = {
         /* Tonstakers rewards history and upcoming-reward forecast on the staking position page. */
         'https://api.tonstakers.com',
 
+        /* Hermes, the realtime feed of the perps screens. CSP3 lets an
+         * https source cover wss, but not every engine in the shells does. */
+        'wss://*.tonkeeper.com',
+
         /* WalletConnect: the Reown relay websocket carrying dApp sessions, the
          * Verify API attestations behind the connect-sheet risk states, and the
          * SDK usage-event beacon. The beacon fires on Core init regardless of

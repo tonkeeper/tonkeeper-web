@@ -30,6 +30,10 @@ import type { DepositClickStablecoinSchema } from './generated/models/DepositCli
 import type { DepositContinueToP2pMarketSchema } from './generated/models/DepositContinueToP2pMarketSchema';
 import type { DepositContinueToRampProviderSchema } from './generated/models/DepositContinueToRampProviderSchema';
 import type { DepositOptionClickSchema } from './generated/models/DepositOptionClickSchema';
+import type { DepositRampCheckoutExitSchema } from './generated/models/DepositRampCheckoutExitSchema';
+import type { DepositRampEntrySchema } from './generated/models/DepositRampEntrySchema';
+import type { DepositRampQuoteResultSchema } from './generated/models/DepositRampQuoteResultSchema';
+import type { DepositRampResultSchema } from './generated/models/DepositRampResultSchema';
 import type { DepositStartedSchema } from './generated/models/DepositStartedSchema';
 import type { DepositViewBuyTonWithCryptoSchema } from './generated/models/DepositViewBuyTonWithCryptoSchema';
 import type { DepositViewChooseNetworkSchema } from './generated/models/DepositViewChooseNetworkSchema';
@@ -91,13 +95,18 @@ import type { LaunchAppSchema } from './generated/models/LaunchAppSchema';
 import type { LedgerAddNetworksErrorSchema } from './generated/models/LedgerAddNetworksErrorSchema';
 import type { LedgerAddNetworksStartSchema } from './generated/models/LedgerAddNetworksStartSchema';
 import type { LedgerAddNetworksSuccessSchema } from './generated/models/LedgerAddNetworksSuccessSchema';
+import type { LedgerConnectionLostSchema } from './generated/models/LedgerConnectionLostSchema';
 import type { LedgerDeviceViewSchema } from './generated/models/LedgerDeviceViewSchema';
 import type { LedgerDiscoveryErrorSchema } from './generated/models/LedgerDiscoveryErrorSchema';
 import type { LedgerMigrationErrorSchema } from './generated/models/LedgerMigrationErrorSchema';
 import type { LedgerMigrationStartSchema } from './generated/models/LedgerMigrationStartSchema';
 import type { LedgerMigrationSuccessSchema } from './generated/models/LedgerMigrationSuccessSchema';
 import type { LedgerMigrationTooltipViewSchema } from './generated/models/LedgerMigrationTooltipViewSchema';
+import type { LedgerPairingLostSchema } from './generated/models/LedgerPairingLostSchema';
+import type { LedgerReconnectSchema } from './generated/models/LedgerReconnectSchema';
 import type { LedgerRequestResultSchema } from './generated/models/LedgerRequestResultSchema';
+import type { LiveActivityClickSchema } from './generated/models/LiveActivityClickSchema';
+import type { LiveActivityStartSchema } from './generated/models/LiveActivityStartSchema';
 import type { MigrateTransactionConfirmationViewSchema } from './generated/models/MigrateTransactionConfirmationViewSchema';
 import type { MigrateTransactionErrorSchema } from './generated/models/MigrateTransactionErrorSchema';
 import type { MigrateTransactionPrepareErrorSchema } from './generated/models/MigrateTransactionPrepareErrorSchema';
@@ -111,14 +120,17 @@ import type { OnboardingPasscodeMismatchSchema } from './generated/models/Onboar
 import type { OnboardingViewCustomizeSchema } from './generated/models/OnboardingViewCustomizeSchema';
 import type { OnboardingViewNotificationsSchema } from './generated/models/OnboardingViewNotificationsSchema';
 import type { OnboardingViewWelcomeSchema } from './generated/models/OnboardingViewWelcomeSchema';
-import type { OnrampContinueToProviderSchema } from './generated/models/OnrampContinueToProviderSchema';
-import type { OnrampEnterAmountSchema } from './generated/models/OnrampEnterAmountSchema';
-import type { OnrampFailSchema } from './generated/models/OnrampFailSchema';
-import type { OnrampOpenSchema } from './generated/models/OnrampOpenSchema';
-import type { OnrampSuccessSchema } from './generated/models/OnrampSuccessSchema';
 import type { OpAttemptSchema } from './generated/models/OpAttemptSchema';
 import type { OpTerminalSchema } from './generated/models/OpTerminalSchema';
 import type { PasscodeLockoutSchema } from './generated/models/PasscodeLockoutSchema';
+import type { PerpsDepositConfirmedSchema } from './generated/models/PerpsDepositConfirmedSchema';
+import type { PerpsDepositContinueClickedSchema } from './generated/models/PerpsDepositContinueClickedSchema';
+import type { PerpsDepositFailedSchema } from './generated/models/PerpsDepositFailedSchema';
+import type { PerpsDepositStartedSchema } from './generated/models/PerpsDepositStartedSchema';
+import type { PerpsOrderSubmittedSchema } from './generated/models/PerpsOrderSubmittedSchema';
+import type { PerpsRegionRestrictedShownSchema } from './generated/models/PerpsRegionRestrictedShownSchema';
+import type { PerpsSectionOpenedSchema } from './generated/models/PerpsSectionOpenedSchema';
+import type { PerpsTradingDataErrorSchema } from './generated/models/PerpsTradingDataErrorSchema';
 import type { PushClickSchema } from './generated/models/PushClickSchema';
 import type { RaffleBannerClickSchema } from './generated/models/RaffleBannerClickSchema';
 import type { RaffleBannerDismissSchema } from './generated/models/RaffleBannerDismissSchema';
@@ -128,6 +140,9 @@ import type { RaffleClickGetMoreSchema } from './generated/models/RaffleClickGet
 import type { RaffleClickMilestoneSchema } from './generated/models/RaffleClickMilestoneSchema';
 import type { RaffleClickTaskSchema } from './generated/models/RaffleClickTaskSchema';
 import type { RaffleOpenSchema } from './generated/models/RaffleOpenSchema';
+import type { ScanErrorSchema } from './generated/models/ScanErrorSchema';
+import type { ScanOpenSchema } from './generated/models/ScanOpenSchema';
+import type { ScanSuccessSchema } from './generated/models/ScanSuccessSchema';
 import type { ScreenContentRenderedSchema } from './generated/models/ScreenContentRenderedSchema';
 import type { SendClickSchema } from './generated/models/SendClickSchema';
 import type { SendConfirmSchema } from './generated/models/SendConfirmSchema';
@@ -142,6 +157,7 @@ import type { StakingPlusConfirmSchema } from './generated/models/StakingPlusCon
 import type { StakingPlusInputSchema } from './generated/models/StakingPlusInputSchema';
 import type { StakingPlusSuccessSchema } from './generated/models/StakingPlusSuccessSchema';
 import type { StoryClickSchema } from './generated/models/StoryClickSchema';
+import type { StoryCloseAlertSchema } from './generated/models/StoryCloseAlertSchema';
 import type { StoryOpenSchema } from './generated/models/StoryOpenSchema';
 import type { StoryPageViewSchema } from './generated/models/StoryPageViewSchema';
 import type { SwapClickSchema } from './generated/models/SwapClickSchema';
@@ -179,12 +195,16 @@ import type { WalletImportKeystoneScannedSchema } from './generated/models/Walle
 import type { WalletImportLedgerAccountsViewSchema } from './generated/models/WalletImportLedgerAccountsViewSchema';
 import type { WalletImportLedgerAppOpenedSchema } from './generated/models/WalletImportLedgerAppOpenedSchema';
 import type { WalletImportLedgerBluetoothConnectedSchema } from './generated/models/WalletImportLedgerBluetoothConnectedSchema';
+import type { WalletImportLedgerDeviceFoundSchema } from './generated/models/WalletImportLedgerDeviceFoundSchema';
 import type { WalletImportLedgerUsbConnectedSchema } from './generated/models/WalletImportLedgerUsbConnectedSchema';
 import type { WalletImportMnemonicAcceptedSchema } from './generated/models/WalletImportMnemonicAcceptedSchema';
+import type { WalletImportPairingActionSchema } from './generated/models/WalletImportPairingActionSchema';
+import type { WalletImportPairingExitSchema } from './generated/models/WalletImportPairingExitSchema';
 import type { WalletImportSignerScannedSchema } from './generated/models/WalletImportSignerScannedSchema';
 import type { WalletImportStartedSchema } from './generated/models/WalletImportStartedSchema';
 import type { WalletImportSuccessSchema } from './generated/models/WalletImportSuccessSchema';
 import type { WalletOpenSchema } from './generated/models/WalletOpenSchema';
+import type { WidgetClickSchema } from './generated/models/WidgetClickSchema';
 import type { WithdrawClickAssetSchema } from './generated/models/WithdrawClickAssetSchema';
 import type { WithdrawClickFiatAssetSchema } from './generated/models/WithdrawClickFiatAssetSchema';
 import type { WithdrawClickFiatPaymentMethodSchema } from './generated/models/WithdrawClickFiatPaymentMethodSchema';
@@ -320,6 +340,22 @@ export type AnalyticsEventDepositContinueToRampProvider = Omit<DepositContinueTo
 
 export type AnalyticsEventDepositOptionClick = Omit<DepositOptionClickSchema, 'eventName'> & {
     eventName: 'deposit_option_click';
+};
+
+export type AnalyticsEventDepositRampCheckoutExit = Omit<DepositRampCheckoutExitSchema, 'eventName'> & {
+    eventName: 'deposit_ramp_checkout_exit';
+};
+
+export type AnalyticsEventDepositRampEntry = Omit<DepositRampEntrySchema, 'eventName'> & {
+    eventName: 'deposit_ramp_entry';
+};
+
+export type AnalyticsEventDepositRampQuoteResult = Omit<DepositRampQuoteResultSchema, 'eventName'> & {
+    eventName: 'deposit_ramp_quote_result';
+};
+
+export type AnalyticsEventDepositRampResult = Omit<DepositRampResultSchema, 'eventName'> & {
+    eventName: 'deposit_ramp_result';
 };
 
 export type AnalyticsEventDepositStarted = Omit<DepositStartedSchema, 'eventName'> & {
@@ -566,6 +602,10 @@ export type AnalyticsEventLedgerAddNetworksSuccess = Omit<LedgerAddNetworksSucce
     eventName: 'ledger_add_networks_success';
 };
 
+export type AnalyticsEventLedgerConnectionLost = Omit<LedgerConnectionLostSchema, 'eventName'> & {
+    eventName: 'ledger_connection_lost';
+};
+
 export type AnalyticsEventLedgerDeviceView = Omit<LedgerDeviceViewSchema, 'eventName'> & {
     eventName: 'ledger_device_view';
 };
@@ -590,8 +630,24 @@ export type AnalyticsEventLedgerMigrationTooltipView = Omit<LedgerMigrationToolt
     eventName: 'ledger_migration_tooltip_view';
 };
 
+export type AnalyticsEventLedgerPairingLost = Omit<LedgerPairingLostSchema, 'eventName'> & {
+    eventName: 'ledger_pairing_lost';
+};
+
+export type AnalyticsEventLedgerReconnect = Omit<LedgerReconnectSchema, 'eventName'> & {
+    eventName: 'ledger_reconnect';
+};
+
 export type AnalyticsEventLedgerRequestResult = Omit<LedgerRequestResultSchema, 'eventName'> & {
     eventName: 'ledger_request_result';
+};
+
+export type AnalyticsEventLiveActivityClick = Omit<LiveActivityClickSchema, 'eventName'> & {
+    eventName: 'live_activity_click';
+};
+
+export type AnalyticsEventLiveActivityStart = Omit<LiveActivityStartSchema, 'eventName'> & {
+    eventName: 'live_activity_start';
 };
 
 export type AnalyticsEventMigrateTransactionConfirmationView = Omit<MigrateTransactionConfirmationViewSchema, 'eventName'> & {
@@ -646,26 +702,6 @@ export type AnalyticsEventOnboardingViewWelcome = Omit<OnboardingViewWelcomeSche
     eventName: 'onboarding_view_welcome';
 };
 
-export type AnalyticsEventOnrampContinueToProvider = Omit<OnrampContinueToProviderSchema, 'eventName'> & {
-    eventName: 'onramp_continue_to_provider';
-};
-
-export type AnalyticsEventOnrampEnterAmount = Omit<OnrampEnterAmountSchema, 'eventName'> & {
-    eventName: 'onramp_enter_amount';
-};
-
-export type AnalyticsEventOnrampFail = Omit<OnrampFailSchema, 'eventName'> & {
-    eventName: 'onramp_fail';
-};
-
-export type AnalyticsEventOnrampOpen = Omit<OnrampOpenSchema, 'eventName'> & {
-    eventName: 'onramp_open';
-};
-
-export type AnalyticsEventOnrampSuccess = Omit<OnrampSuccessSchema, 'eventName'> & {
-    eventName: 'onramp_success';
-};
-
 export type AnalyticsEventOpAttempt = Omit<OpAttemptSchema, 'eventName'> & {
     eventName: 'op_attempt';
 };
@@ -676,6 +712,38 @@ export type AnalyticsEventOpTerminal = Omit<OpTerminalSchema, 'eventName'> & {
 
 export type AnalyticsEventPasscodeLockout = Omit<PasscodeLockoutSchema, 'eventName'> & {
     eventName: 'passcode_lockout';
+};
+
+export type AnalyticsEventPerpsDepositConfirmed = Omit<PerpsDepositConfirmedSchema, 'eventName'> & {
+    eventName: 'perps_deposit_confirmed';
+};
+
+export type AnalyticsEventPerpsDepositContinueClicked = Omit<PerpsDepositContinueClickedSchema, 'eventName'> & {
+    eventName: 'perps_deposit_continue_clicked';
+};
+
+export type AnalyticsEventPerpsDepositFailed = Omit<PerpsDepositFailedSchema, 'eventName'> & {
+    eventName: 'perps_deposit_failed';
+};
+
+export type AnalyticsEventPerpsDepositStarted = Omit<PerpsDepositStartedSchema, 'eventName'> & {
+    eventName: 'perps_deposit_started';
+};
+
+export type AnalyticsEventPerpsOrderSubmitted = Omit<PerpsOrderSubmittedSchema, 'eventName'> & {
+    eventName: 'perps_order_submitted';
+};
+
+export type AnalyticsEventPerpsRegionRestrictedShown = Omit<PerpsRegionRestrictedShownSchema, 'eventName'> & {
+    eventName: 'perps_region_restricted_shown';
+};
+
+export type AnalyticsEventPerpsSectionOpened = Omit<PerpsSectionOpenedSchema, 'eventName'> & {
+    eventName: 'perps_section_opened';
+};
+
+export type AnalyticsEventPerpsTradingDataError = Omit<PerpsTradingDataErrorSchema, 'eventName'> & {
+    eventName: 'perps_trading_data_error';
 };
 
 export type AnalyticsEventPushClick = Omit<PushClickSchema, 'eventName'> & {
@@ -712,6 +780,18 @@ export type AnalyticsEventRaffleClickTask = Omit<RaffleClickTaskSchema, 'eventNa
 
 export type AnalyticsEventRaffleOpen = Omit<RaffleOpenSchema, 'eventName'> & {
     eventName: 'raffle_open';
+};
+
+export type AnalyticsEventScanError = Omit<ScanErrorSchema, 'eventName'> & {
+    eventName: 'scan_error';
+};
+
+export type AnalyticsEventScanOpen = Omit<ScanOpenSchema, 'eventName'> & {
+    eventName: 'scan_open';
+};
+
+export type AnalyticsEventScanSuccess = Omit<ScanSuccessSchema, 'eventName'> & {
+    eventName: 'scan_success';
 };
 
 export type AnalyticsEventScreenContentRendered = Omit<ScreenContentRenderedSchema, 'eventName'> & {
@@ -768,6 +848,10 @@ export type AnalyticsEventStakingPlusSuccess = Omit<StakingPlusSuccessSchema, 'e
 
 export type AnalyticsEventStoryClick = Omit<StoryClickSchema, 'eventName'> & {
     eventName: 'story_click';
+};
+
+export type AnalyticsEventStoryCloseAlert = Omit<StoryCloseAlertSchema, 'eventName'> & {
+    eventName: 'story_close_alert';
 };
 
 export type AnalyticsEventStoryOpen = Omit<StoryOpenSchema, 'eventName'> & {
@@ -918,12 +1002,24 @@ export type AnalyticsEventWalletImportLedgerBluetoothConnected = Omit<WalletImpo
     eventName: 'wallet_import_ledger_bluetooth_connected';
 };
 
+export type AnalyticsEventWalletImportLedgerDeviceFound = Omit<WalletImportLedgerDeviceFoundSchema, 'eventName'> & {
+    eventName: 'wallet_import_ledger_device_found';
+};
+
 export type AnalyticsEventWalletImportLedgerUsbConnected = Omit<WalletImportLedgerUsbConnectedSchema, 'eventName'> & {
     eventName: 'wallet_import_ledger_usb_connected';
 };
 
 export type AnalyticsEventWalletImportMnemonicAccepted = Omit<WalletImportMnemonicAcceptedSchema, 'eventName'> & {
     eventName: 'wallet_import_mnemonic_accepted';
+};
+
+export type AnalyticsEventWalletImportPairingAction = Omit<WalletImportPairingActionSchema, 'eventName'> & {
+    eventName: 'wallet_import_pairing_action';
+};
+
+export type AnalyticsEventWalletImportPairingExit = Omit<WalletImportPairingExitSchema, 'eventName'> & {
+    eventName: 'wallet_import_pairing_exit';
 };
 
 export type AnalyticsEventWalletImportSignerScanned = Omit<WalletImportSignerScannedSchema, 'eventName'> & {
@@ -940,6 +1036,10 @@ export type AnalyticsEventWalletImportSuccess = Omit<WalletImportSuccessSchema, 
 
 export type AnalyticsEventWalletOpen = Omit<WalletOpenSchema, 'eventName'> & {
     eventName: 'wallet_open';
+};
+
+export type AnalyticsEventWidgetClick = Omit<WidgetClickSchema, 'eventName'> & {
+    eventName: 'widget_click';
 };
 
 export type AnalyticsEventWithdrawClickAsset = Omit<WithdrawClickAssetSchema, 'eventName'> & {
@@ -1052,6 +1152,10 @@ export type AnalyticsEvent =
     | AnalyticsEventDepositContinueToP2pMarket
     | AnalyticsEventDepositContinueToRampProvider
     | AnalyticsEventDepositOptionClick
+    | AnalyticsEventDepositRampCheckoutExit
+    | AnalyticsEventDepositRampEntry
+    | AnalyticsEventDepositRampQuoteResult
+    | AnalyticsEventDepositRampResult
     | AnalyticsEventDepositStarted
     | AnalyticsEventDepositViewBuyTonWithCrypto
     | AnalyticsEventDepositViewChooseNetwork
@@ -1065,6 +1169,15 @@ export type AnalyticsEvent =
     | AnalyticsEventDepositViewReceiveTokens
     | AnalyticsEventDepositViewSendAsset
     | AnalyticsEventDepositViewStablecoinPaymentMethod
+    | AnalyticsEventDomainMigrationCheckAnswer
+    | AnalyticsEventDomainMigrationCheck
+    | AnalyticsEventDomainMigrationConfirmClick
+    | AnalyticsEventDomainMigrationConfirmView
+    | AnalyticsEventDomainMigrationImportResult
+    | AnalyticsEventDomainMigrationNotMineClick
+    | AnalyticsEventDomainMigrationOfferClick
+    | AnalyticsEventDomainMigrationOfferView
+    | AnalyticsEventDomainMigrationPopupResult
     | AnalyticsEventEarnClaimFailed
     | AnalyticsEventEarnClaimStarted
     | AnalyticsEventEarnClaimSuccess
@@ -1104,13 +1217,18 @@ export type AnalyticsEvent =
     | AnalyticsEventLedgerAddNetworksError
     | AnalyticsEventLedgerAddNetworksStart
     | AnalyticsEventLedgerAddNetworksSuccess
+    | AnalyticsEventLedgerConnectionLost
     | AnalyticsEventLedgerDeviceView
     | AnalyticsEventLedgerDiscoveryError
     | AnalyticsEventLedgerMigrationError
     | AnalyticsEventLedgerMigrationStart
     | AnalyticsEventLedgerMigrationSuccess
     | AnalyticsEventLedgerMigrationTooltipView
+    | AnalyticsEventLedgerPairingLost
+    | AnalyticsEventLedgerReconnect
     | AnalyticsEventLedgerRequestResult
+    | AnalyticsEventLiveActivityClick
+    | AnalyticsEventLiveActivityStart
     | AnalyticsEventMigrateTransactionConfirmationView
     | AnalyticsEventMigrateTransactionError
     | AnalyticsEventMigrateTransactionPrepareError
@@ -1124,14 +1242,17 @@ export type AnalyticsEvent =
     | AnalyticsEventOnboardingViewCustomize
     | AnalyticsEventOnboardingViewNotifications
     | AnalyticsEventOnboardingViewWelcome
-    | AnalyticsEventOnrampContinueToProvider
-    | AnalyticsEventOnrampEnterAmount
-    | AnalyticsEventOnrampFail
-    | AnalyticsEventOnrampOpen
-    | AnalyticsEventOnrampSuccess
     | AnalyticsEventOpAttempt
     | AnalyticsEventOpTerminal
     | AnalyticsEventPasscodeLockout
+    | AnalyticsEventPerpsDepositConfirmed
+    | AnalyticsEventPerpsDepositContinueClicked
+    | AnalyticsEventPerpsDepositFailed
+    | AnalyticsEventPerpsDepositStarted
+    | AnalyticsEventPerpsOrderSubmitted
+    | AnalyticsEventPerpsRegionRestrictedShown
+    | AnalyticsEventPerpsSectionOpened
+    | AnalyticsEventPerpsTradingDataError
     | AnalyticsEventPushClick
     | AnalyticsEventRaffleBannerClick
     | AnalyticsEventRaffleBannerDismiss
@@ -1141,6 +1262,9 @@ export type AnalyticsEvent =
     | AnalyticsEventRaffleClickMilestone
     | AnalyticsEventRaffleClickTask
     | AnalyticsEventRaffleOpen
+    | AnalyticsEventScanError
+    | AnalyticsEventScanOpen
+    | AnalyticsEventScanSuccess
     | AnalyticsEventScreenContentRendered
     | AnalyticsEventSendClick
     | AnalyticsEventSendConfirm
@@ -1155,6 +1279,7 @@ export type AnalyticsEvent =
     | AnalyticsEventStakingPlusInput
     | AnalyticsEventStakingPlusSuccess
     | AnalyticsEventStoryClick
+    | AnalyticsEventStoryCloseAlert
     | AnalyticsEventStoryOpen
     | AnalyticsEventStoryPageView
     | AnalyticsEventSwapClick
@@ -1167,15 +1292,6 @@ export type AnalyticsEvent =
     | AnalyticsEventTcSendSuccess
     | AnalyticsEventTcSignDataSuccess
     | AnalyticsEventTcViewConfirm
-    | AnalyticsEventDomainMigrationCheckAnswer
-    | AnalyticsEventDomainMigrationCheck
-    | AnalyticsEventDomainMigrationConfirmClick
-    | AnalyticsEventDomainMigrationConfirmView
-    | AnalyticsEventDomainMigrationImportResult
-    | AnalyticsEventDomainMigrationNotMineClick
-    | AnalyticsEventDomainMigrationOfferClick
-    | AnalyticsEventDomainMigrationOfferView
-    | AnalyticsEventDomainMigrationPopupResult
     | AnalyticsEventTradeClickAsset
     | AnalyticsEventTradeFavoriteAdd
     | AnalyticsEventTradeFavoriteClick
@@ -1201,12 +1317,16 @@ export type AnalyticsEvent =
     | AnalyticsEventWalletImportLedgerAccountsView
     | AnalyticsEventWalletImportLedgerAppOpened
     | AnalyticsEventWalletImportLedgerBluetoothConnected
+    | AnalyticsEventWalletImportLedgerDeviceFound
     | AnalyticsEventWalletImportLedgerUsbConnected
     | AnalyticsEventWalletImportMnemonicAccepted
+    | AnalyticsEventWalletImportPairingAction
+    | AnalyticsEventWalletImportPairingExit
     | AnalyticsEventWalletImportSignerScanned
     | AnalyticsEventWalletImportStarted
     | AnalyticsEventWalletImportSuccess
     | AnalyticsEventWalletOpen
+    | AnalyticsEventWidgetClick
     | AnalyticsEventWithdrawClickAsset
     | AnalyticsEventWithdrawClickFiatAsset
     | AnalyticsEventWithdrawClickFiatPaymentMethod

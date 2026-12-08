@@ -12,7 +12,7 @@ import { useAppSdk, useAppTargetEnv } from '../hooks/appSdk';
 import { useNavigate } from '../hooks/router/useNavigate';
 import { QueryKey } from '../libs/queryKey';
 import { AppRoute } from '../libs/routes';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAccountsStorage } from '../hooks/useStorage';
 import { useActiveAccount, useActiveApi } from './wallet';
 import { accountByLedger } from '@tonkeeper/core/dist/service/walletService';
@@ -32,6 +32,12 @@ type T = ReturnType<
 >;
 
 let _tonTransport: LedgerTonTransport | null = null;
+
+/**
+ * Pairing loops run for several seconds and reopen the device on a timeout. Two loops on one
+ * device close it under each other, so a new attempt or an unmount stops the running loop.
+ */
+let _pairingController: AbortController | null = null;
 
 export const useLedgerConnectionType = () => {
     const env = useAppTargetEnv();
@@ -61,11 +67,19 @@ export const useConnectLedgerMutation = (): { isDeviceConnected: boolean } & T =
     const sdk = useAppSdk();
 
     const connectionType = useLedgerConnectionType();
+    const pairingControllerRef = useRef<AbortController | null>(null);
+    useEffect(() => () => pairingControllerRef.current?.abort(), []);
+
     const mutation = useMutation<
         LedgerTonTransport,
         Error,
         { skipOpenConnectionPage?: boolean } | void
     >(async options => {
+        _pairingController?.abort();
+        const controller = new AbortController();
+        _pairingController = controller;
+        pairingControllerRef.current = controller;
+
         setIsDeviceConnected(false);
 
         if (_tonTransport) {
@@ -90,13 +104,20 @@ export const useConnectLedgerMutation = (): { isDeviceConnected: boolean } & T =
 
         setIsDeviceConnected(true);
 
-        const isConnected = await waitLedgerTonAppReady(transport);
-        if (!isConnected) {
+        const readyTransport = await waitLedgerTonAppReady(
+            transport,
+            connectionType,
+            controller.signal
+        );
+        if (controller.signal.aborted) {
+            throw new Error('Ledger pairing aborted');
+        }
+        if (!readyTransport) {
             throw new Error('TON App is not opened');
         }
 
-        _tonTransport = transport;
-        return transport;
+        _tonTransport = readyTransport;
+        return readyTransport;
     });
 
     // Keyed on `mutation.reset`, not `mutation`: the result object is new every

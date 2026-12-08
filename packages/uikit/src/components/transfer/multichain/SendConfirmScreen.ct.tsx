@@ -4,10 +4,11 @@ import { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWa
 
 import { expect, screenshot, test } from '../../../../playwright/test';
 import { SendConfirmScreen } from './SendConfirmScreen';
-import { ConfirmButtonStub } from './SendConfirmScreenHarness';
+import { ConfirmButtonStub, FrozenFeeHarness } from './SendConfirmScreenHarness';
 import { SendConfirmView } from './SendConfirmView';
 import { NetworkFeeValue } from './NetworkFeeValue';
 import { MultichainSendState } from './multichainSendShared';
+import { ShellSend } from './SendConfirmShell';
 
 const noop = () => {};
 
@@ -157,4 +158,38 @@ test('SendConfirm omits the comment row when there is no comment', async ({ moun
     );
     await expect(page.getByText('1.5 TON')).toBeVisible();
     await expect(page.getByText('Thanks!')).toHaveCount(0);
+});
+
+const SEND_IDLE: ShellSend = {
+    isLoading: false,
+    isSuccess: false,
+    isError: false,
+    error: null,
+    reset: noop
+};
+
+test('useFrozenWhileSending follows the value until the send starts', async ({ mount, page }) => {
+    const component = await mount(<FrozenFeeHarness fee="0.05 TON" send={SEND_IDLE} />);
+    await expect(page.getByText('0.05 TON')).toBeVisible();
+
+    await component.update(<FrozenFeeHarness fee="0.06 TON" send={SEND_IDLE} />);
+    await expect(page.getByText('0.06 TON')).toBeVisible();
+});
+
+test('useFrozenWhileSending keeps the priced fee while sending and after success', async ({
+    mount,
+    page
+}) => {
+    const component = await mount(<FrozenFeeHarness fee="0.05 TON" send={SEND_IDLE} />);
+
+    await component.update(
+        <FrozenFeeHarness fee="Insufficient funds" send={{ ...SEND_IDLE, isLoading: true }} />
+    );
+    await expect(page.getByText('0.05 TON')).toBeVisible();
+
+    await component.update(
+        <FrozenFeeHarness fee="Insufficient funds" send={{ ...SEND_IDLE, isSuccess: true }} />
+    );
+    await expect(page.getByText('0.05 TON')).toBeVisible();
+    await expect(page.getByText('Insufficient funds')).toHaveCount(0);
 });

@@ -17,6 +17,7 @@ import { MultichainHistory } from '@tonkeeper/uikit/dist/pages/home/multichain/h
 import { MultichainCollectiblesPage } from '@tonkeeper/uikit/dist/pages/home/multichain/collectibles/MultichainCollectiblesPage';
 import { MultichainCollectiblesSettingsPage } from '@tonkeeper/uikit/dist/pages/home/multichain/collectibles/MultichainCollectiblesSettingsPage';
 import { MultichainTradePage } from '@tonkeeper/uikit/dist/pages/home/multichain/trade/MultichainTradePage';
+import { PerpsPage } from '@tonkeeper/uikit/dist/pages/home/multichain/perps/PerpsPage';
 import { MultichainStakingPositionPage } from '@tonkeeper/uikit/dist/pages/home/multichain/staking/MultichainStakingPositionPage';
 import { MultichainBrowserPage } from '@tonkeeper/uikit/dist/pages/home/multichain/browser/MultichainBrowserPage';
 import { MultichainSettingsRouting } from '@tonkeeper/uikit/dist/pages/home/multichain/settings/MultichainSettingsRouting';
@@ -155,6 +156,9 @@ export const WideContent: FC<{
                         </Route>
                         <Route path={MultichainRoute.trade}>
                             <MultichainTradePage compact />
+                        </Route>
+                        <Route path={MultichainRoute.perps}>
+                            <PerpsPage compact />
                         </Route>
                         <Route path={`${MultichainRoute.staking}/:poolAddress`}>
                             <MultichainStakingPositionRoute compact />

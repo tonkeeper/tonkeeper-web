@@ -4,7 +4,7 @@ import { Address } from '@ton/core';
 import {
     getMultichainWalletActivities,
     MultichainActivity,
-    MultichainActivityType,
+    MultichainActivityTypeFilter,
     MultichainChain
 } from '@tonkeeper/core/dist/service/multichainActivityService';
 
@@ -24,7 +24,11 @@ const PAGE_SIZE = 30;
 
 export interface MultichainActivityFilters {
     chain?: MultichainChain;
-    activityType?: MultichainActivityType;
+    activityType?: MultichainActivityTypeFilter;
+    /** Include perps rows. Without it the backend leaves them out, also under the `perps` type. */
+    showPerps?: boolean;
+    /** Only the perps rows of one Lighter market index; implies `showPerps`. */
+    market?: number;
     /**
      * `true` = the Spam tab: only backend-classified spam. Every other feed
      * excludes spam, so a real activity and its spam look-alike never share
@@ -122,7 +126,10 @@ const applyTonJettonScaledUi = async (
  * `multichainWalletId`, so a legacy account active in the same profile
  * never hits the multichain backend.
  */
-export const useMultichainActivity = (filters: MultichainActivityFilters = {}) => {
+export const useMultichainActivity = (
+    filters: MultichainActivityFilters = {},
+    { enabled = true }: { enabled?: boolean } = {}
+) => {
     const account = useActiveAccount();
     const api = useActiveApi();
     const credentials = multichainApiWalletCredentials(account);
@@ -144,6 +151,8 @@ export const useMultichainActivity = (filters: MultichainActivityFilters = {}) =
             primaryTonAddress,
             filters.chain ?? 'all',
             filters.activityType ?? 'all',
+            filters.showPerps === true,
+            filters.market ?? 'all',
             spam,
             filters.assetId ?? 'all',
             hideDust
@@ -155,6 +164,8 @@ export const useMultichainActivity = (filters: MultichainActivityFilters = {}) =
                 walletAuthKey: credentials?.walletAuthKey,
                 chain: filters.chain,
                 activityType: filters.activityType,
+                showPerps: filters.showPerps,
+                market: filters.market,
                 isSpam: spam,
                 assetId: filters.assetId,
                 primaryTonAddress,
@@ -168,7 +179,7 @@ export const useMultichainActivity = (filters: MultichainActivityFilters = {}) =
             };
         },
         getNextPageParam: lastPage => (lastPage.nextCursor ? lastPage.nextCursor : undefined),
-        enabled: walletId !== undefined && hideDust !== undefined,
+        enabled: enabled && walletId !== undefined && hideDust !== undefined,
         keepPreviousData: true,
         retry: false,
         refetchInterval: data =>

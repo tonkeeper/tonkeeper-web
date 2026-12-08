@@ -2,15 +2,20 @@ import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import { HomeBanner } from '@tonkeeper/core/dist/tonkeeperApi/tonendpoint';
 import { multichainApiWalletCredentials } from '@tonkeeper/core/dist/service/chainkit/walletAuthService';
 import { toWalletMode } from '@tonkeeper/core/dist/analytics/wallet-mapping';
+import { withPerpsBannerEntry } from '@tonkeeper/core/dist/service/deeplinkingService';
 
 import { useAnalyticsTrack } from '../../../hooks/analytics';
 import { useAppSdk } from '../../../hooks/appSdk';
 import { useDeeplinkHandlers } from '../../../hooks/deeplinks/useDeeplinkHandlers';
 import { useActiveAccount } from '../../../state/wallet';
 import { hideHomeBanner, useHomeBanners } from '../../../state/multichain/useHomeBanners';
+import { usePerpsFlag } from '../../../state/perps/usePerpsEnabled';
 import IcChevronRight12 from '../../../icons/components/IcChevronRight12';
 import IcCloseSmall16 from '../../../icons/components/IcCloseSmall16';
 import { cn } from '../../../libs/css';
+
+/** The Perps promo shares this id with its story and stays hidden while Perps is off. */
+const PERPS_BANNER_ID = 'perps';
 
 const actionType = (payload: string) => {
     const value = payload.toLowerCase();
@@ -49,12 +54,16 @@ export const HomeBanners: FC<{ className?: string }> = ({ className }) => {
     });
     const walletId = multichainApiWalletCredentials(account)?.walletId ?? account.id;
     const walletMode = toWalletMode(account);
+    const perpsOn = usePerpsFlag();
     const [dismissed, setDismissed] = useState<string[]>([]);
     const [index, setIndex] = useState(0);
     const viewed = useRef(new Set<string>());
     const banners = useMemo(
-        () => data.filter(item => !dismissed.includes(item.id)),
-        [data, dismissed]
+        () =>
+            data.filter(
+                item => !dismissed.includes(item.id) && (perpsOn || item.id !== PERPS_BANNER_ID)
+            ),
+        [data, dismissed, perpsOn]
     );
     const banner = banners[index % Math.max(banners.length, 1)];
 
@@ -84,7 +93,7 @@ export const HomeBanners: FC<{ className?: string }> = ({ className }) => {
         // shell's `openPage` only opens http(s), so the scheme decides.
         const isWebUrl = /^https?:\/\//i.test(item.button.payload);
         if (item.button.type.toLowerCase() === 'deeplink' || !isWebUrl) {
-            processDeeplink(item.button.payload);
+            processDeeplink(withPerpsBannerEntry(item.button.payload));
         } else {
             void sdk.openPage(item.button.payload);
         }

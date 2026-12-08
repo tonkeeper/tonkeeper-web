@@ -52,17 +52,17 @@ export interface AssetInfo {
      */
     image: string;
     /**
-     * True when the asset appears on a curated list (main core coins, Trust Wallet assets, ton-blockchain jettons). Clients can use this for a verified badge and/or a 'show unverified' toggle.
+     * True when verification is whitelist or trusted, or the asset is a main core coin. Use verification instead.
      * @deprecated
      */
     verified?: boolean;
     /**
-     * Backend-classified scam flag on the token itself (global, not per-wallet). Clients may render a warning badge or hide by default in balances and activities.
+     * Always false. Use verification instead.
      * @deprecated
      */
     isScam?: boolean;
     /**
-     * Union of verify and is_scam
+     * Asset verification status
      */
     verification: AssetInfoVerificationEnum;
     /**

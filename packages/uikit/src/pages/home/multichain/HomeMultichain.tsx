@@ -31,6 +31,7 @@ import { ModalCenterError } from '../../../components/shared/ModalCenterState';
 import IcExclamationmarkCircle28 from '../../../icons/components/IcExclamationmarkCircle28';
 import IcSliders16 from '../../../icons/components/IcSliders16';
 import { HomeBanners } from './HomeBanners';
+import { HomePerpsShelf } from './perps/HomePerpsShelf';
 import { FinishSetupSection } from './FinishSetupSection';
 import { HomeMultichainAddress } from './HomeMultichainAddress';
 import { BatteryBalanceButton } from './battery/BatteryBalanceButton';
@@ -196,6 +197,8 @@ export const HomeMultichain: FC<{ compact?: boolean }> = ({ compact = false }) =
                 {/* Joins the page once the portfolio is in, like the natives. */}
                 {!isLoading && <FinishSetupSection className={compact ? undefined : 'mb-1'} />}
 
+                <HomePerpsShelf compact={compact} placement="positions" />
+
                 <section className={cn('flex flex-col', !compact && 'pb-4')}>
                     <ListTitle
                         title={t('wallet_crypto_section')}
@@ -259,6 +262,8 @@ export const HomeMultichain: FC<{ compact?: boolean }> = ({ compact = false }) =
                         </div>
                     )}
                 </section>
+
+                <HomePerpsShelf compact={compact} placement="markets" />
 
                 <HomeMultichainCollectibles compact={compact} />
 

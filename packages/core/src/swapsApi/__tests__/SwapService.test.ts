@@ -3,13 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { CrossSwapAsset } from '../SwapService';
 import {
+    buildCrossSwapQuoteRequest,
     crossSwapQuoteRequestOptions,
     decodeCrossSwapJson,
     encodeCrossSwapJson,
     fetchCrossSwapAssets,
     fetchCrossSwapConfig,
     normalizeCrossSwapAsset,
-    preferredCrossSwapRoute
+    preferredCrossSwapRoute,
+    supportsExactOutput
 } from '../SwapService';
 import type { CrossSwapRoute } from '../../swapsApiGenerated';
 
@@ -204,6 +206,55 @@ describe('crossSwapQuoteRequestOptions', () => {
     });
 });
 
+describe('buildCrossSwapQuoteRequest', () => {
+    const asset = (assetId: string): CrossSwapAsset =>
+        ({
+            assetId,
+            chainId: assetId.split('/').slice(0, 2).join('/'),
+            supportedAggregators: []
+        } as unknown as CrossSwapAsset);
+    const base = {
+        sourceAsset: asset('eth/mainnet/coin'),
+        destinationAsset: asset('ton/mainnet/coin'),
+        senderAddress: '0xsender',
+        recipientAddress: 'UQrecipient',
+        slippageBps: 100
+    };
+
+    it('quotes by input with the source amount', () => {
+        const request = buildCrossSwapQuoteRequest({ ...base, sourceAmount: '1000' });
+        expect(request?.exactType).toBe('exact_input');
+        expect(request?.sourceAmount).toBe('1000');
+        expect(request).not.toHaveProperty('destinationAmount');
+    });
+
+    it('quotes by output with the destination amount and no source amount', () => {
+        const request = buildCrossSwapQuoteRequest({
+            ...base,
+            sourceAmount: '1000',
+            destinationAmount: '500',
+            isMax: true
+        });
+        expect(request?.exactType).toBe('exact_output');
+        expect(request?.destinationAmount).toBe('500');
+        expect(request).not.toHaveProperty('sourceAmount');
+        expect(request).not.toHaveProperty('isMax');
+    });
+
+    it('sets isMax only by input', () => {
+        expect(buildCrossSwapQuoteRequest({ ...base, sourceAmount: '1', isMax: true })?.isMax).toBe(
+            true
+        );
+    });
+
+    it('builds no request for an empty typed side', () => {
+        expect(buildCrossSwapQuoteRequest({ ...base, sourceAmount: '' })).toBeUndefined();
+        expect(
+            buildCrossSwapQuoteRequest({ ...base, sourceAmount: '1', destinationAmount: '' })
+        ).toBeUndefined();
+    });
+});
+
 describe('preferredCrossSwapRoute', () => {
     const now = Date.parse('2026-09-16T12:00:00Z');
     const route = (
@@ -227,5 +278,18 @@ describe('preferredCrossSwapRoute', () => {
         const expired = route('a', 'swapsxyz', '2026-09-16T11:59:00Z');
         expect(preferredCrossSwapRoute([expired, route('b', 'swapkit')], now)?.routeId).toBe('b');
         expect(preferredCrossSwapRoute([expired], now)).toBeUndefined();
+    });
+});
+
+describe('supportsExactOutput', () => {
+    const asset = (supportedAggregators: string[]) =>
+        ({ assetId: 'ton/mainnet/coin', supportedAggregators } as unknown as CrossSwapAsset);
+
+    it('is true only when both assets list swapsxyz', () => {
+        expect(supportsExactOutput(asset(['swapsxyz']), asset(['omniston', 'swapsxyz']))).toBe(
+            true
+        );
+        expect(supportsExactOutput(asset(['swapsxyz']), asset(['omniston']))).toBe(false);
+        expect(supportsExactOutput(asset([]), asset([]))).toBe(false);
     });
 });

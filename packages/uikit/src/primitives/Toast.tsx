@@ -8,6 +8,8 @@ export interface ToastProps {
     text: ReactNode;
     size?: ToastSize;
     loading?: boolean;
+    /** A 16px glyph before the text, in the place the loader takes. */
+    icon?: ReactNode;
     className?: string;
 }
 
@@ -16,16 +18,16 @@ const SIZE: Record<ToastSize, string> = {
     medium: 'rounded-[24px] px-6 py-3.5'
 };
 
-export const Toast: FC<ToastProps> = ({ text, size = 'small', loading, className }) => (
+export const Toast: FC<ToastProps> = ({ text, size = 'small', loading, icon, className }) => (
     <div
         role="status"
         className={cn(
             'inline-flex max-w-[358px] items-center justify-center bg-backgroundContentTint text-center shadow-[0px_4px_8px_0px_rgba(0,0,0,0.04)]',
-            loading ? 'gap-2 rounded-[24px] py-3.5 pl-4 pr-6' : SIZE[size],
+            loading || icon ? 'gap-2 rounded-[24px] py-3.5 pl-4 pr-6' : SIZE[size],
             className
         )}
     >
-        {loading && <Loader size="small" className="text-iconSecondary" />}
+        {loading ? <Loader size="small" className="text-iconSecondary" /> : icon}
         <span className="break-words text-label2 text-textPrimary">{text}</span>
     </div>
 );

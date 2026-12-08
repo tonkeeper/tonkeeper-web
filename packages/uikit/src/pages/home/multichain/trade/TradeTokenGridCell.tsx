@@ -1,4 +1,4 @@
-import { FC } from 'react';
+import { FC, ReactNode } from 'react';
 
 import { TradingMarketAsset } from '@tonkeeper/core/dist/service/tradingService';
 
@@ -18,26 +18,26 @@ import { TokenTrustedBadge } from '../TokenCell';
 
 /**
  * Shelf grid entry (Figma "Service Card Medium", e.g. 3341:120999): 56px
- * token thumb with a chain badge, symbol and 24h change underneath. Rendered
- * four per row inside `TradeShelfSection`.
+ * thumb with an optional corner badge, the title line and the 24h change
+ * underneath. Rendered four per row inside a Trade shelf.
  */
-export const TradeTokenGridCell: FC<{ asset: TradingMarketAsset }> = ({ asset }) => {
-    const openAsset = useOpenAssetPage();
-    const tradeAnalytics = useTradeAnalytics();
+export const TradeGridCell: FC<{
+    image?: string;
+    fallback?: ReactNode;
+    badge?: ReactNode;
+    title: string;
+    titleExtras?: ReactNode;
+    change24hPercent?: string;
+    onClick: () => void;
+}> = ({ image, fallback, badge, title, titleExtras, change24hPercent, onClick }) => {
     const isSkeleton = useIsSkeleton();
     const mask = useSkeletonMask();
-    const { network } = parseAssetIdHead(asset.assetId);
-    const native = isNativeRow(asset.assetId);
-    const badge = native || isSkeleton ? undefined : networkIcon(network);
-    const diff = formatPercentChange(asset.change24hPercent);
+    const diff = formatPercentChange(change24hPercent);
 
     return (
         <button
             type="button"
-            onClick={() => {
-                tradeAnalytics.clickAsset(TRADE_TAB_SOURCE, asset.assetId);
-                openAsset(asset.assetId, 'trade_screen');
-            }}
+            onClick={onClick}
             disabled={isSkeleton}
             className={cn(
                 'group flex min-w-0 flex-1 flex-col items-center gap-2 rounded-2xl px-0.5 py-2',
@@ -47,11 +47,11 @@ export const TradeTokenGridCell: FC<{ asset: TradingMarketAsset }> = ({ asset })
         >
             <span className="relative inline-block size-14 shrink-0">
                 <TokenImage
-                    src={asset.image}
-                    fallback={networkIcon(network)}
+                    src={image}
+                    fallback={fallback}
                     className="size-14 bg-backgroundContentTint"
                 />
-                {badge && (
+                {badge && !isSkeleton && (
                     // The badge ring fakes a cut-out in the cell background, so
                     // it has to follow the cell through the hover.
                     <span className="absolute -bottom-1 -right-1 size-5 overflow-hidden rounded-full bg-backgroundContentTint ring-2 ring-backgroundContent transition-colors duration-100 group-hover:ring-backgroundContentTint [&>svg]:size-5">
@@ -65,9 +65,9 @@ export const TradeTokenGridCell: FC<{ asset: TradingMarketAsset }> = ({ asset })
                         {...mask({ w: 40 })}
                         className="min-w-0 truncate text-body3 text-textPrimary"
                     >
-                        {asset.symbol}
+                        {title}
                     </span>
-                    {!isSkeleton && <TokenTrustedBadge verification={asset.verification} />}
+                    {!isSkeleton && titleExtras}
                 </span>
                 {/* The change line always paints while loading — dropping it
                     would collapse the cell to one line and shift the grid
@@ -75,12 +75,34 @@ export const TradeTokenGridCell: FC<{ asset: TradingMarketAsset }> = ({ asset })
                 {(diff || isSkeleton) && (
                     <span
                         {...mask({ w: 28, h: 8 })}
-                        className={`text-body3 ${diffColorClass(asset.change24hPercent)}`}
+                        className={`text-body3 ${diffColorClass(change24hPercent)}`}
                     >
-                        {diff ?? '\u00A0'}
+                        {diff ?? ' '}
                     </span>
                 )}
             </span>
         </button>
+    );
+};
+
+/** A spot asset on a server-configured shelf, with its chain badge. */
+export const TradeTokenGridCell: FC<{ asset: TradingMarketAsset }> = ({ asset }) => {
+    const openAsset = useOpenAssetPage();
+    const tradeAnalytics = useTradeAnalytics();
+    const { network } = parseAssetIdHead(asset.assetId);
+
+    return (
+        <TradeGridCell
+            image={asset.image}
+            fallback={networkIcon(network)}
+            badge={isNativeRow(asset.assetId) ? undefined : networkIcon(network)}
+            title={asset.symbol}
+            titleExtras={<TokenTrustedBadge verification={asset.verification} />}
+            change24hPercent={asset.change24hPercent}
+            onClick={() => {
+                tradeAnalytics.clickAsset(TRADE_TAB_SOURCE, asset.assetId);
+                openAsset(asset.assetId, 'trade_screen');
+            }}
+        />
     );
 };

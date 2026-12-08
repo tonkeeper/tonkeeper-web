@@ -96,6 +96,8 @@ export interface MultichainWalletAsset {
      */
     accountAddress?: string;
     accountType?: string;
+    /** Aggregators the backend lists for swapping this asset; empty when it lists none. */
+    swapAggregators?: string[];
 }
 
 /**
@@ -178,18 +180,20 @@ export function sumAssetsFiat(assets: readonly MultichainWalletAsset[]): BigNumb
 /**
  * Whole-wallet total once foreign-account rows are dropped. The backend's
  * `fiat_price` covers rows the client cannot value itself (unknown
- * chains, unpriced assets), so it stays the anchor and the dropped rows'
- * value is subtracted from it. Only when a dropped row cannot be valued
- * does the total fall back to summing the remaining rows.
+ * chains, unpriced assets) and the perps equity, so it stays the anchor
+ * and the dropped rows' value is subtracted from it. Only when a dropped
+ * row cannot be valued does the total fall back to summing the remaining
+ * rows, with `perpsFiat` added back since no row carries it.
  */
 export function totalFiatWithoutForeignAccounts(
     backendTotal: BigNumber | undefined,
     own: readonly MultichainWalletAsset[],
-    foreign: readonly MultichainWalletAsset[]
+    foreign: readonly MultichainWalletAsset[],
+    perpsFiat: BigNumber = new BigNumber(0)
 ): BigNumber {
-    if (backendTotal === undefined) return sumAssetsFiat(own);
+    if (backendTotal === undefined) return sumAssetsFiat(own).plus(perpsFiat);
     if (foreign.length === 0) return backendTotal;
-    if (foreign.some(a => !a.price)) return sumAssetsFiat(own);
+    if (foreign.some(a => !a.price)) return sumAssetsFiat(own).plus(perpsFiat);
     return BigNumber.max(backendTotal.minus(sumAssetsFiat(foreign)), 0);
 }
 
@@ -205,6 +209,11 @@ export interface MultichainWalletAssetsResponse {
      * (`portfolioFiatTotalAndCurrency`).
      */
     fiatPrice: Record<string, string>;
+    /**
+     * The perps account's equity per currency, already inside `fiatPrice`.
+     * Absent when the wallet has no perps account or it could not be read.
+     */
+    perpsFiatPrice?: Record<string, string>;
     /** Empty string means "no more pages". */
     nextCursor: string;
 }
@@ -266,7 +275,8 @@ function normalizeAsset(entry: Asset, currency: string): MultichainWalletAsset |
         price: typeof priceNum === 'number' ? new BigNumber(priceNum) : undefined,
         diff24h: price?.diff24h?.[upper],
         accountAddress: entry.address || undefined,
-        accountType: entry.type || undefined
+        accountType: entry.type || undefined,
+        swapAggregators: entry.asset.capabilities?.details?.swap?.aggregators
     };
 }
 
@@ -383,6 +393,7 @@ export async function getMultichainWalletAssets(
     return {
         assets,
         fiatPrice: body.fiatPrice ?? {},
+        perpsFiatPrice: body.perps?.status === 'ok' ? body.perps.fiatPrice : undefined,
         nextCursor: body.nextCursor ?? ''
     };
 }
@@ -402,6 +413,8 @@ export interface OwnMultichainWalletAssets {
     assets: MultichainWalletAsset[];
     /** Whole-wallet total over `assets`, in `currency`. */
     totalFiat: BigNumber;
+    /** The perps account's equity in `currency`; absent without a readable perps account. */
+    perpsFiat?: BigNumber;
 }
 
 /**
@@ -433,6 +446,7 @@ export async function getOwnMultichainWalletAssets(
     const foreign: MultichainWalletAsset[] = [];
     const seen = new Set<string>();
     let backendTotalFiat: BigNumber | undefined;
+    let perpsFiat: BigNumber | undefined;
     let cursor: string | undefined;
 
     do {
@@ -455,6 +469,9 @@ export async function getOwnMultichainWalletAssets(
             assets.push(asset);
         }
         backendTotalFiat ??= parseBackendTotalFiat(response.fiatPrice, args.currency);
+        perpsFiat ??=
+            response.perpsFiatPrice &&
+            parseBackendTotalFiat(response.perpsFiatPrice, args.currency);
         cursor = response.nextCursor || undefined;
     } while (cursor);
 
@@ -467,7 +484,8 @@ export async function getOwnMultichainWalletAssets(
 
     return {
         assets: own,
-        totalFiat: totalFiatWithoutForeignAccounts(backendTotalFiat, own, foreign)
+        totalFiat: totalFiatWithoutForeignAccounts(backendTotalFiat, own, foreign, perpsFiat),
+        perpsFiat
     };
 }
 

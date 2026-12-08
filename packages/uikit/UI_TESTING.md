@@ -192,7 +192,9 @@ ways:
 
 CI behaviour (`.github/workflows/component-tests.yaml`):
 
--   **Pull request** → runs only the tests affected by the diff (`test:ct:changed`).
+-   **Pull request** → runs only the tests affected by the diff (`test:ct:changed`), against the
+    PR's current base branch. When the diff touches no component test, the job ends after the
+    selection step: no install, no package build, no browser. After a base change, re-run the job.
 -   **Push to `main`** → runs the full suite.
 -   On failure it uploads the Playwright HTML report (with expected/actual/diff images).
 

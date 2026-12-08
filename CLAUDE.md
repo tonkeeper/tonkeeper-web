@@ -478,6 +478,13 @@ ANALYTICS_SCHEMAS_BRANCH=my-branch yarn workspace @tonkeeper/core generate:analy
 Anything generated that way depends on an unmerged schema, so regenerate from `main` once the PR
 lands.
 
+## Analytics events
+
+Event types come from the private
+[tonkeeper/analytics-schemas](https://github.com/tonkeeper/analytics-schemas). When a task adds,
+changes or removes an event or property, the schema change is part of the task. Read
+`packages/core/src/analytics/README.md` before you touch an event.
+
 ## Branch and commit conventions
 
 From `CONTRIBUTING.md`:

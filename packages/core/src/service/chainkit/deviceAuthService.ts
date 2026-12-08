@@ -163,16 +163,22 @@ export class DeviceAuthService implements ChainKitSessionTokenProvider {
 
     /**
      * The full session, for callers that need the `device_id` alongside
-     * the JWT — the wallet register proof frames both. `null` when no
-     * session can be established, same contract as {@link getAccessToken}.
+     * the JWT — the wallet register proof frames both — or its expiry, as
+     * a socket logged in with the JWT must log in again before it lapses.
+     * `null` when no session can be established, same contract as
+     * {@link getAccessToken}.
      */
-    async getSessionInfo(): Promise<{ deviceId: string; accessToken: string } | null> {
+    async getSessionInfo(): Promise<{
+        deviceId: string;
+        accessToken: string;
+        expiresAt: number;
+    } | null> {
         if (!DEVICE_AUTH_ENABLED) {
             return null;
         }
         try {
-            const { deviceId, accessToken } = await this.session();
-            return { deviceId, accessToken };
+            const { deviceId, accessToken, expiresAt } = await this.session();
+            return { deviceId, accessToken, expiresAt };
         } catch (e) {
             console.warn('chainkit device auth: no session, requests go out unauthenticated', e);
             return null;
@@ -311,6 +317,9 @@ export class DeviceAuthService implements ChainKitSessionTokenProvider {
             deviceId: pair.device_id,
             refreshToken: pair.refresh_token
         });
+        if (!Number.isFinite(pair.expires_in) || pair.expires_in <= 0) {
+            throw new Error('device auth: invalid expires_in');
+        }
         // The JWT itself stays in memory only, per the backend contract.
         this.current = {
             deviceId: pair.device_id,

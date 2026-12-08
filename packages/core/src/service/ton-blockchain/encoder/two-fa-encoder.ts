@@ -10,10 +10,59 @@ import {
     toNano
 } from '@ton/core';
 import { APIConfig } from '../../../entries/apis';
-import { BlockchainApi } from '../../../tonApiV2';
+import { AccountsApi, BlockchainApi } from '../../../tonApiV2';
 import { OutActionWalletV5 } from '@ton/ton/dist/wallets/v5beta/WalletV5OutActions';
 import { Builder } from '@ton/core';
 import { getServerTime, getTTL } from '../utils';
+
+export class TwoFAForeignPluginKeysError extends Error {
+    constructor() {
+        super('2FA plugin at this address belongs to other keys');
+        this.name = 'TwoFAForeignPluginKeysError';
+    }
+}
+
+export type TwoFAPluginKeysCheck = 'not_deployed' | 'uninstalled' | 'genuine' | 'foreign';
+
+export type TwoFASecurityState =
+    | 'ok'
+    | 'unavailable'
+    | 'foreign_removable'
+    | 'foreign_compromised'
+    | 'orphan_removable'
+    | 'orphan_blocked';
+
+export const classifyTwoFASecurity = (params: {
+    keys: TwoFAPluginKeysCheck;
+    inWalletExtensions: boolean;
+    signatureAllowed: boolean;
+}): TwoFASecurityState => {
+    const { keys, inWalletExtensions, signatureAllowed } = params;
+
+    if (keys === 'foreign') {
+        if (!inWalletExtensions) {
+            return 'unavailable';
+        }
+        return signatureAllowed ? 'foreign_removable' : 'foreign_compromised';
+    }
+
+    // A plugin redeployed at the known address and not yet installed is as dangerous as a
+    // missing one: its next install message sets whatever keys it carries.
+    if ((keys === 'not_deployed' || keys === 'uninstalled') && inWalletExtensions) {
+        return signatureAllowed ? 'orphan_removable' : 'orphan_blocked';
+    }
+
+    return 'ok';
+};
+
+const parseStackNum = (value: string | undefined): bigint => {
+    if (value === undefined || value === '') {
+        throw new Error('Malformed get method result');
+    }
+    const negative = value.startsWith('-');
+    const parsed = BigInt(negative ? value.slice(1) : value);
+    return negative ? -parsed : parsed;
+};
 
 export class TwoFAEncoder {
     public static readonly deployPluginValue = toNano(0.15);
@@ -78,6 +127,10 @@ export class TwoFAEncoder {
     }): Promise<OutActionWalletV5[]> => {
         const stateInit = this.pluginStateInit;
         const pluginAddress = contractAddress(this.walletAddress.workChain, stateInit);
+
+        if ((await this.checkPluginKeys(params)) === 'foreign') {
+            throw new TwoFAForeignPluginKeysError();
+        }
 
         const seqno = await this.getPluginSeqno(pluginAddress.toRawString());
 
@@ -244,34 +297,124 @@ export class TwoFAEncoder {
         }
     }
 
+    public encodeRemovePlugin(): OutActionWalletV5[] {
+        return [{ type: 'removeExtension', address: this.pluginAddress }];
+    }
+
+    private async execGetMethod(accountId: string, methodName: string) {
+        const res = await new BlockchainApi(this.api.tonApiV2).execGetMethodForBlockchainAccount({
+            accountId,
+            methodName
+        });
+
+        if (!res.success || !res.stack.length) {
+            throw new Error(`Can't execute ${methodName}`);
+        }
+
+        return res.stack;
+    }
+
+    private async isPluginDeployed() {
+        const account = await new AccountsApi(this.api.tonApiV2).getAccount({
+            accountId: this.pluginAddress.toRawString()
+        });
+        return account.status === 'active';
+    }
+
+    /**
+     * Fails closed: any fetch or parse error rejects instead of reporting a match.
+     */
+    public async checkPluginKeys(expected: {
+        servicePubKey: bigint;
+        seedPubKey: bigint;
+    }): Promise<TwoFAPluginKeysCheck> {
+        if (!(await this.isPluginDeployed())) {
+            return 'not_deployed';
+        }
+
+        const pluginId = this.pluginAddress.toRawString();
+        const [walletAddrStack, rootKeyStack, seedKeyStack] = await Promise.all([
+            this.execGetMethod(pluginId, 'get_wallet_addr'),
+            this.execGetMethod(pluginId, 'get_root_pubkey'),
+            this.execGetMethod(pluginId, 'get_seed_pubkey')
+        ]);
+
+        const addrBoc = walletAddrStack[0].cell ?? walletAddrStack[0].slice;
+        if (!addrBoc) {
+            throw new Error('Malformed get_wallet_addr result');
+        }
+        const pluginWallet = Cell.fromBoc(Buffer.from(addrBoc, 'hex'))[0]
+            .beginParse()
+            .loadAddress();
+
+        const rootKey = parseStackNum(rootKeyStack[0].num);
+        const seedKey = parseStackNum(seedKeyStack[0].num);
+
+        if (!pluginWallet.equals(this.walletAddress)) {
+            return 'foreign';
+        }
+
+        if (rootKey === 0n && seedKey === 0n) {
+            return (await this.getPluginSeqno(pluginId)) === 0 ? 'uninstalled' : 'foreign';
+        }
+
+        return rootKey === expected.servicePubKey && seedKey === expected.seedPubKey
+            ? 'genuine'
+            : 'foreign';
+    }
+
+    public async isWalletSignatureAllowed(): Promise<boolean> {
+        const stack = await this.execGetMethod(
+            this.walletAddress.toRawString(),
+            'is_signature_allowed'
+        );
+        return parseStackNum(stack[0].num) !== 0n;
+    }
+
+    public async getSecurityState(expected: {
+        servicePubKey: bigint;
+        seedPubKey: bigint;
+    }): Promise<TwoFASecurityState> {
+        const [keys, inWalletExtensions, signatureAllowed] = await Promise.all([
+            this.checkPluginKeys(expected),
+            this.isPluginInWalletExtensions(),
+            this.isWalletSignatureAllowed()
+        ]);
+
+        return classifyTwoFASecurity({ keys, inWalletExtensions, signatureAllowed });
+    }
+
+    private async loadWalletExtensions(): Promise<Address[]> {
+        const stack = await this.execGetMethod(this.walletAddress.toRawString(), 'get_extensions');
+
+        const extensionsCell = stack[0].cell;
+        if (!extensionsCell) {
+            return [];
+        }
+        const dict = Dictionary.loadDirect(
+            Dictionary.Keys.BigUint(256),
+            Dictionary.Values.BigInt(1),
+            Cell.fromBoc(Buffer.from(extensionsCell, 'hex'))[0]
+        );
+
+        return dict.keys().map(addressHex => {
+            const wc = this.walletAddress.workChain;
+            return Address.parseRaw(`${wc}:${addressHex.toString(16).padStart(64, '0')}`);
+        });
+    }
+
+    /**
+     * Fails closed: rejects on any fetch or parse error.
+     */
+    public async isPluginInWalletExtensions(): Promise<boolean> {
+        const list = await this.loadWalletExtensions();
+        return list.some(a => a.equals(this.pluginAddress));
+    }
+
     public async isPluginAddedToWalletExtensionsList(): Promise<boolean> {
         try {
-            const res = await new BlockchainApi(
-                this.api.tonApiV2
-            ).execGetMethodForBlockchainAccount({
-                accountId: this.walletAddress.toRawString(),
-                methodName: 'get_extensions'
-            });
-
-            if (!res.success) {
-                return false;
-            }
-
-            const extensionsCell = res.stack[0].cell;
-            if (!extensionsCell) {
-                return false;
-            }
-            const dict = Dictionary.loadDirect(
-                Dictionary.Keys.BigUint(256),
-                Dictionary.Values.BigInt(1),
-                Cell.fromBoc(Buffer.from(extensionsCell, 'hex'))[0]
-            );
-
-            const pluginsAddresses = dict.keys().map(addressHex => {
-                const wc = this.walletAddress.workChain;
-                return Address.parseRaw(`${wc}:${addressHex.toString(16).padStart(64, '0')}`);
-            });
-            return pluginsAddresses.some(a => a.equals(this.pluginAddress));
+            const list = await this.loadWalletExtensions();
+            return list.some(a => a.equals(this.pluginAddress));
         } catch (e) {
             console.warn(e);
             return false;

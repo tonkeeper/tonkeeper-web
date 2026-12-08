@@ -1,4 +1,5 @@
 export {
+    buildCrossSwapQuoteRequest,
     createCrossSwapQuote,
     crossSwapErrorCode,
     crossSwapProviderErrorCode,
@@ -11,7 +12,8 @@ export {
     normalizeCrossSwapAsset,
     preferredCrossSwapRoute,
     prepareCrossSwapRoute,
-    subscribeToOmnistonStream
+    subscribeToOmnistonStream,
+    supportsExactOutput
 } from './SwapService';
 export type {
     CrossSwapAsset,
@@ -30,4 +32,8 @@ export type {
     OmnistonSwapMessages as SwapConfirmation,
     TonMessage as SwapConfirmationMessage
 } from '../swapsApiGenerated';
-export { CrossSwapApprovalMode, CrossSwapPayloadKind } from '../swapsApiGenerated';
+export {
+    CrossSwapApprovalMode,
+    CrossSwapExactType,
+    CrossSwapPayloadKind
+} from '../swapsApiGenerated';

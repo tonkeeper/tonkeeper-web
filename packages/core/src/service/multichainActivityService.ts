@@ -7,12 +7,12 @@ import {
     toMultichainAssetVerification
 } from './multichainWalletService';
 import { multichainApiOrigin } from './multichainEndpoints';
-import { Chain, Configuration, Network, WalletsApi } from '../multichainApiGenerated';
+import { ActivityType, Chain, Configuration, Network, WalletsApi } from '../multichainApiGenerated';
 import type {
     Activity,
     ActivityDirection,
     ActivityStatus,
-    ActivityType,
+    ActivityTypeFilter,
     AssetInfo
 } from '../multichainApiGenerated';
 
@@ -27,9 +27,40 @@ export type MultichainChain = Chain;
 export type MultichainActivityType = ActivityType;
 export type MultichainActivityStatus = ActivityStatus;
 export type MultichainActivityDirection = ActivityDirection;
+/** An activity kind, or the `perps` umbrella that selects every `perps.*` kind. */
+export type MultichainActivityTypeFilter = ActivityTypeFilter;
+
+/**
+ * The venue perps rows name as their chain. It is not a wallet chain: no
+ * balance, address or explorer lives there.
+ */
+export const PERPS_ACTIVITY_CHAIN = 'lighter';
+export type MultichainActivityChain = MultichainChain | typeof PERPS_ACTIVITY_CHAIN;
 
 export function isMultichainChain(value: string): value is MultichainChain {
     return Object.values(Chain).includes(value as Chain);
+}
+
+export function isMultichainActivityType(value: string): value is MultichainActivityType {
+    return Object.values(ActivityType).includes(value as ActivityType);
+}
+
+export function isPerpsActivityType(type: MultichainActivityType): boolean {
+    return type.startsWith('perps.');
+}
+
+export function isPerpsActivity(activity: { activityType: MultichainActivityType }): boolean {
+    return isPerpsActivityType(activity.activityType);
+}
+
+function isActivityChain(
+    value: string,
+    activityType: MultichainActivityType
+): value is MultichainActivityChain {
+    return (
+        isMultichainChain(value) ||
+        (value === PERPS_ACTIVITY_CHAIN && isPerpsActivityType(activityType))
+    );
 }
 
 /**
@@ -60,8 +91,8 @@ export interface MultichainActivity {
     activityType: MultichainActivityType;
     status: MultichainActivityStatus;
     blockTimeMs: number;
-    fromChain: MultichainChain;
-    toChain: MultichainChain;
+    fromChain: MultichainActivityChain;
+    toChain: MultichainActivityChain;
     direction: MultichainActivityDirection;
     /** On-chain identifiers, each formatted `chain:txhash`. */
     txIds: string[];
@@ -103,6 +134,30 @@ export interface MultichainActivitiesResponse {
 }
 
 /**
+ * Whether two reads of the feed show the same row. The feed has no row id,
+ * and a pending row can get its hash only when it lands, so a row without
+ * one is matched by type, time and tokens.
+ */
+export const isSameMultichainActivity = (a: MultichainActivity, b: MultichainActivity): boolean => {
+    if (a.txIds.length > 0 && b.txIds.length > 0) {
+        return a.txIds.some(id => b.txIds.includes(id));
+    }
+    return (
+        a.activityType === b.activityType &&
+        a.blockTimeMs === b.blockTimeMs &&
+        a.outToken?.assetId === b.outToken?.assetId &&
+        a.inToken?.assetId === b.inToken?.assetId
+    );
+};
+
+/** The current read of a row the user opened, so its status follows the feed. */
+export const currentMultichainActivity = (
+    opened: MultichainActivity | undefined,
+    feed: readonly MultichainActivity[]
+): MultichainActivity | undefined =>
+    opened && (feed.find(activity => isSameMultichainActivity(activity, opened)) ?? opened);
+
+/**
  * Per-call client: the authorized fetch binds the wallet's auth headers
  * (device JWT + `X-Wallet-*`), which differ per wallet and per session.
  */
@@ -135,15 +190,28 @@ function toAsset(api: AssetInfo | undefined): MultichainActivityAsset | undefine
  * Adapt the generated `Activity` (already decoded from the snake_case wire by
  * the client's `FromJSON`) to the app domain — chiefly folding the `blockTime`
  * `Date` down to epoch ms; every other field passes straight through.
+ *
+ * The wire keeps the activity kind and both chains as plain strings so a new
+ * value doesn't break older clients; a row this client can't type (a newer
+ * kind, or an unknown chain) is skipped. Perps rows keep their `lighter`
+ * venue as the chain.
  */
-function toActivity(api: Activity): MultichainActivity {
+function toActivity(api: Activity): MultichainActivity | undefined {
+    const { activityType, fromChain, toChain } = api;
+    if (
+        !isMultichainActivityType(activityType) ||
+        !isActivityChain(fromChain, activityType) ||
+        !isActivityChain(toChain, activityType)
+    ) {
+        return undefined;
+    }
     const ms = api.blockTime.getTime();
     return {
-        activityType: api.activityType,
+        activityType,
         status: api.status,
         blockTimeMs: Number.isNaN(ms) ? 0 : ms,
-        fromChain: api.fromChain,
-        toChain: api.toChain,
+        fromChain,
+        toChain,
         direction: api.direction,
         txIds: api.txIds ?? [],
         explorerUrl: api.explorerUrl,
@@ -224,7 +292,14 @@ export interface GetMultichainWalletActivitiesArgs {
     walletId: string;
     walletAuthKey?: string;
     chain?: MultichainChain;
-    activityType?: MultichainActivityType;
+    activityType?: MultichainActivityTypeFilter;
+    /**
+     * Include perps rows (`perps.*` kinds). The backend hides them unless
+     * asked, also under the `perps` type filter.
+     */
+    showPerps?: boolean;
+    /** Only the perps rows of this Lighter market index. Implies `showPerps`. */
+    market?: number;
     /**
      * Spam classification filter, server-side: `true` returns only spam,
      * `false` only non-spam, omitted returns both mixed together. The feeds
@@ -307,10 +382,14 @@ export async function getMultichainWalletActivities(
         isSpam: args.isSpam,
         // `false` is the backend default — transmitted as omission, like iOS.
         hideDust: args.hideDust || undefined,
+        showPerps: args.showPerps || undefined,
+        market: args.market,
         limit: args.limit,
         cursor: args.cursor
     });
-    let activities = (response.activities ?? []).map(toActivity);
+    let activities = (response.activities ?? [])
+        .map(toActivity)
+        .filter((a): a is MultichainActivity => a !== undefined);
     if (args.primaryTonAddress) {
         try {
             const primary = Address.parse(args.primaryTonAddress);

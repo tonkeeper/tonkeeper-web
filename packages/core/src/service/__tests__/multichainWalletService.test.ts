@@ -335,6 +335,19 @@ describe('account ownership of asset rows', () => {
         expect(totalFiatWithoutForeignAccounts(undefined, own, foreign).toString()).toBe('6');
     });
 
+    it('adds the perps equity back when it falls back to summing rows', () => {
+        const own = [row('ton', 'v5R1', '2000000000', 3)];
+        const foreign = [row('ton', 'v4R2', '1000000000', null)];
+        const perps = new BigNumber(40);
+        expect(
+            totalFiatWithoutForeignAccounts(new BigNumber(49), own, foreign, perps).toString()
+        ).toBe('46');
+        expect(totalFiatWithoutForeignAccounts(undefined, own, [], perps).toString()).toBe('46');
+        expect(totalFiatWithoutForeignAccounts(new BigNumber(49), own, [], perps).toString()).toBe(
+            '49'
+        );
+    });
+
     it('carries the account address and type off the response row', async () => {
         const fetchImpl = makeFetch(200, {
             assets: [

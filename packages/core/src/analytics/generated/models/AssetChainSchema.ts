@@ -26,7 +26,8 @@
  * - ltc:  Litecoin
  * - doge: Dogecoin
  * - bch:  Bitcoin Cash
+ * - lighter: Lighter, the order-book exchange Perps trades on; its Asset IDs are markets (lighter/mainnet/market/{market_index}), not tokens
  * - multichain: spans several chains (dapps only; not an Asset ID prefix)
  *
  */
-export type AssetChainSchema = 'ton' | 'eth' | 'base' | 'arb' | 'bsc' | 'polygon' | 'avax' | 'robinhood' | 'sol' | 'tron' | 'btc' | 'ltc' | 'doge' | 'bch' | 'multichain';
+export type AssetChainSchema = 'ton' | 'eth' | 'base' | 'arb' | 'bsc' | 'polygon' | 'avax' | 'robinhood' | 'sol' | 'tron' | 'btc' | 'ltc' | 'doge' | 'bch' | 'lighter' | 'multichain';

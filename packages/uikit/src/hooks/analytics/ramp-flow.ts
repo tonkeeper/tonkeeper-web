@@ -94,7 +94,11 @@ const withdrawFields = (ctx: WithdrawRampContext) => ({
     provider_name: ctx.provider ?? ''
 });
 
-/** Add Funds funnel, mirroring the native `deposit_*` flow events. */
+/**
+ * Add Funds funnel, mirroring the native `deposit_*` flow events. A new step or method of the flow
+ * adds its event here, and its failure branches send `deposit_error`: see the checklist in
+ * packages/core/src/analytics/README.md.
+ */
 export const useDepositFlowAnalytics = () => {
     const track = useAnalyticsTrack();
     const walletMode = useActiveAccount().type === 'multichain' ? 'multi' : 'single';
@@ -149,18 +153,16 @@ export const useDepositFlowAnalytics = () => {
                 }),
             viewRampInsertAmount: (ctx: DepositRampContext) =>
                 track({ eventName: 'deposit_view_ramp_insert_amount', ...depositFields(ctx) }),
-            clickRampInsertAmountContinue: (ctx: DepositRampContext, quote: RampQuote) =>
+            clickRampInsertAmountContinue: (ctx: DepositRampContext) =>
                 track({
                     eventName: 'deposit_click_ramp_insert_amount_continue',
-                    ...depositFields(ctx),
-                    amount: quoteAmount(quote)
+                    ...depositFields(ctx)
                 }),
             continueToRampProvider: (ctx: DepositRampContext, quote: RampQuote) =>
                 track({
                     eventName: 'deposit_continue_to_ramp_provider',
                     ...depositFields(ctx),
                     wallet_mode: walletMode,
-                    amount: quoteAmount(quote),
                     tx_id: quote.merchantTransactionId
                 })
         }),

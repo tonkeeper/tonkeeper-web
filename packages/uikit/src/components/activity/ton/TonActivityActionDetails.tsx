@@ -1,4 +1,5 @@
 import { CryptoCurrency } from '@tonkeeper/core/dist/entries/crypto';
+import { getPriceSymbol } from './priceSymbol';
 import { BRAND_CONFIG } from '@tonkeeper/core/dist/config/brand';
 import {
     AccountEvent,
@@ -114,7 +115,7 @@ export const AuctionBidActionDetails: FC<ActionData> = ({ action, timestamp, eve
             <div>
                 <Title>{t('transaction_type_bid')}</Title>
                 <Amount>
-                    {format(auctionBid.amount.value)} {auctionBid.amount.tokenName}
+                    {format(auctionBid.amount.value)} {getPriceSymbol(auctionBid.amount)}
                 </Amount>
                 {fiatAmount && <Amount>≈&thinsp;{fiatAmount}</Amount>}
                 <ActionDate kind="send" timestamp={timestamp} />
@@ -309,7 +310,7 @@ const PurchaseActionContent: FC<{
                 amount={purchase.amount.value}
                 decimals={purchase.amount.decimals}
                 symbol={sanitizeJetton(
-                    purchase.amount.tokenName,
+                    getPriceSymbol(purchase.amount),
                     purchase.amount.verification === TrustType.Blacklist
                 )}
                 total={fiatAmount}

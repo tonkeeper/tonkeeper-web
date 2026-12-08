@@ -116,7 +116,7 @@ export const useMultichainRecentRecipients = (chain: ChainId) => {
         const list: RecentRecipient[] = [];
         for (const activity of activities) {
             if (activity.direction !== 'out' || !activity.toAddress) continue;
-            if (!family.includes(activity.toChain)) continue;
+            if (!(family as readonly string[]).includes(activity.toChain)) continue;
             const address = formatMultichainAddress(activity.toAddress, activity.toChain);
             if (list.some(item => sameAddress(item.address, address))) continue;
             list.push({ address, timestamp: activity.blockTimeMs });

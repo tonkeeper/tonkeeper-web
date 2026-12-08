@@ -119,7 +119,7 @@ export const parseTransferAsset = (
     };
 };
 
-const buildChainKitAsset = (asset: ChainKitTransferAsset, chain: Chain): Asset => {
+export const buildChainKitAsset = (asset: ChainKitTransferAsset, chain: Chain): Asset => {
     if (asset.isNative) {
         return chainkit().Asset.Coin.Companion.of(chain);
     }

@@ -1,6 +1,9 @@
 import { FC, useEffect, useMemo, useState } from 'react';
 
-import { MultichainActivity } from '@tonkeeper/core/dist/service/multichainActivityService';
+import {
+    currentMultichainActivity,
+    MultichainActivity
+} from '@tonkeeper/core/dist/service/multichainActivityService';
 import { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
 
 import { SkeletonScope, useIsSkeleton } from '../../../../primitives';
@@ -86,7 +89,7 @@ export const MultichainAssetTransactionHistory: FC<{
                 </div>
             </SkeletonScope>
             <MultichainHistoryDetail
-                activity={selected}
+                activity={currentMultichainActivity(selected, loaded)}
                 isOpen={selected !== undefined}
                 onClose={() => setSelected(undefined)}
             />

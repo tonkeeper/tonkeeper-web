@@ -1,4 +1,5 @@
 import { BRAND_CONFIG } from '@tonkeeper/core/dist/config/brand';
+import { getPriceSymbol } from './priceSymbol';
 import { Action } from '@tonkeeper/core/dist/tonApiV2';
 import { formatAddress, seeIfAddressEqual } from '@tonkeeper/core/dist/utils/common';
 import React, { FC, useMemo } from 'react';
@@ -212,7 +213,7 @@ const AuctionBidAction: FC<{
                 <FirstLine>
                     <FirstLabel>{t('transaction_type_bid')}</FirstLabel>
                     <AmountText>-&thinsp;{format(auctionBid.amount.value)}</AmountText>
-                    <AmountText>{auctionBid.amount.tokenName}</AmountText>
+                    <AmountText>{getPriceSymbol(auctionBid.amount)}</AmountText>
                 </FirstLine>
                 <SecondLine>
                     {(auctionBid.auctionType as string) !== '' ? (
@@ -276,7 +277,7 @@ export const PurchaseAction: FC<{
             asset: {
                 id: '',
                 decimals: purchase.amount.decimals,
-                symbol: purchase.amount.tokenName,
+                symbol: getPriceSymbol(purchase.amount),
                 scaledUIMultiplier: scaledUIMultiplierOne
             }
         }).stringAssetRelativeAmount;

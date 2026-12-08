@@ -12,6 +12,7 @@ import {
 import { setAppVersionHeaders } from '@tonkeeper/core/dist/utils/appVersion';
 import { applyMultichainEndpoints } from '@tonkeeper/core/dist/service/multichainEndpoints';
 import { setTradingClientParams } from '@tonkeeper/core/dist/service/tradingService';
+import { servePerpsSecurityBlock } from '@tonkeeper/core/dist/service/perps/perpsSecurityConfig';
 import { useMemo } from 'react';
 import { useAppContext } from '../hooks/appContext';
 import { QueryKey, TonkeeperApiKey } from '../libs/queryKey';
@@ -66,6 +67,7 @@ export const useTonenpointConfig = (tonendpoint: Tonendpoint) => {
             // The multichain backends serve mainnet only, so the mainnet block
             // decides their hosts regardless of the active TON network.
             applyMultichainEndpoints(mainnetConfig);
+            servePerpsSecurityBlock(mainnetConfig.perps_security);
             return {
                 mainnetConfig,
                 testnetConfig: await getServerConfig(tonendpoint, Network.TESTNET)

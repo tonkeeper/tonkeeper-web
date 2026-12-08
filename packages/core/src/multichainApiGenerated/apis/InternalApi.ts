@@ -14,6 +14,11 @@
 
 import * as runtime from '../runtime';
 import {
+    type GetSwapRouteFactsRequest,
+    GetSwapRouteFactsRequestFromJSON,
+    GetSwapRouteFactsRequestToJSON,
+} from '../models/GetSwapRouteFactsRequest';
+import {
     type Healthcheck500Response,
     Healthcheck500ResponseFromJSON,
     Healthcheck500ResponseToJSON,
@@ -28,6 +33,18 @@ import {
     IntrospectResultFromJSON,
     IntrospectResultToJSON,
 } from '../models/IntrospectResult';
+import {
+    type SwapRouteFactsResult,
+    SwapRouteFactsResultFromJSON,
+    SwapRouteFactsResultToJSON,
+} from '../models/SwapRouteFactsResult';
+
+export interface GetSwapRouteFactsOperationRequest {
+    /**
+     * 
+     */
+    getSwapRouteFactsRequest: GetSwapRouteFactsRequest;
+}
 
 export interface IntrospectAuthOperationRequest {
     /**
@@ -43,6 +60,29 @@ export interface IntrospectAuthOperationRequest {
  * @interface InternalApiInterface
  */
 export interface InternalApiInterface {
+    /**
+     * Creates request options for getSwapRouteFacts without sending the request
+     * @param {GetSwapRouteFactsRequest} getSwapRouteFactsRequest Route ids to look up.
+     * @throws {RequiredError}
+     * @memberof InternalApiInterface
+     */
+    getSwapRouteFactsRequestOpts(requestParameters: GetSwapRouteFactsOperationRequest): Promise<runtime.RequestOpts>;
+
+    /**
+     * 
+     * @summary Read what the indexer recorded for swap routes, by route id
+     * @param {GetSwapRouteFactsRequest} getSwapRouteFactsRequest Route ids to look up.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof InternalApiInterface
+     */
+    getSwapRouteFactsRaw(requestParameters: GetSwapRouteFactsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SwapRouteFactsResult>>;
+
+    /**
+     * Read what the indexer recorded for swap routes, by route id
+     */
+    getSwapRouteFacts(requestParameters: GetSwapRouteFactsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SwapRouteFactsResult>;
+
     /**
      * Creates request options for introspectAuth without sending the request
      * @param {IntrospectAuthRequest} introspectAuthRequest Ask whether a device is active and, optionally, whether it may act on one wallet.
@@ -72,6 +112,57 @@ export interface InternalApiInterface {
  * 
  */
 export class InternalApi extends runtime.BaseAPI implements InternalApiInterface {
+
+    /**
+     * Creates request options for getSwapRouteFacts without sending the request
+     */
+    async getSwapRouteFactsRequestOpts(requestParameters: GetSwapRouteFactsOperationRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['getSwapRouteFactsRequest'] == null) {
+            throw new runtime.RequiredError(
+                'getSwapRouteFactsRequest',
+                'Required parameter "getSwapRouteFactsRequest" was null or undefined when calling getSwapRouteFacts().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["X-Internal-Auth"] = await this.configuration.apiKey("X-Internal-Auth"); // internalAuth authentication
+        }
+
+
+        let urlPath = `/internal/swap-routes/facts`;
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: GetSwapRouteFactsRequestToJSON(requestParameters['getSwapRouteFactsRequest']),
+        };
+    }
+
+    /**
+     * Read what the indexer recorded for swap routes, by route id
+     */
+    async getSwapRouteFactsRaw(requestParameters: GetSwapRouteFactsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<SwapRouteFactsResult>> {
+        const requestOptions = await this.getSwapRouteFactsRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => SwapRouteFactsResultFromJSON(jsonValue));
+    }
+
+    /**
+     * Read what the indexer recorded for swap routes, by route id
+     */
+    async getSwapRouteFacts(requestParameters: GetSwapRouteFactsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<SwapRouteFactsResult> {
+        const response = await this.getSwapRouteFactsRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
 
     /**
      * Creates request options for introspectAuth without sending the request

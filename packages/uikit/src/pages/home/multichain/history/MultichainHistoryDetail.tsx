@@ -1,26 +1,18 @@
-import { FC, ReactNode } from 'react';
-import BigNumber from 'bignumber.js';
+import { FC } from 'react';
 
 import {
     explorerLinkForActivity,
     formatMultichainAddress,
-    MultichainActivity,
-    MultichainActivityAsset
+    isPerpsActivity,
+    MultichainActivity
 } from '@tonkeeper/core/dist/service/multichainActivityService';
-import { FiatCurrencies } from '@tonkeeper/core/dist/entries/fiat';
-import { isPlaceholderTokenImage } from '@tonkeeper/core/dist/service/multichainWalletService';
 
-import { Button, Loader } from '../../../../primitives';
+import { Loader } from '../../../../primitives';
 import { Modal } from '../../../../primitives/Modal';
 import { useSkeletonMask } from '../../../../primitives';
-import { cn } from '../../../../libs/css';
 import { useAppSdk } from '../../../../hooks/appSdk';
-import { formatFiatCurrency } from '../../../../hooks/balance';
 import { useTranslation } from '../../../../hooks/translation';
-import { useAssetDetails } from '../../../../state/trading/useAssetDetails';
-import { useMultichainWalletAssets } from '../../../../state/multichain/useMultichainWalletAssets';
-import { isNativeRow, networkIcon, networkLabel, parseAssetIdHead } from '../multichain-utils';
-import { TokenImage } from '../TokenImage';
+import { networkLabel } from '../multichain-utils';
 import {
     activityComment,
     chainBadgeLabel,
@@ -31,116 +23,35 @@ import {
     protocolDisplayName,
     tokenStandardLabel
 } from './multichain-history-utils';
+import {
+    AmountTitle,
+    Cell,
+    ChainBadge,
+    ExplorerButton,
+    fiat,
+    LabelValueCell,
+    showsChainBadge,
+    TokenCircle,
+    useActivityTokenImage
+} from './MultichainHistoryDetailParts';
 import { NftCollectionLine, nftPreviewUrl, useHistoryNft } from './MultichainHistoryNftCard';
-import IcGlobe16 from '../../../../icons/components/IcGlobe16';
+import { PerpsHistoryDetail } from './PerpsHistoryDetail';
 
-const assetType = (token: MultichainActivityAsset | undefined): string =>
-    token ? parseAssetIdHead(token.assetId).type : 'coin';
-
-/**
- * Same rule as the portfolio row: a chain's own coin is shown as the chain
- * icon itself, so it carries no chain badge; everything else gets one.
- */
-const showsChainBadge = (token: MultichainActivityAsset | undefined): boolean =>
-    token !== undefined && !isNativeRow(token.assetId);
-
-const realImage = (image: string | undefined): string | undefined =>
-    image && !isPlaceholderTokenImage(image) ? image : undefined;
-
-/**
- * The art for an activity's token. The feed's own `image` is the first
- * choice; when the backend sent none (or its placeholder), the wallet's
- * balance list and then the trading catalog are asked for the same asset
- * id — both routinely know a token the activity indexer has no art for.
- * Coins carry no image at all and draw the chain icon via the fallback.
- */
-function useActivityTokenImage(token: MultichainActivityAsset | undefined): string | undefined {
-    const { data: portfolio } = useMultichainWalletAssets();
-    const feedImage = realImage(token?.image);
-    const portfolioImage = realImage(
-        portfolio?.assets.find(a => a.assetId === token?.assetId)?.image
-    );
-    const needsCatalog =
-        token !== undefined &&
-        !feedImage &&
-        !portfolioImage &&
-        assetType(token) !== 'coin' &&
-        assetType(token) !== 'nft';
-    const { data: details } = useAssetDetails(needsCatalog ? token?.assetId ?? '' : '');
-    return feedImage ?? portfolioImage ?? realImage(details?.asset.image);
-}
-
-/** Portfolio avatar recipe: the remote art, else the local chain icon. */
-const TokenCircle: FC<{ src?: string; chain: string; className: string }> = ({
-    src,
-    chain,
-    className
-}) => (
-    <TokenImage
-        src={src}
-        fallback={networkIcon(chain)}
-        className={cn('bg-backgroundContent', className)}
-    />
-);
-
-const ChainBadge: FC<{ chain: string; className: string }> = ({ chain, className }) => (
-    <div
-        className={cn(
-            'absolute overflow-hidden rounded-full border-4 border-backgroundPage [&>svg]:size-full',
-            className
-        )}
-    >
-        {networkIcon(chain)}
-    </div>
-);
-
-const AmountTitle: FC<{ sign: string; amount: string; symbol: string; network: string }> = ({
-    sign,
-    amount,
-    symbol,
-    network
-}) => (
-    <>
-        {sign} {amount} {symbol} <span className="text-textTertiary">{network}</span>
-    </>
-);
-
-const Cell: FC<{ children: ReactNode; last?: boolean }> = ({ children, last }) => (
-    <div className={cn('bg-backgroundContent px-4', !last && 'border-b border-separatorCommon')}>
-        {children}
-    </div>
-);
-
-const LabelValueCell: FC<{ label: string; value: ReactNode; sub?: ReactNode; last?: boolean }> = ({
-    label,
-    value,
-    sub,
-    last
-}) => (
-    <Cell last={last}>
-        <div className="flex flex-col justify-center py-4">
-            <div className="flex items-start gap-2 text-body1">
-                <span className="shrink-0 text-textSecondary">{label}</span>
-                <span className="min-w-0 flex-1 text-right text-label1 text-textPrimary">
-                    {value}
-                </span>
-            </div>
-            {sub && <div className="text-right text-body2 text-textSecondary">{sub}</div>}
-        </div>
-    </Cell>
-);
-
-function fiat(usd?: number): string | undefined {
-    return usd === undefined
-        ? undefined
-        : formatFiatCurrency(FiatCurrencies.USD, new BigNumber(usd));
-}
-
-export const MultichainHistoryDetail: FC<{
+interface HistoryDetailProps {
     activity?: MultichainActivity;
     isOpen: boolean;
     onClose: () => void;
-}> = ({ activity, isOpen, onClose }) => {
+}
+
+/** Perps rows open their own sheet; every other activity the chain transfer one. */
+export const MultichainHistoryDetail: FC<HistoryDetailProps> = props =>
+    props.activity && isPerpsActivity(props.activity) ? (
+        <PerpsHistoryDetail {...props} activity={props.activity} />
+    ) : (
+        <ChainActivityDetail {...props} />
+    );
+
+const ChainActivityDetail: FC<HistoryDetailProps> = ({ activity, isOpen, onClose }) => {
     const {
         t,
         i18n: { language }
@@ -465,24 +376,7 @@ export const MultichainHistoryDetail: FC<{
                 </div>
 
                 {explorer ? (
-                    <Button
-                        variant="secondary"
-                        size="small"
-                        className="mt-4"
-                        leftIcon={<IcGlobe16 />}
-                        onClick={() => sdk.openPage(explorer.url)}
-                    >
-                        {t('multichain_history_transaction')}{' '}
-                        <span
-                            className="text-textTertiary hover:text-textSecondary"
-                            onClick={e => {
-                                e.stopPropagation();
-                                sdk.copyToClipboard(explorer.hash, t('copied'));
-                            }}
-                        >
-                            {explorer.shortHash}
-                        </span>
-                    </Button>
+                    <ExplorerButton explorer={explorer} />
                 ) : (
                     isPending && (
                         <span

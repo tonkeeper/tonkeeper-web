@@ -200,7 +200,8 @@ describe('getTradingAssets', () => {
                 verification: 'whitelist',
                 trustScore: 95,
                 price: '1.84',
-                change24hPercent: '+7.32'
+                change24hPercent: '+7.32',
+                volume: '10000000'
             }
         ]);
         expect(res.nextCursor).toBe('page-2');

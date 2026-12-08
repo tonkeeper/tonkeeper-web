@@ -48,7 +48,7 @@ export const amountFormatter = new AmountFormatter({ getLocaleFormat: getNumberS
 const toBN = (value: NumberInput) =>
     new BigNumber(typeof value === 'bigint' ? value.toString() : value);
 
-const withCurrency = (value: string, currency: FiatCurrency) => {
+export const withCurrency = (value: string, currency: FiatCurrency) => {
     const conf = getFiatCurrencyState(currency);
     if (!conf) return `${value} ${currency}`;
     return conf.side === 'start' ? `${conf.symbol} ${value}` : `${value} ${conf.symbol}`;
@@ -116,3 +116,7 @@ export const toAmountInput = (value: string): string =>
  */
 export const fromAmountInput = (text: string): string =>
     text.replace(',', '.').replace(/^\./, '0.');
+
+/** `01` reads as `1` and `00.5` as `0.5`: a typed amount keeps one zero before its point at most. */
+export const withoutLeadingZeros = (text: string): string =>
+    text.replace(/^([+\-−]?)0+(?=\d)/, '$1');

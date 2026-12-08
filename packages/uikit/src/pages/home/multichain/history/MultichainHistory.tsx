@@ -1,6 +1,8 @@
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 import {
+    currentMultichainActivity,
     MultichainActivity,
     MultichainChain
 } from '@tonkeeper/core/dist/service/multichainActivityService';
@@ -13,11 +15,13 @@ import {
     MULTICHAIN_ACTION_ADD_FUNDS,
     MULTICHAIN_ACTION_FROM_PARAM,
     MULTICHAIN_ACTION_PARAM,
+    MULTICHAIN_HISTORY_TYPE_PARAM,
     MultichainRoute
 } from '../../../../libs/routes';
 import { useInternetConnection } from '../../../../hooks/useInternetConnection';
 import { useMultichainActivity } from '../../../../state/multichain/useMultichainActivity';
 import { useDustFilters, useMutateDustFilters } from '../../../../state/multichain/useDustFilters';
+import { useIsPerpsEnabled } from '../../../../state/perps/usePerpsEnabled';
 import { MultichainFiltersSheet } from '../MultichainFiltersSheet';
 import { MultichainHistoryDetail } from './MultichainHistoryDetail';
 import {
@@ -39,11 +43,37 @@ export const MultichainHistory: FC<{
         i18n: { language }
     } = useTranslation();
     const navigate = useNavigate();
-    const navigateBack = useNavigateBack(MultichainRoute.home);
+    const { search } = useLocation();
+    const perpsEnabled = useIsPerpsEnabled();
+    const linkedType =
+        perpsEnabled &&
+        assetId === undefined &&
+        new URLSearchParams(search).get(MULTICHAIN_HISTORY_TYPE_PARAM) === 'perps'
+            ? 'perps'
+            : undefined;
+    const navigateBack = useNavigateBack(
+        linkedType === 'perps' ? MultichainRoute.perps : MultichainRoute.home
+    );
     const [chain, setChain] = useState<MultichainChain | undefined>(undefined);
     const [typeFilter, setTypeFilter] = useState<MultichainHistoryTypeFilterValue | undefined>(
-        undefined
+        linkedType
     );
+    // The route stays mounted when another link lands on it, e.g. the tab
+    // bar's History while the Perps clock's filter is on.
+    const linkedTypeRef = useRef(linkedType);
+    useEffect(() => {
+        if (linkedTypeRef.current === linkedType) return;
+        linkedTypeRef.current = linkedType;
+        setTypeFilter(linkedType);
+        if (linkedType) setChain(undefined);
+    }, [linkedType]);
+    // Perps rows have no wallet chain, so they are listed under All networks
+    // only, and never in one asset's feed.
+    const withPerps = perpsEnabled && assetId === undefined && chain === undefined;
+    const selectChain = (next: MultichainChain | undefined) => {
+        setChain(next);
+        if (next !== undefined && typeFilter === 'perps') setTypeFilter(undefined);
+    };
     const [selected, setSelected] = useState<MultichainActivity | undefined>(undefined);
     const [filtersOpen, setFiltersOpen] = useState(false);
     const { data: dustFilters } = useDustFilters();
@@ -59,7 +89,11 @@ export const MultichainHistory: FC<{
         hasNextPage,
         isFetchingNextPage,
         fetchNextPage
-    } = useMultichainActivity({ chain, ...historyTypeFilterToQuery(typeFilter), assetId });
+    } = useMultichainActivity({
+        chain,
+        ...historyTypeFilterToQuery(typeFilter, withPerps),
+        assetId
+    });
 
     const activities = useMemo(() => (data?.pages ?? []).flatMap(page => page.activities), [data]);
     const groups = useMemo(() => groupMultichainActivities(activities), [activities]);
@@ -114,18 +148,23 @@ export const MultichainHistory: FC<{
     // First-run empty (nothing ever, no filter) is the only state without the
     // type-filter pill — it shows the Add Funds prompt instead (per the mockup).
     const pureEmpty = isEmpty && !hasFilter;
-    const showTypeFilter = !showLoading && !showError && !pureEmpty;
+    // Opened from Perps, the feed is perps-only, as iOS's Perps History:
+    // no chain chips, no type pill, no filters.
+    const perpsOnly = linkedType === 'perps';
+    const showTypeFilter = !perpsOnly && !showLoading && !showError && !pureEmpty;
 
     return (
         <>
             <MultichainHistoryView
                 compact={compact}
-                showChainFilter={assetId === undefined}
+                title={perpsOnly ? t('perps_history') : undefined}
+                showChainFilter={assetId === undefined && !perpsOnly}
                 language={language}
                 chain={chain}
-                onSelectChain={setChain}
+                onSelectChain={selectChain}
                 typeFilter={typeFilter}
                 onSelectTypeFilter={setTypeFilter}
+                withPerps={withPerps}
                 groups={isRefiltering ? [] : groups}
                 isLoading={showLoading}
                 isReloading={isRefiltering}
@@ -145,7 +184,9 @@ export const MultichainHistory: FC<{
                     )
                 }
                 onSelectActivity={setSelected}
-                onOpenFilters={assetId === undefined ? () => setFiltersOpen(true) : undefined}
+                onOpenFilters={
+                    assetId === undefined && !perpsOnly ? () => setFiltersOpen(true) : undefined
+                }
             />
 
             <MultichainFiltersSheet
@@ -162,7 +203,7 @@ export const MultichainHistory: FC<{
             />
 
             <MultichainHistoryDetail
-                activity={selected}
+                activity={currentMultichainActivity(selected, activities)}
                 isOpen={selected !== undefined}
                 onClose={() => setSelected(undefined)}
             />

@@ -13,6 +13,8 @@ import {
     type AssetType,
     type MarketItem,
     type MarketListKey,
+    type PerpMarket,
+    type PerpMarketLink,
     type ShelfConfig,
     type ShelfType,
     type ShelvesConfigResponseV2
@@ -108,6 +110,8 @@ export type TradingAssetsOrder = AssetsOrder;
 export type TradingAssetsFilter = AssetsFilter;
 export type TradingShelfKey = MarketListKey;
 export type TradingShelfType = ShelfType;
+export type TradingPerpMarket = PerpMarket;
+export type TradingPerpMarketLink = PerpMarketLink;
 
 export type AssetVerification = 'trusted' | 'whitelist' | 'none' | 'blacklist';
 
@@ -167,6 +171,13 @@ export interface AssetDetailsAsset {
     image: string;
     isScam: boolean;
     verification: AssetVerification;
+    /** The Lighter market, on a perp asset only. */
+    perps?: TradingPerpMarket;
+    /**
+     * The perp markets on this spot asset's underlying, the server-linked
+     * entry from a spot page into Perps. Absent when there are none.
+     */
+    perpMarkets?: TradingPerpMarketLink[];
 }
 
 export type TradingCapability = 'onramp' | 'offramp' | 'swap' | 'p2p';
@@ -204,7 +215,9 @@ function toAssetDetailsAsset(api: AssetRef): AssetDetailsAsset {
         trustScore: api.trustScore,
         image: api.imageUrl,
         isScam: api.isScam,
-        verification: api.verification
+        verification: api.verification,
+        perps: api.perps,
+        perpMarkets: api.perpMarkets?.length ? api.perpMarkets : undefined
     };
 }
 
@@ -294,6 +307,9 @@ export interface TradingMarketAsset {
     trustScore: number;
     price?: string;
     change24hPercent?: string;
+    volume?: string;
+    /** A perp market's maximum leverage. */
+    maxLeverage?: number;
 }
 
 export interface TradingAssetsPage {
@@ -320,7 +336,9 @@ function toMarketAsset(item: MarketItem): TradingMarketAsset {
         verification: item.asset.verification,
         trustScore: item.asset.trustScore,
         price: item.metrics.price,
-        change24hPercent: item.metrics.change24hPercent
+        change24hPercent: item.metrics.change24hPercent,
+        volume: item.metrics.volume,
+        maxLeverage: item.asset.leverage
     };
 }
 
@@ -417,6 +435,8 @@ export interface GetTradingAssetsArgs {
     filter?: TradingAssetsFilter;
     /** Originating shelf key, for analytics and server-side fallback. */
     sourceShelf?: string;
+    /** Mixes perp markets into any tab and search. The server ignores it when `chain` is set. */
+    showPerps?: boolean;
     cursor?: string;
     /** Server clamps to its own bounds. */
     pageSize?: number;
@@ -434,6 +454,7 @@ export async function getTradingAssets(args: GetTradingAssetsArgs): Promise<Trad
         order: args.order,
         filter: args.filter,
         sourceShelf: args.sourceShelf,
+        showPerps: args.showPerps,
         cursor: args.cursor,
         pageSize: args.pageSize,
         xLang: args.lang

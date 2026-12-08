@@ -18,6 +18,11 @@ import { CryptoCatalogView } from './CryptoCatalogView';
  * together into the catalog tab / filter / sort and passed through as
  * `source_shelf`), `focus=1` (autofocus the search field).
  *
+ * Unlike the home modal it filters by asset class rather than by chain, and
+ * mixes perp markets into `All` when the account has Perps. A shelf's "see
+ * all" for one chain keeps the chain chips, so its chain stays visible and
+ * can be cleared.
+ *
  * Renders in the same bare-`Modal` chrome as the home "Crypto" modal — same
  * sheet geometry, internal scroll and pinned sort pill — with a back chevron
  * instead of the close affordance. Nested inside `MultichainTradePage`, which
@@ -44,6 +49,7 @@ export const CryptoCatalogPage: FC = () => {
                 initialChain={chainParam ? networkCodeFromLabel(chainParam) : undefined}
                 initialSorting={preset.sorting}
                 tab={preset.tab}
+                categories={!chainParam}
                 filter={preset.filter}
                 sourceShelf={shelf}
                 autoFocusSearch={params.get('focus') === '1'}

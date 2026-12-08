@@ -34,6 +34,16 @@ export type OpAttemptSchema = {
      * Optional. Additional metadata in JSON format that may be relevant for debugging RED metrics,
      * e.g. network for send operation (ton, trc20, etc), provider name, fee payment method.
      *
+     * An operation a Ledger signs (send, stake, unstake, confirm_transaction, and
+     * connect_wallet with a ton_proof) of a Ledger wallet, TON-only or multichain, adds:
+     * `wallet_source` = `ledger`; `chain`, the chain of the account that signs, as the
+     * first segment of its Asset ID (`ton`, `eth`, `base`, `bsc`, `tron`, `btc`, `sol`, …);
+     * and `ledger_model` (a LedgerModel value) when the app knows it — a multichain Ledger
+     * wallet keeps the model it was paired with, a TON-only one is known once the app has
+     * connected to its Ledger since it started. Other wallets add none of these keys, so
+     * `wallet_source = ledger` splits the error rate of Ledger operations from the rest.
+     * Android only for now.
+     *
      */
     other_metadata?: string;
 };

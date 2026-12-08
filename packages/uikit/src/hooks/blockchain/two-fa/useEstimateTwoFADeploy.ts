@@ -4,7 +4,10 @@ import { EXTERNAL_SENDER_CHOICE, useGetEstimationSender } from '../useSender';
 import { useTonRawTransactionService } from '../useBlockchainService';
 import { useNotifyErrorHandle } from '../../useNotification';
 import { DefaultRefetchInterval } from '../../../state/tonendpoint';
-import { TwoFAEncoder } from '@tonkeeper/core/dist/service/ton-blockchain/encoder/two-fa-encoder';
+import {
+    TwoFAEncoder,
+    TwoFAForeignPluginKeysError
+} from '@tonkeeper/core/dist/service/ton-blockchain/encoder/two-fa-encoder';
 import { useActiveAccount, useActiveApi } from '../../../state/wallet';
 import {
     requireTwoFAServicePubKey,
@@ -37,6 +40,9 @@ export function useEstimateTwoFADeploy() {
                 });
                 return await rawTransactionService.estimate(await getSender!(), tx);
             } catch (e) {
+                if (e instanceof TwoFAForeignPluginKeysError) {
+                    throw e;
+                }
                 await notifyError(e);
                 throw e;
             }
@@ -44,6 +50,8 @@ export function useEstimateTwoFADeploy() {
         {
             refetchInterval: DefaultRefetchInterval,
             refetchOnMount: 'always',
+            retry: (failureCount, e) =>
+                !(e instanceof TwoFAForeignPluginKeysError) && failureCount < 3,
             enabled: !!getSender && !!twoFAWalletConfig
         }
     );

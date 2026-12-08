@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MultichainPromo } from '@tonkeeper/uikit/dist/components/modals/MultichainPromoModal';
+import { TwoFASecurityGuard } from '@tonkeeper/uikit/dist/components/settings/two-fa/TwoFASecurityGuard';
 import { MULTICHAIN_ENABLED } from '@tonkeeper/core/dist/multichain';
 import { initChainKit } from '@tonkeeper/core/dist/service/chainkit/initChainKit';
 import { WEB_PUSH_APP_ID } from '@tonkeeper/core/dist/service/chainkit/deviceAuthService';
@@ -73,6 +74,7 @@ import { MultichainHistory } from '@tonkeeper/uikit/dist/pages/home/multichain/h
 import { MultichainCollectiblesPage } from '@tonkeeper/uikit/dist/pages/home/multichain/collectibles/MultichainCollectiblesPage';
 import { MultichainCollectiblesSettingsPage } from '@tonkeeper/uikit/dist/pages/home/multichain/collectibles/MultichainCollectiblesSettingsPage';
 import { MultichainTradePage } from '@tonkeeper/uikit/dist/pages/home/multichain/trade/MultichainTradePage';
+import { PerpsPage } from '@tonkeeper/uikit/dist/pages/home/multichain/perps/PerpsPage';
 import { MultichainBrowserPage } from '@tonkeeper/uikit/dist/pages/home/multichain/browser/MultichainBrowserPage';
 import { MultichainSettingsRouting } from '@tonkeeper/uikit/dist/pages/home/multichain/settings/MultichainSettingsRouting';
 import { BrowserCategoryPage } from '@tonkeeper/uikit/dist/pages/home/multichain/browser/BrowserCategoryPage';
@@ -408,6 +410,9 @@ export const Content: FC<{
                         <Route path={MultichainRoute.trade}>
                             <MultichainTradePage compact />
                         </Route>
+                        <Route path={MultichainRoute.perps}>
+                            <PerpsPage compact />
+                        </Route>
                         <Route path={`${MultichainRoute.staking}/:poolAddress`}>
                             <MultichainStakingPositionRoute compact />
                         </Route>
@@ -539,6 +544,7 @@ const BackgroundElements = () => {
             <ConnectLedgerNotification />
             <PairKeystoneNotification />
             <MultichainPromo afterKeychainPasswordModal />
+            <TwoFASecurityGuard />
         </>
     );
 };

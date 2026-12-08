@@ -65,7 +65,7 @@
     },
     "packageManager": "yarn@4.3.0",
     "dependencies": {
-        "@tonkeeper/chainkit": "26.11.10",
+        "@tonkeeper/chainkit": "26.11.15",
         "@tonkeeper/uikit": "workspace:^"
     },
     "resolutions": {

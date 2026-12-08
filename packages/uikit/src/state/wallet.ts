@@ -97,6 +97,9 @@ import { subject } from '@tonkeeper/core/dist/entries/atom';
 import { SigningSecret } from '@tonkeeper/core/dist/service/sign';
 import { AssetAmount } from '@tonkeeper/core/dist/entries/crypto/asset/asset-amount';
 import { TON_ASSET } from '@tonkeeper/core/dist/entries/crypto/asset/constants';
+import { forgetPerpsTradingKeys } from '@tonkeeper/core/dist/service/perps/perpsTradingKey';
+import { multichainApiWalletCredentials } from '@tonkeeper/core/dist/service/chainkit/walletAuthService';
+import { forgetPerpsWalletCaches } from './perps/perpsWalletCaches';
 
 export { useAccountsStateQuery, useAccountsState };
 
@@ -1192,6 +1195,20 @@ export const useMutateLogOut = () => {
             .map(acc => acc.id);
 
         const newAccounts = await storage.removeAccountsFromState([accountId, ...multisigs]);
+        // The session trading key of a removed wallet must not outlive it.
+        const perpsWalletId = multichainApiWalletCredentials(account)?.walletId;
+        if (perpsWalletId) forgetPerpsTradingKeys(perpsWalletId);
+        // Accounts of one seed share the perps wallet; its service stays while one remains.
+        if (
+            perpsWalletId &&
+            !newAccounts.some(
+                held => multichainApiWalletCredentials(held)?.walletId === perpsWalletId
+            )
+        ) {
+            // A storage failure here must not keep the seed in the keychain below.
+            await forgetPerpsWalletCaches(sdk.storage, perpsWalletId).catch(() => undefined);
+            client.removeQueries([QueryKey.perpsTradingService, perpsWalletId]);
+        }
 
         try {
             if (removesSecret) {

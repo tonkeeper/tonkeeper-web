@@ -20,6 +20,13 @@ import {
     AssetToJSON,
     AssetToJSONTyped,
 } from './Asset';
+import type { WalletPerps } from './WalletPerps';
+import {
+    WalletPerpsFromJSON,
+    WalletPerpsFromJSONTyped,
+    WalletPerpsToJSON,
+    WalletPerpsToJSONTyped,
+} from './WalletPerps';
 
 /**
  * 
@@ -32,9 +39,13 @@ export interface GetWalletAssets200Response {
      */
     assets: Array<Asset>;
     /**
-     * Current price per currency, e.g. {"USD": "0.999", "TON": "0.789"}
+     * Wallet total per currency, perps included, e.g. {"USD": "0.999", "TON": "0.789"}
      */
     fiatPrice: { [key: string]: string; };
+    /**
+     * 
+     */
+    perps?: WalletPerps;
     /**
      * 
      */
@@ -63,6 +74,7 @@ export function GetWalletAssets200ResponseFromJSONTyped(json: any, ignoreDiscrim
         
         'assets': ((json['assets'] as Array<any>).map(AssetFromJSON)),
         'fiatPrice': json['fiat_price'],
+        'perps': json['perps'] == null ? undefined : WalletPerpsFromJSON(json['perps']),
         'nextCursor': json['next_cursor'],
     };
 }
@@ -80,6 +92,7 @@ export function GetWalletAssets200ResponseToJSONTyped(value?: GetWalletAssets200
         
         'assets': ((value['assets'] as Array<any>).map(AssetToJSON)),
         'fiat_price': value['fiatPrice'],
+        'perps': WalletPerpsToJSON(value['perps']),
         'next_cursor': value['nextCursor'],
     };
 }

@@ -14,7 +14,7 @@
 
 
 /**
- * Classified activity kind emitted by the indexer. Kept as a closed enum so clients can build exhaustive rendering / filters; new values require a coordinated backend release. The `perps.*` kinds only appear with `show_perps=true` or `activity_type=perps`.
+ * Classified activity kind emitted by the indexer. Kept as a closed enum so clients can build exhaustive rendering / filters; new values require a coordinated backend release. The `perps.*` kinds only appear with `show_perps=true` or `activity_type=perps`. A `perps.position_reduced` row can become `perps.position_closed` under the same id, when a later fill of the same order closes the position.
  * @export
  */
 export const ActivityType = {
@@ -49,6 +49,8 @@ export const ActivityType = {
     Repay: 'repay',
     Airdrop: 'airdrop',
     PerpsPositionOpened: 'perps.position_opened',
+    PerpsPositionIncreased: 'perps.position_increased',
+    PerpsPositionReduced: 'perps.position_reduced',
     PerpsPositionClosed: 'perps.position_closed',
     PerpsBalanceDeposit: 'perps.balance_deposit',
     PerpsBalanceWithdrawal: 'perps.balance_withdrawal',

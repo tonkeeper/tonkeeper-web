@@ -26,9 +26,5 @@ export type DepositViewRampAlertSchema = {
      * Carried from deposit_view_ramp_insert_amount
      */
     provider_name: string;
-    /**
-     * Amount the user entered on the ramp amount screen
-     */
-    amount: number;
 };
 

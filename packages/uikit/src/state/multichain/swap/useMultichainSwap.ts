@@ -8,9 +8,9 @@ import {
 } from '@tanstack/react-query';
 
 import {
+    buildCrossSwapQuoteRequest,
     createCrossSwapQuote,
     CrossSwapApprovalMode,
-    crossSwapQuoteRequestOptions,
     fetchCrossSwapConfig,
     prepareCrossSwapRoute
 } from '@tonkeeper/core/dist/swapsApi';
@@ -153,7 +153,7 @@ export const useSwapPickerAssets = (args: {
         for (const walletAsset of query.data.pages.flatMap(page => page.assets)) {
             if (isForeignAccountAsset(walletAsset, ownedAccountTypes)) continue;
             if (seen.has(walletAsset.assetId)) continue;
-            const asset = crossSwapAssetOf(walletAsset);
+            const asset = crossSwapAssetOf(walletAsset, walletAsset.swapAggregators);
             if (!isSwappableHere(asset, addresses)) continue;
             seen.add(walletAsset.assetId);
             rows.push({ asset, walletAsset });
@@ -184,7 +184,7 @@ export const useSwappableAsset = (assetId: string | undefined) => {
                 throw e;
             }
             if (!details.capabilities?.capabilities.includes('swap')) return null;
-            const asset = crossSwapAssetOf(details.asset);
+            const asset = crossSwapAssetOf(details.asset, details.capabilities.swapAggregators);
             return isSwappableHere(asset, addresses) ? asset : null;
         },
         {
@@ -241,7 +241,10 @@ export const useCrossSwapConfig = (selection: CrossSwapPairSelection | undefined
 export interface CrossSwapQuoteArgs {
     sourceAsset: CrossSwapAsset | undefined;
     destinationAsset: CrossSwapAsset | undefined;
-    sourceAmount: string | undefined;
+    /** The amount to pay, in base units, when it is the typed side. */
+    sourceAmount?: string;
+    /** The amount to receive, in base units, when it is the typed side; takes the place of `sourceAmount`. */
+    destinationAmount?: string;
     slippageBps: number;
     /**
      * The amount is the MAX fill. It lets an aggregator that takes its fee out
@@ -262,20 +265,17 @@ export const useCrossSwapQuote = (args: CrossSwapQuoteArgs) => {
     const account = useActiveAccount();
     const walletId = multichainApiWalletCredentials(account)?.walletId;
     const request = useMemo<CreateCrossSwapQuoteRequest | undefined>(() => {
-        if (!addresses || !args.sourceAsset || !args.destinationAsset || !args.sourceAmount) {
-            return undefined;
-        }
-        return {
-            sourceAsset: args.sourceAsset.assetId,
-            sourceAmount: args.sourceAmount,
-            destinationAsset: args.destinationAsset.assetId,
+        if (!addresses || !args.sourceAsset || !args.destinationAsset) return undefined;
+        return buildCrossSwapQuoteRequest({
+            sourceAsset: args.sourceAsset,
+            destinationAsset: args.destinationAsset,
             senderAddress: swapWalletAddress(args.sourceAsset.chainId, addresses),
             recipientAddress: swapWalletAddress(args.destinationAsset.chainId, addresses),
             slippageBps: args.slippageBps,
-            exactType: 'exact_input',
-            ...(args.isMax && { isMax: true }),
-            ...crossSwapQuoteRequestOptions(args.sourceAsset.chainId)
-        };
+            sourceAmount: args.sourceAmount,
+            destinationAmount: args.destinationAmount,
+            isMax: args.isMax
+        });
     }, [addresses, args]);
     const track = useAnalyticsTrack();
     // The background refresh of a request that was already priced is not a
@@ -319,7 +319,11 @@ export const useCrossSwapQuote = (args: CrossSwapQuoteArgs) => {
             );
         },
         {
-            enabled: !args.paused && !!baseUrl && !!request && request.sourceAmount !== '0',
+            enabled:
+                !args.paused &&
+                !!baseUrl &&
+                !!request &&
+                (request.sourceAmount ?? request.destinationAmount) !== '0',
             keepPreviousData: true,
             refetchInterval: args.paused ? false : CROSS_SWAP_QUOTE_REFETCH_MS,
             // The interval skips its ticks while the tab is hidden, so a quote

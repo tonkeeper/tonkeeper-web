@@ -23,15 +23,16 @@ import {
 import { PLACEHOLDER_ACTIVITIES } from '../multichain-placeholders';
 import { historyGroupTitle } from './multichain-history-utils';
 
-const MultichainHistoryHeader: FC<{ onBack: () => void; onOpenFilters?: () => void }> = ({
-    onBack,
-    onOpenFilters
-}) => {
+const MultichainHistoryHeader: FC<{
+    title?: string;
+    onBack: () => void;
+    onOpenFilters?: () => void;
+}> = ({ title, onBack, onOpenFilters }) => {
     const { t } = useTranslation();
     return (
         <header className="relative flex h-16 shrink-0 items-center justify-center px-16">
             <BackButton onClick={onBack} className="absolute left-2 top-1/2 -translate-y-1/2" />
-            <div className="text-h3 text-textPrimary">{t('page_header_history')}</div>
+            <div className="text-h3 text-textPrimary">{title ?? t('page_header_history')}</div>
             {onOpenFilters && (
                 <FiltersButton
                     onClick={onOpenFilters}
@@ -147,6 +148,8 @@ export type MultichainHistoryGroup = [string, MultichainActivity[]];
 export interface MultichainHistoryViewProps {
     /** Rendered inside the desktop shell's 520px column: no in-page header, sticky filter. */
     compact?: boolean;
+    /** Replaces "History" in the header, e.g. on the perps-only feed. */
+    title?: string;
     /**
      * Hidden for a single-asset feed — the asset fixes the chain, so there is
      * nothing to switch between (matches iOS, which builds no chain tabs
@@ -158,6 +161,8 @@ export interface MultichainHistoryViewProps {
     onSelectChain: (chain?: MultichainChain) => void;
     typeFilter?: MultichainHistoryTypeFilterValue;
     onSelectTypeFilter: (value?: MultichainHistoryTypeFilterValue) => void;
+    /** The type pill offers Perpetuals. */
+    withPerps?: boolean;
     groups: MultichainHistoryGroup[];
     isLoading: boolean;
     /**
@@ -201,12 +206,14 @@ const HistoryGroupTitleBar: FC = () => {
 
 export const MultichainHistoryView: FC<MultichainHistoryViewProps> = ({
     compact = false,
+    title,
     showChainFilter = true,
     language,
     chain,
     onSelectChain,
     typeFilter,
     onSelectTypeFilter,
+    withPerps = false,
     groups,
     isLoading,
     isReloading = false,
@@ -246,7 +253,15 @@ export const MultichainHistoryView: FC<MultichainHistoryViewProps> = ({
 
     return (
         <div ref={rootRef} className={rootClass}>
-            {!compact && <MultichainHistoryHeader onBack={onBack} onOpenFilters={onOpenFilters} />}
+            {/* A titled feed is opened from another screen, so the desktop column
+                needs its own way back to it. */}
+            {(!compact || title !== undefined) && (
+                <MultichainHistoryHeader
+                    title={title}
+                    onBack={onBack}
+                    onOpenFilters={onOpenFilters}
+                />
+            )}
 
             <SkeletonScope loading={isLoading}>
                 {showChainFilter && !compact && (
@@ -326,6 +341,7 @@ export const MultichainHistoryView: FC<MultichainHistoryViewProps> = ({
                     value={typeFilter}
                     onChange={onSelectTypeFilter}
                     compact={compact}
+                    withPerps={withPerps}
                 />
             )}
         </div>

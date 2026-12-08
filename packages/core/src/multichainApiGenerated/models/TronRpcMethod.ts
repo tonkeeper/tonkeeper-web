@@ -28,6 +28,7 @@ export const TronRpcMethod = {
     Getcontractinfo: 'getcontractinfo',
     Triggerconstantcontract: 'triggerconstantcontract',
     Broadcasttransaction: 'broadcasttransaction',
+    Broadcasthex: 'broadcasthex',
 } as const;
 export type TronRpcMethod = typeof TronRpcMethod[keyof typeof TronRpcMethod];
 

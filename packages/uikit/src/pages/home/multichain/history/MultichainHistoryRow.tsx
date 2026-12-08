@@ -1,6 +1,7 @@
 import { FC, ReactNode } from 'react';
 
 import {
+    isPerpsActivity,
     MultichainActivity,
     shortenMultichainAddress
 } from '@tonkeeper/core/dist/service/multichainActivityService';
@@ -13,7 +14,6 @@ import IcTrayArrowDown28 from '../../../../icons/components/IcTrayArrowDown28';
 import IcSwapHorizontalAlternative28 from '../../../../icons/components/IcSwapHorizontalAlternative28';
 import IcUpdate28 from '../../../../icons/components/IcUpdate28';
 import IcExclamationmarkCircle16 from '../../../../icons/components/IcExclamationmarkCircle16';
-import { Loader } from '../../../../primitives';
 import {
     activityComment,
     assetChainCode,
@@ -25,11 +25,8 @@ import {
 } from './multichain-history-utils';
 import { MultichainHistoryNftCard, useHistoryNft } from './MultichainHistoryNftCard';
 import { parseAssetIdHead } from '../multichain-utils';
-
-interface Cell {
-    content: ReactNode;
-    className?: string;
-}
+import { HistoryRowCell as Cell, MultichainHistoryRowShell } from './MultichainHistoryRowShell';
+import { PerpsHistoryRow } from './PerpsHistoryRow';
 
 const AmountText: FC<{
     sign: string;
@@ -150,6 +147,17 @@ export const MultichainHistoryRow: FC<{
         );
     }
 
+    if (isPerpsActivity(activity)) {
+        return (
+            <PerpsHistoryRow
+                activity={activity}
+                onClick={onClick}
+                grouped={grouped}
+                withDate={withDate}
+            />
+        );
+    }
+
     const isFailed = activity.status === 'failed' || activity.status === 'dropped';
     const isPending = activity.status === 'pending';
     const stakingProvider = stakingProviderForActivity(activity);
@@ -259,61 +267,27 @@ export const MultichainHistoryRow: FC<{
     }
     rightLines.push({ content: time, className: 'text-body2 text-textSecondary' });
 
-    const lineCount = Math.max(leftLines.length, rightLines.length);
-
     return (
-        <button
-            type="button"
+        <MultichainHistoryRowShell
+            icon={
+                stakingProvider ? (
+                    <img src={stakingProvider.iconUrl} alt="" className="size-11" />
+                ) : (
+                    leadingIcon(activity)
+                )
+            }
+            isPending={isPending}
+            leftLines={leftLines}
+            rightLines={rightLines}
             onClick={onClick}
-            className={cn(
-                'flex w-full items-start bg-backgroundContent text-left',
-                !grouped && 'rounded-medium',
-                // The overlay token, not the tint: the leading icon circle is
-                // tint-filled and would vanish into a tint-filled row.
-                onClick &&
-                    'cursor-pointer transition-colors duration-100 hover:bg-backgroundHighlighted'
-            )}
+            grouped={grouped}
         >
-            <div className="flex items-center py-4 pl-4">
-                <div className="relative size-11">
-                    <div className="flex size-11 items-center justify-center overflow-hidden rounded-full bg-backgroundContentTint text-iconSecondary">
-                        {stakingProvider ? (
-                            <img src={stakingProvider.iconUrl} alt="" className="size-11" />
-                        ) : (
-                            leadingIcon(activity)
-                        )}
-                    </div>
-                    {isPending && (
-                        <Loader
-                            size="xSmall"
-                            className="absolute -left-0.5 -top-0.5 rounded-full text-iconSecondary ring-2 ring-backgroundContent"
-                        />
-                    )}
-                </div>
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col p-4">
-                {Array.from({ length: lineCount }).map((_, i) => (
-                    <div key={i} className="flex items-start justify-between gap-4">
-                        <span className={cn('min-w-0 flex-1 truncate', leftLines[i]?.className)}>
-                            {leftLines[i]?.content}
-                        </span>
-                        <span
-                            className={cn(
-                                'shrink-0 whitespace-nowrap text-right',
-                                rightLines[i]?.className
-                            )}
-                        >
-                            {rightLines[i]?.content}
-                        </span>
-                    </div>
-                ))}
-                {nft && <MultichainHistoryNftCard nft={nft} className="mt-2" />}
-                {comment && (
-                    <span className="mt-2 w-fit max-w-full whitespace-pre-wrap break-words rounded-xl bg-backgroundContentTint px-3 pb-[9px] pt-2 text-body2 text-textPrimary">
-                        {comment}
-                    </span>
-                )}
-            </div>
-        </button>
+            {nft && <MultichainHistoryNftCard nft={nft} className="mt-2" />}
+            {comment && (
+                <span className="mt-2 w-fit max-w-full whitespace-pre-wrap break-words rounded-xl bg-backgroundContentTint px-3 pb-[9px] pt-2 text-body2 text-textPrimary">
+                    {comment}
+                </span>
+            )}
+        </MultichainHistoryRowShell>
     );
 };

@@ -1,6 +1,6 @@
-import { FC, useMemo, useState } from 'react';
+import { FC, Fragment, ReactNode, useMemo, useState } from 'react';
 
-import { TradingMarketAsset, TradingShelfGroup } from '@tonkeeper/core/dist/service/tradingService';
+import { TradingShelfGroup } from '@tonkeeper/core/dist/service/tradingService';
 
 import { SegmentedControl } from '../../../../primitives';
 import { ListTitle } from '../ListTitle';
@@ -9,12 +9,40 @@ import { TradeTokenGridCell } from './TradeTokenGridCell';
 
 const GRID_COLUMNS = 4;
 
-function chunkRows(items: TradingMarketAsset[]): TradingMarketAsset[][] {
-    const rows: TradingMarketAsset[][] = [];
+function chunkRows<T>(items: T[]): T[][] {
+    const rows: T[][] = [];
     for (let i = 0; i < items.length; i += GRID_COLUMNS) {
         rows.push(items.slice(i, i + GRID_COLUMNS));
     }
     return rows;
+}
+
+/** Shelf cells in rows of four; an under-filled last row keeps the column rhythm. */
+export function TradeGridRows<T>({
+    items,
+    getKey,
+    renderCell
+}: {
+    items: T[];
+    getKey: (item: T) => string | number;
+    renderCell: (item: T) => ReactNode;
+}) {
+    const rows = useMemo(() => chunkRows(items), [items]);
+    return (
+        <>
+            {rows.map((row, idx) => (
+                <div key={idx} className="flex items-start justify-between px-3">
+                    {row.map(item => (
+                        <Fragment key={getKey(item)}>{renderCell(item)}</Fragment>
+                    ))}
+                    {row.length < GRID_COLUMNS &&
+                        Array.from({ length: GRID_COLUMNS - row.length }).map((_, i) => (
+                            <div key={`pad-${i}`} className="min-w-0 flex-1 px-0.5" />
+                        ))}
+                </div>
+            ))}
+        </>
+    );
 }
 
 /**
@@ -74,9 +102,9 @@ export const TradeShelfSection: FC<{
         setShelfKey(key);
     };
 
-    const rows = useMemo(() => chunkRows(activeShelf?.items ?? []), [activeShelf]);
+    const items = activeShelf?.items ?? [];
 
-    if (!activeChain || !activeShelf || rows.length === 0) return null;
+    if (!activeChain || !activeShelf || items.length === 0) return null;
 
     // The server sends the chains it wants offered, most popular first —
     // that's why the default is the first entry.
@@ -116,17 +144,11 @@ export const TradeShelfSection: FC<{
                         />
                     </div>
                 )}
-                {rows.map((row, idx) => (
-                    <div key={idx} className="flex items-start justify-between px-3">
-                        {row.map(asset => (
-                            <TradeTokenGridCell key={asset.assetId} asset={asset} />
-                        ))}
-                        {row.length < GRID_COLUMNS &&
-                            Array.from({ length: GRID_COLUMNS - row.length }).map((_, i) => (
-                                <div key={`pad-${i}`} className="min-w-0 flex-1 px-0.5" />
-                            ))}
-                    </div>
-                ))}
+                <TradeGridRows
+                    items={items}
+                    getKey={asset => asset.assetId}
+                    renderCell={asset => <TradeTokenGridCell asset={asset} />}
+                />
             </div>
         </section>
     );

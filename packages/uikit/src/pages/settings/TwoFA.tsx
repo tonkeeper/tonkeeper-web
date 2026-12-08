@@ -20,10 +20,12 @@ import {
     useIsTwoFAActivationProcess,
     useIsTwoFACancelRecoveryProcess,
     useIsTwoFARemovingProcess,
+    useTwoFASecurityState,
     useTwoFAWalletConfig
 } from '../../state/two-fa';
 import { hexToRGBA } from '../../libs/css';
 import { BorderSmallResponsive } from '../../components/shared/Styles';
+import { TwoFASecurityAlert } from '../../components/settings/two-fa/TwoFASecurityAlert';
 import { TwoFASetUp } from '../../components/settings/two-fa/TwoFASetUp';
 import { assertUnreachable } from '@tonkeeper/core/dist/utils/types';
 import { Button } from '../../components/fields/Button';
@@ -156,16 +158,22 @@ const TwoFASetUpStyled = styled(TwoFASetUp)`
 
 const TwoFAPageContent: FC = () => {
     const { data: config } = useTwoFAWalletConfig();
+    const { data: securityState, isLoading, fetchStatus } = useTwoFASecurityState();
+    const isSecurityLoading = isLoading && fetchStatus !== 'idle';
     useIsTwoFACancelRecoveryProcess();
     useIsTwoFARemovingProcess();
     useIsTwoFAActivationProcess();
 
-    if (config === undefined) {
+    if (config === undefined || isSecurityLoading) {
         return (
             <SpinnerWrapper>
                 <Loader size="small" className="text-iconSecondary" />
             </SpinnerWrapper>
         );
+    }
+
+    if (securityState && securityState !== 'ok') {
+        return <TwoFASecurityAlert state={securityState} />;
     }
 
     switch (config?.status) {

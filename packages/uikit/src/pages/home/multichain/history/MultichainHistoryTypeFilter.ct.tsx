@@ -42,3 +42,15 @@ test('reflects the selected value in the pill label', async ({ mount }) => {
     const c = await mount(<MultichainHistoryTypeFilter value="send" onChange={() => {}} />);
     await expect(c).toContainText('Sent');
 });
+
+test('offers Perpetuals before Spam when perps are listed', async ({ mount }) => {
+    let picked: string | undefined = 'unset';
+    const c = await mount(
+        <MultichainHistoryTypeFilter withPerps onChange={type => (picked = type)} />
+    );
+    await c.getByRole('button', { name: 'All Types' }).click();
+    const labels = await c.locator('button[aria-pressed]').allTextContents();
+    expect(labels).toEqual(['All Types', 'Sent', 'Received', 'Swap', 'Perpetuals', 'Spam']);
+    await c.getByRole('button', { name: 'Perpetuals' }).click();
+    expect(picked).toBe('perps');
+});

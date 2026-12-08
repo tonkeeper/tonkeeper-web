@@ -259,6 +259,26 @@ describe('payloads held to the confirmed route', () => {
         expect(check(tokenSwap(max, { unlimitedApproval: true }))).not.toThrow();
     });
 
+    it('bounds an exact-output approval by the maximum send amount', () => {
+        const exactOutput = { route: route({ sourceAmount: '100', maximumSourceAmount: '101' }) };
+        expect(
+            check(tokenSwap(tokenApproval({ approvalAmount: '101' }), exactOutput))
+        ).not.toThrow();
+        expect(check(tokenSwap(tokenApproval({ approvalAmount: '102' }), exactOutput))).toThrow(
+            'approves more than quoted'
+        );
+    });
+
+    it('bounds an exact-input approval by the quoted send amount', () => {
+        const exactInput = { route: route({ sourceAmount: '100' }) };
+        expect(
+            check(tokenSwap(tokenApproval({ approvalAmount: '100' }), exactInput))
+        ).not.toThrow();
+        expect(check(tokenSwap(tokenApproval({ approvalAmount: '101' }), exactInput))).toThrow(
+            'approves more than quoted'
+        );
+    });
+
     it('requires an approval amount and spender', () => {
         expect(check(tokenSwap(tokenApproval({ approvalAmount: undefined })))).toThrow(
             'no valid approval amount'
@@ -329,6 +349,14 @@ describe('crossSwapAssetOf', () => {
         expect(asset.chainFamily).toBe('SOLANA');
         expect(asset.image).toBeUndefined();
         expect(asset.allowedCounterparts).toBeUndefined();
+    });
+
+    it('carries the aggregators the backend lists and drops unknown ones', () => {
+        const asset = crossSwapAssetOf(
+            { assetId: 'ton/mainnet/coin', symbol: 'TON', name: 'Toncoin', decimals: 9 },
+            ['swapsxyz', 'omniston', 'newcomer']
+        );
+        expect(asset.supportedAggregators).toEqual(['swapsxyz', 'omniston']);
     });
 
     it('reads every other network as EVM', () => {

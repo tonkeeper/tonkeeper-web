@@ -1,5 +1,6 @@
 import React, { FC } from 'react';
 import { Action } from '@tonkeeper/core/dist/tonApiV2';
+import { getPriceSymbol } from '../../../activity/ton/priceSymbol';
 import {
     ActionRow,
     ErrorRow,
@@ -40,7 +41,7 @@ export const PurchaseDesktopAction: FC<{
                 />
                 <HistoryCellAmount
                     amount={purchase.amount.value}
-                    symbol={purchase.amount.tokenName}
+                    symbol={getPriceSymbol(purchase.amount)}
                     decimals={purchase.amount.decimals}
                     isNegative
                     isFailed={action.status === 'failed'}

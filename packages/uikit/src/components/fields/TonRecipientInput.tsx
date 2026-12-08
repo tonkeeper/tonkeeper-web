@@ -53,6 +53,8 @@ const InputBlockStyled = styled(InputBlock)`
     padding-right: 1rem;
 `;
 
+export const ACCOUNT_STATUS_ERROR = 'Account status unavailable';
+
 const fieldName = 'field';
 type FieldValues = Record<typeof fieldName, TonRecipient>;
 
@@ -153,51 +155,69 @@ export const TonRecipientInput = forwardRef<
         const { onCopy, copied } = useCopyToClipboard(validationProduct?.address ?? '');
 
         return (
-            <InputBlockStyled focus={focus} valid={!error} scanner className={className}>
-                <TextareaAutosize
-                    ref={ref as ForwardedRef<HTMLTextAreaElement>}
-                    value={inputValue}
-                    onChange={e => {
-                        inputTouched.current = true;
-                        setInputValue(e.target.value);
-                    }}
-                    onFocus={() => setFocus(true)}
-                    onBlur={() => setFocus(false)}
-                />
-                <Label active={!!inputValue}>
-                    {placeholder ?? t('transactionDetails_recipient')}
-                </Label>
+            <>
+                <InputBlockStyled focus={focus} valid={!error} scanner className={className}>
+                    <TextareaAutosize
+                        ref={ref as ForwardedRef<HTMLTextAreaElement>}
+                        value={inputValue}
+                        onChange={e => {
+                            inputTouched.current = true;
+                            setInputValue(e.target.value);
+                        }}
+                        onFocus={() => setFocus(true)}
+                        onBlur={() => setFocus(false)}
+                    />
+                    <Label active={!!inputValue}>
+                        {placeholder ?? t('transactionDetails_recipient')}
+                    </Label>
 
-                <AlignCenter>
-                    {isValidating && <SpinnerRingStyled size="small" />}
-                    {!isValidating &&
-                        validationProduct &&
-                        'dns' in validationProduct &&
-                        (copied ? (
-                            <Body2Secondary>{t('address_copied')}</Body2Secondary>
-                        ) : (
-                            <AddressText onClick={onCopy}>
-                                {toShortValue(formatAddress(validationProduct.address))}
-                            </AddressText>
-                        ))}
-                    {!isValidating && inputValue && (
-                        <LegacyIconButton
-                            onClick={() => {
-                                inputTouched.current = true;
-                                setInputValue('');
-                            }}
-                        >
-                            <XMarkCircleIcon />
-                        </LegacyIconButton>
-                    )}
-                </AlignCenter>
-            </InputBlockStyled>
+                    <AlignCenter>
+                        {isValidating && <SpinnerRingStyled size="small" />}
+                        {!isValidating &&
+                            validationProduct &&
+                            'dns' in validationProduct &&
+                            (copied ? (
+                                <Body2Secondary>{t('address_copied')}</Body2Secondary>
+                            ) : (
+                                <AddressText onClick={onCopy}>
+                                    {toShortValue(formatAddress(validationProduct.address))}
+                                </AddressText>
+                            ))}
+                        {!isValidating && inputValue && (
+                            <LegacyIconButton
+                                onClick={() => {
+                                    inputTouched.current = true;
+                                    setInputValue('');
+                                }}
+                            >
+                                <XMarkCircleIcon />
+                            </LegacyIconButton>
+                        )}
+                    </AlignCenter>
+                </InputBlockStyled>
+                {error?.message === ACCOUNT_STATUS_ERROR && (
+                    <Body2 className={'block mt-2 text-accentRed'}>
+                        {t('error_action_failed')}
+                    </Body2>
+                )}
+            </>
         );
     }
 );
 
 export const useTonRecipientValidator = () => {
     const api = useActiveApi();
+    const getBounce = useCallback(
+        async (address: string): Promise<boolean | undefined> => {
+            try {
+                return await userInputAddressIsBounceable(api, address, { batched: true });
+            } catch (e) {
+                console.error(e);
+                return undefined;
+            }
+        },
+        [api]
+    );
     return useCallback<
         (
             val: string
@@ -213,11 +233,15 @@ export const useTonRecipientValidator = () => {
             }
 
             if (seeIfValidTonAddress(value)) {
+                const bounce = await getBounce(value);
+                if (bounce === undefined) {
+                    return { message: ACCOUNT_STATUS_ERROR };
+                }
                 return {
                     success: true,
                     result: {
                         address: value,
-                        bounce: await userInputAddressIsBounceable(api, value, { batched: true }),
+                        bounce,
                         blockchain: BLOCKCHAIN_NAME.TON
                     }
                 };
@@ -230,32 +254,35 @@ export const useTonRecipientValidator = () => {
             }
             value = value.toLowerCase();
 
+            let wallet;
             try {
-                const result = await new DNSApi(api.tonApiV2).dnsResolve({ domainName: value });
-                if (result.wallet) {
-                    return {
-                        success: true,
-                        result: {
-                            address: result.wallet.address,
-                            dns: result.wallet,
-                            bounce: await userInputAddressIsBounceable(api, result.wallet.address, {
-                                batched: true
-                            }),
-                            blockchain: BLOCKCHAIN_NAME.TON
-                        }
-                    };
-                } else {
-                    return {
-                        message: 'Wrong DNS wallet'
-                    };
-                }
+                wallet = (await new DNSApi(api.tonApiV2).dnsResolve({ domainName: value })).wallet;
             } catch (e) {
                 console.error(e);
                 return {
                     message: 'Wrong DNS wallet'
                 };
             }
+            if (!wallet) {
+                return {
+                    message: 'Wrong DNS wallet'
+                };
+            }
+
+            const bounce = await getBounce(wallet.address);
+            if (bounce === undefined) {
+                return { message: ACCOUNT_STATUS_ERROR };
+            }
+            return {
+                success: true,
+                result: {
+                    address: wallet.address,
+                    dns: wallet,
+                    bounce,
+                    blockchain: BLOCKCHAIN_NAME.TON
+                }
+            };
         },
-        [api]
+        [api, getBounce]
     );
 };

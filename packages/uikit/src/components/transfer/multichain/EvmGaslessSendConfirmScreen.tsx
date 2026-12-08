@@ -30,6 +30,7 @@ import { parseAssetIdHead } from '../../../pages/home/multichain/multichain-util
 import {
     FeeMethodEstimate,
     RelayedSendConfirm,
+    isSendStarted,
     SendConfirmScreenProps,
     ShellSend,
     Shortfall
@@ -53,8 +54,26 @@ export const EvmGaslessSendConfirmScreen: FC<SendConfirmScreenProps> = props => 
     const { nativeAsset, held: heldAssets } = view;
     const balance = toBigInt(asset.balance);
 
+    const coinSend = useMultichainSendTransfer();
+    const gaslessSend = useEvmGaslessSend();
+    const send: ShellSend = {
+        isLoading: coinSend.isLoading || gaslessSend.isLoading,
+        isSuccess: coinSend.isSuccess || gaslessSend.isSuccess,
+        isError: coinSend.isError || gaslessSend.isError,
+        error: gaslessSend.error ?? coinSend.error,
+        reset: () => {
+            coinSend.reset();
+            gaslessSend.reset();
+        }
+    };
+
+    const sendStarted = isSendStarted(send);
+
     const input = useChainKitTransferInput(asset, state);
-    const coinEstimate = useMultichainEstimateTransfer({ input, enabled: isOpen && !!input });
+    const coinEstimate = useMultichainEstimateTransfer({
+        input,
+        enabled: isOpen && !!input && !sendStarted
+    });
 
     const { relayed } = useEvmRelayedChain(asset.assetId);
     const batteryAllowed = useEvmBatteryAllowed('send');
@@ -67,7 +86,7 @@ export const EvmGaslessSendConfirmScreen: FC<SendConfirmScreenProps> = props => 
     });
     const gasless = useEvmGaslessEstimates({
         calls: call ? [call] : undefined,
-        enabled: isOpen && relayed === true
+        enabled: isOpen && relayed === true && !sendStarted
     });
     // The relayer's methods are still to come while its estimate runs: the row waits for them
     // instead of showing the coin fee first. A disabled query reports `isLoading` too.
@@ -144,21 +163,10 @@ export const EvmGaslessSendConfirmScreen: FC<SendConfirmScreenProps> = props => 
         };
     });
 
-    const coinSend = useMultichainSendTransfer();
-    const gaslessSend = useEvmGaslessSend();
-    const send: ShellSend = {
-        isLoading: coinSend.isLoading || gaslessSend.isLoading,
-        isSuccess: coinSend.isSuccess || gaslessSend.isSuccess,
-        isError: coinSend.isError || gaslessSend.isError,
-        error: gaslessSend.error ?? coinSend.error,
-        reset: () => {
-            coinSend.reset();
-            gaslessSend.reset();
-        }
-    };
-
     const shortfallFor = (selected: FeeMethodEstimate<EvmFeeKey>): Shortfall | undefined => {
-        const method = byKey.get(selected.key);
+        // When no method can pay, the coin shortfall tells the user what to add.
+        const noneCanPay = estimates.every(e => e.insufficient);
+        const method = noneCanPay ? coinMethod : byKey.get(selected.key);
         if (method?.kind !== 'coin' || !method.insufficient || !nativeAsset) return undefined;
         const required = new BigNumber(
             (isCoin ? method.fee + sentAmountFor(method) : method.fee).toString()

@@ -1,6 +1,7 @@
 import { TradingMarketAsset } from '@tonkeeper/core/dist/service/tradingService';
 
 import { expect, screenshot, test } from '../../../../../playwright/test';
+import { PerpsLocationStory } from '../perps/PerpsLocationStory';
 import { CryptoCatalogRow } from './CryptoCatalogRow';
 
 // Edge cases the screenshot suite targets:
@@ -12,6 +13,8 @@ import { CryptoCatalogRow } from './CryptoCatalogRow';
 //     of overflowing the right column with the price.
 //   - row without price and without diff still lays out without
 //     collapsing the centre column.
+//   - a perp market carries only its leverage tag: no trust badge, no
+//     chain chip.
 
 const sampleAsset = (overrides: Partial<TradingMarketAsset>): TradingMarketAsset => ({
     assetId: 'ton/mainnet/coin',
@@ -125,4 +128,33 @@ test('CryptoCatalogRow negative diff uses the red accent and formats the sign', 
         </div>
     );
     await expect(c.getByText('- 1.2 %')).toHaveClass(/text-accentRed/);
+});
+
+const perpAsset = sampleAsset({
+    assetId: 'lighter/mainnet/market/1',
+    assetType: 'perpetuals',
+    symbol: 'BTC',
+    name: 'Bitcoin',
+    price: '97234.5',
+    change24hPercent: '2.41',
+    maxLeverage: 50
+});
+
+screenshot('CryptoCatalogRow perp market with leverage tag', () => (
+    <div className={CARD}>
+        <CryptoCatalogRow asset={perpAsset} />
+    </div>
+));
+
+test('CryptoCatalogRow perp market opens its Perps market page', async ({ mount }) => {
+    const c = await mount(
+        <PerpsLocationStory>
+            <div className={CARD}>
+                <CryptoCatalogRow asset={perpAsset} />
+            </div>
+        </PerpsLocationStory>
+    );
+    await expect(c.getByText('50x')).toBeVisible();
+    await c.getByRole('button').click();
+    await expect(c.getByTestId('location')).toHaveText('/multichain/perps/market/1');
 });

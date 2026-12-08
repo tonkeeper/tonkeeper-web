@@ -277,6 +277,8 @@ export const Modal: FC<ModalProps> = ({
     const parentCardRef = useRef<HTMLElement | null>(null);
     const [parentRect, setParentRect] = useState<DOMRect | null>(null);
     const entryRef = useRef<OpenModalEntry | null>(null);
+    const isOpenRef = useRef(isOpen);
+    isOpenRef.current = isOpen;
 
     const useMobileSheet = !isFullWidth;
     const isMobileFull = useMobileSheet && (mobileHeight === 'full' || bare);
@@ -369,7 +371,17 @@ export const Modal: FC<ModalProps> = ({
         setKeepBackdropOnClose(false);
         visibleBackdropCount += 1;
         return () => {
-            visibleBackdropCount -= 1;
+            // Unmounted while still open, the modal was swapped out rather than
+            // closed (the next screen of a flow, a route change). The modal that
+            // replaces it, mounting now or a few frames later, must find the
+            // screen still dark and skip its fade-in.
+            if (isOpenRef.current) {
+                setTimeout(() => {
+                    visibleBackdropCount -= 1;
+                }, ANIMATION_MS);
+            } else {
+                visibleBackdropCount -= 1;
+            }
         };
     }, [mounted, hasBackdrop]);
 
