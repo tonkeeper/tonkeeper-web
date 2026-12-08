@@ -376,9 +376,10 @@ const readPayload = (
         ) {
             throw new PerpsDepositQuoteError('unexpectedTonField', `${payloadId}: expire_at`);
         }
-        // The depository is a contract: a payment it cannot take must come back, so the message bounces.
+        // The destination is checked against the signed depository list, so the flag only decides whether a
+        // payment the depository refuses comes back; Relay asks for a non-bouncing message.
         const bounce = tonField(meta, 'bounce');
-        if (bounce !== undefined && bounce !== true) {
+        if (bounce !== undefined && typeof bounce !== 'boolean') {
             throw new PerpsDepositQuoteError('unexpectedTonField', `${payloadId}: bounce`);
         }
         const mode = meta.mode == null ? undefined : meta.mode;

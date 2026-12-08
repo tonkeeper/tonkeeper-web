@@ -127,9 +127,11 @@ describe('TON payload fields', () => {
         expect(refusedWith(tonFixture({ expire_at: '9999999999' }))).toBe('unexpectedTonField');
     });
 
-    it('refuses bounce: false', () => {
-        expect(refusedWith(tonFixture({ bounce: false }))).toBe('unexpectedTonField');
+    it('accepts bounce as a boolean only', () => {
+        expect(refusedWith(tonFixture({ bounce: false }))).toBeUndefined();
         expect(refusedWith(tonFixture({ bounce: true }))).toBeUndefined();
+        expect(refusedWith(tonFixture({ bounce: 'false' }))).toBe('unexpectedTonField');
+        expect(refusedWith(tonFixture({ bounce: 0 }))).toBe('unexpectedTonField');
     });
 });
 
