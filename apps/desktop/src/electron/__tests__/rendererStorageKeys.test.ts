@@ -16,6 +16,22 @@ describe('isRendererStorageKey', () => {
         expect(isRendererStorageKey('home-banners-hidden:wallet-id')).toBe(true);
     });
 
+    it('accepts per-wallet perps keys', () => {
+        const keys = [
+            `${AppKey.PERPS_ACCOUNT_INDEX}_wallet-id_mainnet`,
+            `${AppKey.PERPS_UNREADABLE_INDEX}_wallet-id`,
+            `${AppKey.PERPS_OWNER_ADDRESS}_wallet-id`,
+            `${AppKey.PERPS_INTEGRATOR_APPROVAL}_wallet-id`,
+            `${AppKey.PERPS_EVENT_NOTICES}_wallet-id`,
+            `${AppKey.PERPS_PENDING_JOURNAL}_wallet-id_mainnet`,
+            `${AppKey.PERPS_FUNDING_JOURNAL}_wallet-id_mainnet`,
+            `${AppKey.PERPS_WITHDRAW_JOURNAL}_wallet-id_mainnet`
+        ];
+        for (const key of keys) {
+            expect(isRendererStorageKey(key)).toBe(true);
+        }
+    });
+
     it('rejects keys kept by the main process', () => {
         expect(isRendererStorageKey(AppKey.KEYCHAIN_SETTINGS)).toBe(false);
         expect(isRendererStorageKey('cookie')).toBe(false);
