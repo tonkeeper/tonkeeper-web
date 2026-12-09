@@ -3,7 +3,11 @@ import {
     isAutoCloseEmpty,
     staleLegIndexes
 } from './perpsAutoCloseChange';
-import type { PerpsAutoCloseLegs, PerpsAutoCloseUpdate } from './perpsAutoCloseChange';
+import type {
+    PerpsAutoCloseLeftovers,
+    PerpsAutoCloseLegs,
+    PerpsAutoCloseUpdate
+} from './perpsAutoCloseChange';
 import { reserveClientOrderIndices, reviewClientOrderIndices } from './perpsClientOrderIndices';
 import type {
     PerpsClientOrderIndexAllocator,
@@ -80,8 +84,14 @@ export interface PerpsAutoCloseChangeIntent {
     readonly target: PerpsAutoClose;
     /** Places a target the venue already holds again, to push its expiry out. */
     readonly renewsExpiry?: boolean;
-    /** Moves ROI legs to the actual entry of a filled order; the user did not ask for it. */
+    /**
+     * A correction the wallet signs on its own, the user did not ask for it: ROI
+     * legs moved to the actual entry of a filled order, or the old legs a
+     * cut-short replace left.
+     */
     readonly correctsEntry?: boolean;
+    /** Cancels only the old legs a cut-short replace left; `target` is not read. */
+    readonly leftovers?: PerpsAutoCloseLeftovers;
 }
 
 export interface PerpsMarginChangeIntent {

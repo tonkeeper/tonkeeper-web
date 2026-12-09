@@ -91,12 +91,13 @@ export const usePerpsTrading = () => {
                 api: createPerpsApi(wallet),
                 storage: sdk.storage,
                 walletId: id,
-                accountState: () =>
-                    queryClient.fetchQuery<PerpsAccountState>(
-                        [QueryKey.perpsAccount, id],
-                        () => getPerpsAccountState(wallet),
-                        { staleTime: 0 }
-                    ),
+                // Read past the query cache: a refetch of the account query, as
+                // every recovery pass starts, cancels a fetch the cache shares.
+                accountState: async () => {
+                    const state = await getPerpsAccountState(wallet);
+                    queryClient.setQueryData<PerpsAccountState>([QueryKey.perpsAccount, id], state);
+                    return state;
+                },
                 mnemonic
             })
                 .then(

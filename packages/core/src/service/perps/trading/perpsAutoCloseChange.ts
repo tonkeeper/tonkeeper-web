@@ -56,7 +56,7 @@ export const autoCloseFromTriggerOrders = (
 export interface PerpsPendingAutoCloseChange {
     readonly target?: PerpsAutoClose;
     readonly restingOrderIndexes: readonly bigint[];
-    /** Signed in the background to move ROI legs to the actual entry. */
+    /** Signed in the background as a correction the user did not ask for. */
     readonly correctsEntry?: boolean;
 }
 
@@ -183,4 +183,60 @@ const plan = (
         : { kind: 'replace', target, stale, cancelled };
 };
 
-export const PerpsAutoCloseChangePlanner = { plan, matches } as const;
+/** The legs a replace placed, and the ones it named to cancel once those rest. */
+export interface PerpsAutoCloseLeftovers {
+    /** Client order indices of the legs the replace placed. */
+    readonly keeps: readonly bigint[];
+    /** Cancel keys of the legs the replace superseded. */
+    readonly drops: readonly bigint[];
+}
+
+/**
+ * Cancels what a replace cut short left behind. A replace places its new legs
+ * before it cancels the old ones, so a run that stops in between leaves both
+ * on the position. The old legs go only while every new leg rests: the
+ * position is never left without the protection it was given.
+ */
+const leftovers = (
+    args: PerpsAutoCloseLeftovers,
+    resting: readonly PerpsTriggerOrderSummary[]
+): PerpsAutoCloseLegs => {
+    const live = new Set(resting.map(order => order.clientOrderIndex));
+    if (args.keeps.length === 0 || !args.keeps.every(index => live.has(index))) {
+        throw new PerpsTradingError('stalePreparedTransaction', 'the new legs do not rest');
+    }
+    const dropped = resting.filter(order => args.drops.includes(perpsTriggerCancelKey(order)));
+    const ofKind = (kind: PerpsTriggerOrderSummary['kind']) => {
+        const orders = dropped.filter(order => order.kind === kind);
+        if (orders.length > 1) {
+            throw new PerpsTradingError(
+                'duplicateTriggerOrders',
+                kind,
+                undefined,
+                orders.map(perpsCancelledTrigger)
+            );
+        }
+        return orders[0];
+    };
+    const takeProfit = ofKind('takeProfit');
+    const stopLoss = ofKind('stopLoss');
+    if (!takeProfit && !stopLoss) return {};
+    const target = autoCloseFromTriggerOrders(
+        resting.filter(order => order !== takeProfit && order !== stopLoss)
+    );
+    const stale = {
+        takeProfit: takeProfit && perpsTriggerCancelKey(takeProfit),
+        stopLoss: stopLoss && perpsTriggerCancelKey(stopLoss)
+    };
+    return {
+        replacedTakeProfit: stale.takeProfit,
+        replacedStopLoss: stale.stopLoss,
+        cancelled: [takeProfit, stopLoss].flatMap(order =>
+            order ? [perpsCancelledTrigger(order)] : []
+        ),
+        target,
+        pending: { target, restingOrderIndexes: staleLegIndexes(stale) }
+    };
+};
+
+export const PerpsAutoCloseChangePlanner = { plan, matches, leftovers } as const;

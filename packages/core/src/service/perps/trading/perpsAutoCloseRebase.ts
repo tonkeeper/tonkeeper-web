@@ -445,10 +445,62 @@ const replaceLegs = async <Prepared>(
     }
 };
 
+/**
+ * Finishes the Auto Close changes a closed app cut short after the new legs
+ * were placed and before the old ones were cancelled. Such a change never
+ * confirms, and the extra legs refuse every later edit of the market. The old
+ * legs are cancelled once no step of the market's Auto Close changes can still
+ * land, and only while every new leg rests. Run it outside the account's lane:
+ * the cancel takes the lane to sign. It never throws.
+ */
+const cancelLeftovers = async <Prepared>(
+    deps: PerpsRebaseDeps,
+    replacement: PerpsRebaseReplacement<Prepared>
+): Promise<void> => {
+    const pendings = await deps.journal.allPending().catch(() => undefined);
+    if (!pendings) return;
+    try {
+        await deps.serverClock.sync();
+    } catch {
+        return;
+    }
+    const now = deps.serverClock.signingNowMs();
+    const admit = (marketId: number) => async (): Promise<void> => {
+        const latest = await deps.journal.allPending();
+        await deps.serverClock.sync();
+        if (autoCloseChangeCanLand(latest, marketId, deps.serverClock.signingNowMs())) {
+            throw new PerpsTradingError('operationInProgress');
+        }
+    };
+    for (const pending of pendings) {
+        if (pending.payload.kind !== 'autoCloseChange') continue;
+        const keeps = triggerOrderRefs(pending).map(ref => ref.clientOrderIndex);
+        const drops = pending.payload.change.restingOrderIndexes;
+        if (keeps.length === 0 || drops.length === 0) continue;
+        if (autoCloseChangeCanLand(pendings, pending.marketId, now)) continue;
+        const unanswered = (pending.signedSteps ?? []).some(
+            step => step.state === 'signed' || step.state === 'sending'
+        );
+        if (unanswered) continue;
+        try {
+            const prepared = await replacement.prepare({
+                marketId: pending.marketId,
+                target: {},
+                leftovers: { keeps, drops },
+                correctsEntry: true
+            });
+            await replacement.submit(prepared, admit(pending.marketId));
+        } catch {
+            // The new legs do not rest yet, or the old ones are gone: a later pass reads again.
+        }
+    }
+};
+
 export const PerpsAutoCloseRebase = {
     followUps,
     finalFilledBase,
     targetPrice,
     rebaseTarget,
-    replaceLegs
+    replaceLegs,
+    cancelLeftovers
 } as const;

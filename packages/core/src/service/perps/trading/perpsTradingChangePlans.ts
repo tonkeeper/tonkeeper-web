@@ -4,16 +4,13 @@ import { chainkit } from '../../../chains/chainkitLoader';
 import type { OrderDetail, TradingScreen } from '../../../perpsApiGenerated';
 import { toPerpsApiError } from '../perpsApi';
 import {
+    PerpsAutoCloseChangePlanner,
     autoCloseFromTriggerOrders,
     autoCloseLegsSpec,
     normalizedAutoCloseUpdate,
     perpsAutoCloseUpdate
 } from './perpsAutoCloseChange';
-import type {
-    PerpsAutoCloseLegs,
-    PerpsAutoCloseUpdate,
-    PerpsPendingAutoCloseChange
-} from './perpsAutoCloseChange';
+import type { PerpsAutoCloseLegs, PerpsPendingAutoCloseChange } from './perpsAutoCloseChange';
 import { PerpsBackendMapping, PerpsMarketMath } from './perpsBackendMapping';
 import { PerpsLimitOrderChangeSettlement } from './perpsChangeSettlement';
 import { PerpsChainIntents } from './perpsChainIntents';
@@ -302,20 +299,27 @@ export const planAutoCloseChange = async (
     operationId: string = uuidv4()
 ): Promise<PerpsPlannedAutoCloseChange> => {
     const present = PerpsChainIntents.requirePosition(context);
-    const update: PerpsAutoCloseUpdate = intent.renewsExpiry
-        ? { kind: 'replace', autoClose: intent.target }
-        : perpsAutoCloseUpdate(
-              intent.target,
-              autoCloseFromTriggerOrders(PerpsChainIntents.restingTriggerOrders(context))
-          );
-    const legs = PerpsChainIntents.autoCloseLegs({
-        update,
-        context,
-        now: PerpsPlannerMapping.nowUnixMs(),
-        clientOrderIndices: await PerpsChainIntents.clientOrderIndices(context, deps.allocator),
-        renewsExpiry: intent.renewsExpiry,
-        firstOfKind: intent.renewsExpiry === true
-    });
+    const legs = intent.leftovers
+        ? PerpsAutoCloseChangePlanner.leftovers(
+              intent.leftovers,
+              PerpsChainIntents.restingTriggerOrders(context)
+          )
+        : PerpsChainIntents.autoCloseLegs({
+              update: intent.renewsExpiry
+                  ? { kind: 'replace', autoClose: intent.target }
+                  : perpsAutoCloseUpdate(
+                        intent.target,
+                        autoCloseFromTriggerOrders(PerpsChainIntents.restingTriggerOrders(context))
+                    ),
+              context,
+              now: PerpsPlannerMapping.nowUnixMs(),
+              clientOrderIndices: await PerpsChainIntents.clientOrderIndices(
+                  context,
+                  deps.allocator
+              ),
+              renewsExpiry: intent.renewsExpiry,
+              firstOfKind: intent.renewsExpiry === true
+          });
     if (!legs.pending) {
         throw new PerpsTradingError(
             context.accountSnapshot.incompleteReason !== undefined

@@ -101,3 +101,49 @@ describe('PerpsReviewDrift.sameAmount', () => {
         expect(PerpsReviewDrift.sameAmount(0.5, 0.49999)).toBe(false);
     });
 });
+
+describe('PerpsAutoCloseChangePlanner.leftovers', () => {
+    const leg = (
+        kind: PerpsTriggerOrderSummary['kind'],
+        clientOrderIndex: bigint,
+        triggerPrice: number
+    ): PerpsTriggerOrderSummary => ({
+        ...order(kind, clientOrderIndex + 1000n, triggerPrice),
+        clientOrderIndex
+    });
+    const oldTp = leg('takeProfit', 27n, 1533.42);
+    const oldSl = leg('stopLoss', 28n, 1444.95);
+    const newTp = leg('takeProfit', 88n, 1534.14);
+    const newSl = leg('stopLoss', 89n, 1445.63);
+    const args = { keeps: [88n, 89n], drops: [27n, 28n] };
+
+    it('cancels the old pair once the new pair rests, and keeps the new one as the target', () => {
+        const legs = PerpsAutoCloseChangePlanner.leftovers(args, [oldTp, oldSl, newTp, newSl]);
+        expect(legs.takeProfit).toBeUndefined();
+        expect(legs.stopLoss).toBeUndefined();
+        expect(legs.replacedTakeProfit).toBe(27n);
+        expect(legs.replacedStopLoss).toBe(28n);
+        expect(legs.target).toEqual({
+            takeProfit: { triggerPrice: 1534.14 },
+            stopLoss: { triggerPrice: 1445.63 }
+        });
+        expect(legs.pending?.restingOrderIndexes).toEqual([27n, 28n]);
+    });
+
+    it('cancels nothing while a new leg does not rest', () => {
+        expect(() => PerpsAutoCloseChangePlanner.leftovers(args, [oldTp, oldSl, newTp])).toThrow(
+            PerpsTradingError
+        );
+    });
+
+    it('asks for nothing once the old legs are gone', () => {
+        expect(PerpsAutoCloseChangePlanner.leftovers(args, [newTp, newSl]).pending).toBeUndefined();
+    });
+
+    it('cancels only the old legs that still rest', () => {
+        const legs = PerpsAutoCloseChangePlanner.leftovers(args, [oldSl, newTp, newSl]);
+        expect(legs.replacedTakeProfit).toBeUndefined();
+        expect(legs.replacedStopLoss).toBe(28n);
+        expect(legs.pending?.restingOrderIndexes).toEqual([28n]);
+    });
+});

@@ -632,10 +632,14 @@ export class PerpsTradingService {
             await perpsExclusive(perpsTradeLockName(this.deps.walletId), () =>
                 lane.run(() => recoverPerpsPending(this.deps, lane))
             );
-            await PerpsAutoCloseRebase.replaceLegs(this.deps, {
-                prepare: intent => this.prepareAutoCloseChange(intent),
-                submit: (prepared, admit) => this.signAutoCloseChange(prepared, false, admit)
-            });
+            const replacement = {
+                prepare: (intent: PerpsAutoCloseChangeIntent) =>
+                    this.prepareAutoCloseChange(intent),
+                submit: (prepared: PerpsPreparedAutoCloseChange, admit: () => Promise<void>) =>
+                    this.signAutoCloseChange(prepared, false, admit)
+            };
+            await PerpsAutoCloseRebase.replaceLegs(this.deps, replacement);
+            await PerpsAutoCloseRebase.cancelLeftovers(this.deps, replacement);
             return (await this.deps.journal.allPending()).length === 0;
         } catch {
             return false;

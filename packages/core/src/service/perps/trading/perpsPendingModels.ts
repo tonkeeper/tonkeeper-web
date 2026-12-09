@@ -105,8 +105,9 @@ export const triggerOrderRefs = (pending: PerpsPendingTradingAction): PerpsPendi
     (pending.orderRefs ?? []).filter(ref => ref.role === 'takeProfit' || ref.role === 'stopLoss');
 
 /**
- * Work the wallet does on its own after an entry fills: it is left out of the
- * pending activity, and its settlement is not announced.
+ * Work the wallet does on its own, after an entry fills or a change was cut
+ * short: it is left out of the pending activity, and its settlement is not
+ * announced.
  */
 export const isBackgroundCorrection = (pending: PerpsPendingTradingAction): boolean =>
     pending.payload.kind === 'autoCloseRebase' ||

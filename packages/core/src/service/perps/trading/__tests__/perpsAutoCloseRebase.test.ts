@@ -338,3 +338,72 @@ describe('isBackgroundCorrection', () => {
         ).toBe(false);
     });
 });
+
+describe('PerpsAutoCloseRebase.cancelLeftovers', () => {
+    /** A replace of legs 11/12 whose new legs 21/22 were placed before the run stopped. */
+    const cutShort = (
+        state: 'signed' | 'accepted' | 'unknown',
+        expiresInMs: number
+    ): PerpsPendingTradingAction => ({
+        ...autoCloseChange('cut-short', [
+            { ...signedStep(state), transactionExpiryUnixMs: Date.now() + expiresInMs }
+        ]),
+        orderRefs: [
+            { role: 'takeProfit', clientOrderIndex: 21n },
+            { role: 'stopLoss', clientOrderIndex: 22n }
+        ]
+    });
+    const EXPIRED = -60 * 60 * 1000;
+
+    it('cancels the legs the change replaced once no step can land', async () => {
+        await journal.savePendingIfAbsent(cutShort('unknown', EXPIRED));
+        const service = replacement(submitted);
+
+        await PerpsAutoCloseRebase.cancelLeftovers(deps, service);
+
+        expect(service.prepare).toHaveBeenCalledTimes(1);
+        const intent = service.prepare.mock.calls[0][0];
+        expect(intent.marketId).toBe(MARKET);
+        expect(intent.leftovers).toEqual({ keeps: [21n, 22n], drops: [11n, 12n] });
+        expect(intent.correctsEntry).toBe(true);
+    });
+
+    it('waits while a step of the change can still land', async () => {
+        await journal.savePendingIfAbsent(cutShort('unknown', 10 * 60 * 1000));
+        const service = replacement(submitted);
+
+        await PerpsAutoCloseRebase.cancelLeftovers(deps, service);
+
+        expect(service.prepare).not.toHaveBeenCalled();
+    });
+
+    it('leaves a step that was never sent to recovery', async () => {
+        await journal.savePendingIfAbsent(cutShort('signed', EXPIRED));
+        const service = replacement(submitted);
+
+        await PerpsAutoCloseRebase.cancelLeftovers(deps, service);
+
+        expect(service.prepare).not.toHaveBeenCalled();
+    });
+
+    it('does nothing for a change that placed no legs', async () => {
+        await journal.savePendingIfAbsent(
+            autoCloseChange('clear', [{ ...signedStep('unknown'), transactionExpiryUnixMs: 0 }])
+        );
+        const service = replacement(submitted);
+
+        await PerpsAutoCloseRebase.cancelLeftovers(deps, service);
+
+        expect(service.prepare).not.toHaveBeenCalled();
+    });
+
+    it('never throws when the new legs do not rest yet', async () => {
+        await journal.savePendingIfAbsent(cutShort('accepted', EXPIRED));
+        const service = replacement(submitted, async () => {
+            throw new PerpsTradingError('stalePreparedTransaction');
+        });
+
+        await expect(PerpsAutoCloseRebase.cancelLeftovers(deps, service)).resolves.toBeUndefined();
+        expect(service.submit).not.toHaveBeenCalled();
+    });
+});
