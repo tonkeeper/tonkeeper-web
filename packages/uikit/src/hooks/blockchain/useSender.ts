@@ -27,11 +27,7 @@ import {
 } from '../../state/battery';
 import { useGetAccountSigner } from '../../state/mnemonic';
 import { useCallback, useMemo } from 'react';
-import {
-    jettonToTonAsset,
-    TonAsset,
-    tonAssetAddressToString
-} from '@tonkeeper/core/dist/entries/crypto/asset/ton-asset';
+import { jettonToTonAsset, TonAsset } from '@tonkeeper/core/dist/entries/crypto/asset/ton-asset';
 import { Account, AccountTonMultisig } from '@tonkeeper/core/dist/entries/account';
 import { TON_ASSET } from '@tonkeeper/core/dist/entries/crypto/asset/constants';
 import { getMultisigSignerInfo } from '../../state/multisig';
@@ -776,8 +772,8 @@ const isGaslessAvailable = ({
     account: Account;
 }) =>
     !!asset &&
-    !!gaslessJettons?.includes(
-        Address.parse(tonAssetAddressToString(asset.address)).toRawString()
-    ) &&
+    // Only jettons carry an Address; the coin ('TON') and extra currencies have no jetton master.
+    typeof asset.address !== 'string' &&
+    !!gaslessJettons?.includes(asset.address.toRawString()) &&
     isStandardTonWallet(account.activeTonWallet) &&
     account.activeTonWallet.version === WalletVersion.V5R1;
