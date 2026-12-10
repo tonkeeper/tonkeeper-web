@@ -9,7 +9,7 @@ interface BackgroundApi {
     chrome: () => string;
     electron: () => string;
     message: <Result>(message: Message) => Promise<Result>;
-    onTonConnect: (callback: (url: string, isColdStart: boolean) => void) => void;
+    onTonConnect: (callback: (url: string, isColdStart: boolean) => void) => () => void;
     onTonConnectRequest: (callback: (value: TonConnectAppRequestPayload) => void) => () => void;
     onTonConnectDisconnect: (callback: (value: AccountConnection) => void) => void;
     onRefresh: (callback: () => void) => void;

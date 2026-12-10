@@ -41,7 +41,7 @@ export const DeepLinkSubscription = () => {
     };
 
     useEffect(() => {
-        window.backgroundApi.onTonConnect(async (url: string, isColdStart: boolean) => {
+        return window.backgroundApi.onTonConnect(async (url: string, isColdStart: boolean) => {
             trackDeeplinkOpen(url, isColdStart);
             reset();
             setParams(await mutateAsync(url));

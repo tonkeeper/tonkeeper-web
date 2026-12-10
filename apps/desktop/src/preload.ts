@@ -8,15 +8,26 @@ import { TonConnectAppRequestPayload } from '@tonkeeper/core/dist/entries/tonCon
 import { atom, replaySubject, subject } from '@tonkeeper/core/dist/entries/atom';
 import type { PendingUpdate } from './electron/pendingUpdate';
 
-const tcRequests$ = atom<{ url: string; isColdStart: boolean }>(undefined);
+type TcRequest = { url: string; isColdStart: boolean };
+
+const tcRequests$ = subject<TcRequest>();
+let tcSubscribers = 0;
+// A link that arrives while nothing listens (cold start, or a shell swap between the old
+// subscription and the new one) waits here for the next subscriber, once.
+let pendingTcRequest: TcRequest | null = null;
 const tonConnectRequests$ = subject<TonConnectAppRequestPayload>();
 const tonConnectDisconnects$ = replaySubject<AccountConnection>('all');
 const refreshes$ = replaySubject<void>('all');
 const updateState$ = atom<PendingUpdate | null>(undefined);
 
-ipcRenderer.on('tc', (_event, url: string, isColdStart?: boolean) =>
-    tcRequests$.next({ url, isColdStart: isColdStart === true })
-);
+ipcRenderer.on('tc', (_event, url: string, isColdStart?: boolean) => {
+    const request = { url, isColdStart: isColdStart === true };
+    if (tcSubscribers === 0) {
+        pendingTcRequest = request;
+        return;
+    }
+    tcRequests$.next(request);
+});
 ipcRenderer.on('tonConnectRequest', (_event, value: TonConnectAppRequestPayload) =>
     tonConnectRequests$.next(value)
 );
@@ -33,11 +44,18 @@ contextBridge.exposeInMainWorld('backgroundApi', {
     chrome: () => process.versions.chrome,
     electron: () => process.versions.electron,
     message: (message: Message) => ipcRenderer.invoke('message', message),
-    onTonConnect: (callback: (url: string, isColdStart: boolean) => void) => {
-        tcRequests$.subscribe(value => callback(value.url, value.isColdStart));
-        if (tcRequests$.value !== undefined) {
-            callback(tcRequests$.value.url, tcRequests$.value.isColdStart);
+    onTonConnect: (callback: (url: string, isColdStart: boolean) => void): (() => void) => {
+        tcSubscribers++;
+        const unsubscribe = tcRequests$.subscribe(value => callback(value.url, value.isColdStart));
+        if (pendingTcRequest) {
+            const { url, isColdStart } = pendingTcRequest;
+            pendingTcRequest = null;
+            callback(url, isColdStart);
         }
+        return () => {
+            tcSubscribers--;
+            unsubscribe();
+        };
     },
     onTonConnectRequest: (callback: (value: TonConnectAppRequestPayload) => void): (() => void) => {
         return tonConnectRequests$.subscribe(callback);
