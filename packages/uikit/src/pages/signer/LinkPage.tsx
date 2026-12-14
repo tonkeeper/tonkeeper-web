@@ -1,4 +1,5 @@
 import { FC } from 'react';
+import { AccountTonOnly } from '@tonkeeper/core/dist/entries/account';
 import { Network } from '@tonkeeper/core/dist/entries/network';
 import { formatAddress } from '@tonkeeper/core/dist/utils/common';
 import { Loading } from '../../components/Loading';
@@ -76,18 +77,21 @@ export const SignerLinkConfirmation: FC<{
     );
 };
 
-const SignerLinkPage = () => {
-    const [searchParams] = useSearchParams();
-    const navigate = useNavigate();
+/**
+ * Shows the account a Signer link describes and adds it only when the user
+ * confirms. The added account never becomes the active one.
+ */
+export const SignerLinkReview: FC<{
+    publicKey: string | null;
+    name: string | null;
+    onClose: () => void;
+    onAdded?: (account: AccountTonOnly) => void;
+}> = ({ publicKey, name, onClose, onAdded }) => {
     const { t } = useTranslation();
-    const publicKey = searchParams.get('pk');
-    const name = searchParams.get('name');
 
     const preview = useSignerLinkPreview(publicKey, name);
     const accounts = useAccountsStateQuery();
     const { mutate, isLoading } = useAddSignerWallet();
-
-    const goHome = () => navigate(AppRoute.home);
 
     if (preview.isError || publicKey === null) {
         return (
@@ -95,7 +99,7 @@ const SignerLinkPage = () => {
                 <p className="text-body1 text-textPrimary" data-testid="signer-link-invalid">
                     {t('signer_link_invalid')}
                 </p>
-                <Button variant="secondary" size="large" fullWidth onClick={goHome}>
+                <Button variant="secondary" size="large" fullWidth onClick={onClose}>
                     {t('signer_link_close')}
                 </Button>
             </div>
@@ -113,8 +117,26 @@ const SignerLinkPage = () => {
             address={formatAddress(account.activeTonWallet.rawAddress, Network.MAINNET)}
             alreadyAdded={accounts.data.some(a => a.id === account.id)}
             isLoading={isLoading}
-            onConfirm={() => mutate({ publicKey, name, source: 'deeplink', activate: false })}
-            onCancel={goHome}
+            onConfirm={() =>
+                mutate(
+                    { publicKey, name, source: 'deeplink', activate: false },
+                    { onSuccess: onAdded }
+                )
+            }
+            onCancel={onClose}
+        />
+    );
+};
+
+const SignerLinkPage = () => {
+    const [searchParams] = useSearchParams();
+    const navigate = useNavigate();
+
+    return (
+        <SignerLinkReview
+            publicKey={searchParams.get('pk')}
+            name={searchParams.get('name')}
+            onClose={() => navigate(AppRoute.home)}
         />
     );
 };

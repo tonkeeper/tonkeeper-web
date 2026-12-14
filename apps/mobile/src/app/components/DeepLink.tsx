@@ -19,9 +19,10 @@ import {
 } from '../../libs/ton-connect/capacitor-http-connector';
 import { Account } from '@tonkeeper/core/dist/entries/account';
 import { WalletId } from '@tonkeeper/core/dist/entries/wallet';
-import { useParseAndAddSigner } from '@tonkeeper/uikit/dist/state/wallet';
+import { parseSignerLink } from '@tonkeeper/core/dist/service/walletService';
+import { SignerLinkReview } from '@tonkeeper/uikit/dist/pages/signer/LinkPage';
 import { useRenameNotification } from '@tonkeeper/uikit/dist/components/modals/RenameNotificationControlled';
-import { closeModal } from '@tonkeeper/uikit/dist/primitives/Modal';
+import { closeModal, Modal } from '@tonkeeper/uikit/dist/primitives/Modal';
 import { useAppSdk } from '@tonkeeper/uikit/dist/hooks/appSdk';
 import {
     RedirectToTonkeeperMobile,
@@ -41,17 +42,41 @@ import { TonConnectError } from '@tonkeeper/core/dist/entries/exception';
 import { useDeeplinkHandlers } from '@tonkeeper/uikit/dist/hooks/deeplinks/useDeeplinkHandlers';
 import { useTrackDeeplinkOpen } from '@tonkeeper/uikit/dist/hooks/analytics/deeplink-open';
 
-export const useMobileProPairSignerSubscription = () => {
-    const { mutateAsync } = useParseAndAddSigner();
-    const { onOpen } = useRenameNotification();
+const PairSignerLinkPrompt = () => {
+    const [link, setLink] = useState<{ publicKey: string | null; name: string | null }>({
+        publicKey: null,
+        name: null
+    });
+    const [isOpen, setIsOpen] = useState(false);
+    const { onOpen: openRename } = useRenameNotification();
+
     useEffect(() => {
-        return subscribeToSignerUrlOpened(link => {
-            mutateAsync({ link, source: 'deeplink' }).then(acc => {
-                closeModal('add-wallet-signer');
-                onOpen({ accountId: acc.id });
-            });
+        return subscribeToSignerUrlOpened(url => {
+            try {
+                setLink(parseSignerLink(url));
+            } catch {
+                setLink({ publicKey: null, name: null });
+            }
+            setIsOpen(true);
         });
-    }, [mutateAsync, onOpen]);
+    }, []);
+
+    const onClose = () => setIsOpen(false);
+
+    return (
+        <Modal isOpen={isOpen} onClose={onClose}>
+            <SignerLinkReview
+                publicKey={link.publicKey}
+                name={link.name}
+                onClose={onClose}
+                onAdded={account => {
+                    setIsOpen(false);
+                    closeModal('add-wallet-signer');
+                    openRename({ accountId: account.id });
+                }}
+            />
+        </Modal>
+    );
 };
 
 const useInjectedBridgeConnectionSubscription = (
@@ -87,8 +112,6 @@ const useInjectedBridgeConnectionSubscription = (
 };
 
 export const DeepLinkSubscription = () => {
-    useMobileProPairSignerSubscription();
-
     const sdk = useAppSdk();
     const { t } = useTranslation();
     useEffect(() => {
@@ -199,6 +222,7 @@ export const DeepLinkSubscription = () => {
 
     return (
         <>
+            <PairSignerLinkPrompt />
             <TonConnectNotification
                 origin={params?.type === 'injected' ? params.webViewOrigin : undefined}
                 params={params ?? null}

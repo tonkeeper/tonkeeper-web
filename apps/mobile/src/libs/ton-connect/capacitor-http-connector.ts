@@ -46,8 +46,6 @@ export const subscribeToSignerResponse = (listener: (value: { signatureHex: stri
 
 const tonLink$ = atom<{ url: string; isColdStart: boolean } | undefined>(undefined);
 const signerLink$ = atom<string | undefined>(undefined);
-const filterNotEmpty = (callback: (value: string) => void) => (val: string | undefined) =>
-    val !== undefined && callback(val);
 
 export const subscribeToTonOrTonConnectUrlOpened = (
     listener: (url: string, isColdStart: boolean) => void
@@ -64,11 +62,18 @@ export const subscribeToTonOrTonConnectUrlOpened = (
  */
 let hasBeenBackgrounded = false;
 
+/**
+ * A link is delivered once: it waits here until a listener exists, and the
+ * listener that takes it clears it, so a later subscriber does not get it again.
+ */
 export const subscribeToSignerUrlOpened = (listener: (url: string) => void) => {
-    if (signerLink$.value !== undefined) {
-        listener(signerLink$.value);
-    }
-    return signerLink$.subscribe(filterNotEmpty(listener));
+    const deliverOnce = (url: string | undefined) => {
+        if (url === undefined) return;
+        signerLink$.next(undefined);
+        listener(url);
+    };
+    deliverOnce(signerLink$.value);
+    return signerLink$.subscribe(deliverOnce);
 };
 
 App.addListener('appUrlOpen', ({ url }) => {
