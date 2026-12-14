@@ -2,30 +2,20 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { BatteryFromSchema } from './BatteryFromSchema';
+import type { BatteryJettonSchema } from './BatteryJettonSchema';
+import type { BatteryPackSizeSchema } from './BatteryPackSizeSchema';
+import type { BatteryPaymentTypeSchema } from './BatteryPaymentTypeSchema';
+import type { BatteryPromoSchema } from './BatteryPromoSchema';
 /**
- * User selected a battery pack/amount and clicked continue
+ * The user taps "Top up for …" on the Battery screen with a pack picked (or an amount entered under "Other"), before the store sheet or the confirmation opens. Sent on every tap. On iOS, Continue on the Charge screen sends it too; Charge opens from a battery deeplink that names a token.
  */
 export type BatterySelectSchema = {
     eventName: string;
-    /**
-     * Entry point where user came from (same value as in battery_open event)
-     */
-    from: 'wallet' | 'settings' | 'tron_fees' | 'insufficient_funds' | 'deeplink' | 'send' | 'battery_banner';
-    /**
-     * Payment method selected
-     */
-    type: 'crypto' | 'fiat';
-    /**
-     * Pack size selected
-     */
-    size: 'custom' | 'small' | 'medium' | 'large';
-    /**
-     * Promo code applied (if any)
-     */
-    promo?: string | null;
-    /**
-     * Cryptocurrency selected for payment (crypto only, e.g., 'TON', 'USD₮', 'HMSTR', 'DOGS', 'NOT')
-     */
-    jetton?: string | null;
+    from: BatteryFromSchema;
+    type: BatteryPaymentTypeSchema;
+    size: BatteryPackSizeSchema;
+    promo?: BatteryPromoSchema;
+    jetton?: BatteryJettonSchema;
 };
 

@@ -1142,6 +1142,7 @@
     "send_fee_charges_other": "%{count} cargas",
     "send_fee_choose_method": "Escolher método",
     "send_failed": "Transação falhou",
+    "send_pending_previous_transaction": "Aguarde a conclusão da sua transação anterior",
     "send_may_have_been_sent": "A transferência pode ter sido enviada. Verifique o histórico antes de enviá-la novamente.",
     "send_fee_changed": "A taxa agora é %{fee}. Verifique e confirme novamente.",
     "send_insufficient_funds_title": "Fundos insuficientes",
@@ -1173,6 +1174,7 @@
     "multichain_swap_quote_fetching": "Obtendo cotação",
     "multichain_swap_quote_unavailable": "Não foi possível obter uma cotação. Altere o valor",
     "multichain_swap_quote_refresh_failed": "Não foi possível atualizar a cotação. Verifique sua conexão e tente novamente",
+    "multichain_swap_operation_refused": "Esta transação pode ser perigosa",
     "multichain_swap_provider_error_asset_not_supported": "Este token não está disponível para trocas",
     "multichain_swap_provider_error_country_blocked": "As trocas não estão disponíveis na sua região.",
     "multichain_swap_provider_error_min_amount_not_met": "O valor é muito baixo para uma troca. Tente um valor maior.",
@@ -1672,5 +1674,14 @@
     "two_fa_security_stale_title": "Entrada de plugin 2FA desconhecida",
     "two_fa_security_stale_description": "Remova-a para manter a carteira segura.",
     "two_fa_security_remove_entry_button": "Remover entrada",
-    "two_fa_security_switch_wallet_button": "Trocar carteira"
+    "two_fa_security_switch_wallet_button": "Trocar carteira",
+    "signer_link_title": "Adicionar conta Signer",
+    "signer_link_name": "Nome",
+    "signer_link_address": "Endereço",
+    "signer_link_note": "Esta é uma conta Signer somente de leitura. Você assina as transações no app Signer. Ela não se tornará sua conta ativa.",
+    "signer_link_already_added": "Esta conta Signer já foi adicionada.",
+    "signer_link_invalid": "Este link do Signer não é válido.",
+    "signer_link_confirm": "Adicionar conta",
+    "signer_link_close": "Fechar",
+    "settings_open_in_separate_window": "Abrir em uma janela separada"
 }

@@ -29,7 +29,12 @@ import { useIsActiveWalletLedger } from '../../state/ledger';
 import { AssetAmount } from '@tonkeeper/core/dist/entries/crypto/asset/asset-amount';
 import { formatAddress, seeIfValidTonAddress } from '@tonkeeper/core/dist/utils/common';
 import { useIsActiveAccountMultisig } from '../../state/multisig';
-import { ResponseError } from '@tonkeeper/core/dist/2faApi';
+import {
+    BATTERY_PENDING_MESSAGES_ERROR_KEY,
+    HttpBodyError,
+    safeHttpReason,
+    readHttpErrorBody
+} from '@tonkeeper/core/dist/utils/httpError';
 
 export const duration = 300;
 export const timingFunction = 'ease-in-out';
@@ -368,7 +373,30 @@ const seeIfBalanceError = (e: unknown): e is Error => {
     return e instanceof Error && e.message.startsWith('Not enough account');
 };
 
-export const notifyError = async (sdk: IAppSdk, t: (value: string) => string, error: unknown) => {
+const readSendHttpError = async (error: unknown) => {
+    if (error instanceof HttpBodyError) {
+        return error;
+    }
+    if (typeof error === 'object' && error !== null && 'response' in error) {
+        const body = await readHttpErrorBody(error);
+        return (
+            body && { status: body.status, serverMessage: body.message, errorKey: body.errorKey }
+        );
+    }
+    return undefined;
+};
+
+export interface NotifyErrorOptions {
+    /** Toast a generic text when the server gave no safe reason; set on the send path only. */
+    sendFailedFallback?: boolean;
+}
+
+export const notifyError = async (
+    sdk: IAppSdk,
+    t: (value: string) => string,
+    error: unknown,
+    options: NotifyErrorOptions = {}
+) => {
     if (seeIfBalanceError(error)) {
         sdk.uiEvents.emit('copy', {
             method: 'copy',
@@ -380,10 +408,15 @@ export const notifyError = async (sdk: IAppSdk, t: (value: string) => string, er
         sdk.alert(t('send_sending_wrong_time_description'));
     }
 
-    if (error instanceof ResponseError) {
-        const body = await error.response.json();
-        if ('error' in body) {
-            return sdk.topMessage(body.error);
+    const http = await readSendHttpError(error);
+    if (http) {
+        const text =
+            http.errorKey === BATTERY_PENDING_MESSAGES_ERROR_KEY
+                ? t('send_pending_previous_transaction')
+                : safeHttpReason(http) ??
+                  (options.sendFailedFallback ? t('send_failed') : undefined);
+        if (text) {
+            sdk.topMessage(text);
         }
     }
 

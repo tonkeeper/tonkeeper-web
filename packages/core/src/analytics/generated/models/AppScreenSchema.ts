@@ -9,6 +9,7 @@
  * - history: the transaction history
  * - trade: the Trade tab
  * - browser: the Browser tab
+ * - asset: the asset details screen of one token, stock or ETF
  *
  */
-export type AppScreenSchema = 'portfolio' | 'history' | 'trade' | 'browser';
+export type AppScreenSchema = 'portfolio' | 'history' | 'trade' | 'browser' | 'asset';

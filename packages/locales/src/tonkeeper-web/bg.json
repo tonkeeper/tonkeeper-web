@@ -1085,6 +1085,7 @@
     "multichain_swap_quote_fetching": "Извличане на оферта",
     "multichain_swap_quote_unavailable": "Неуспешно получаване на котировка. Променете сумата",
     "multichain_swap_quote_refresh_failed": "Неуспешно обновяване на котировката. Проверете връзката си и опитайте отново",
+    "multichain_swap_operation_refused": "Тази транзакция може да е опасна",
     "multichain_swap_provider_error_asset_not_supported": "Този токен не е наличен за суап",
     "multichain_swap_provider_error_country_blocked": "Суаповете не са налични във вашия регион.",
     "multichain_swap_provider_error_min_amount_not_met": "Сумата е твърде малка за суап. Опитайте с по-голяма сума.",
@@ -1188,6 +1189,7 @@
     "wallet_onboarding_card_subtitle": "Учете стъпка по стъпка",
     "wallet_onboarding_card_title": "Започнете с вашия портфейл",
     "send_failed": "Транзакцията е неуспешна",
+    "send_pending_previous_transaction": "Изчакайте предишната ви транзакция да приключи",
     "send_may_have_been_sent": "Преводът може да е изпратен. Проверете историята, преди да го изпратите отново.",
     "send_fee_changed": "Таксата вече е %{fee}. Проверете я и потвърдете отново.",
     "send_insufficient_funds_title": "Недостатъчни средства",
@@ -1683,5 +1685,14 @@
     "two_fa_security_stale_title": "Непознат запис на 2FA плъгин",
     "two_fa_security_stale_description": "Премахнете го, за да запазите портфейла в безопасност.",
     "two_fa_security_remove_entry_button": "Премахване на записа",
-    "two_fa_security_switch_wallet_button": "Смяна на портфейла"
+    "two_fa_security_switch_wallet_button": "Смяна на портфейла",
+    "signer_link_title": "Добавяне на Signer акаунт",
+    "signer_link_name": "Име",
+    "signer_link_address": "Адрес",
+    "signer_link_note": "Това е Signer акаунт само за наблюдение. Транзакциите се подписват в приложението Signer. Той няма да стане активен акаунт.",
+    "signer_link_already_added": "Този Signer акаунт вече е добавен.",
+    "signer_link_invalid": "Този Signer линк не е валиден.",
+    "signer_link_confirm": "Добавяне на акаунт",
+    "signer_link_close": "Затвори",
+    "settings_open_in_separate_window": "Отваряне в отделен прозорец"
 }

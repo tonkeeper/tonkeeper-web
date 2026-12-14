@@ -40,7 +40,7 @@ test('content shrinks to the viewport minus insets on a short window', async ({ 
     await page.setViewportSize({ width: 1280, height: 500 });
     await mount(<ContentModalStory />, { hooksConfig: { mode: 'desktop' } });
     const dialog = await box(page.getByRole('dialog'));
-    expect(dialog.height).toBe(500 - 32);
+    expect(dialog.height).toBe(500 - 48);
 });
 
 test('a nested modal shorter than its parent pins to the parent bottom edge', async ({

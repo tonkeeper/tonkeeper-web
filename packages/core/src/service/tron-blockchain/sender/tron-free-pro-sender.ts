@@ -5,6 +5,7 @@ import { TronSigner } from '../../../entries/signer';
 import { TronWallet } from '../../../entries/tron/tron-wallet';
 import { TronEstimation } from '../../../entries/send';
 import { errorMessage } from '../../../utils/types';
+import { readHttpErrorBody, withHttpErrorBody, HttpBodyError } from '../../../utils/httpError';
 import { NotEnoughBatteryBalanceError } from '../../../errors/NotEnoughBatteryBalanceError';
 import { BaseTronSender, ITronSender } from './I-tron-sender';
 import {
@@ -87,13 +88,14 @@ export class TronFreeProSender extends BaseTronSender implements ITronSender {
     }
 
     private async formatBatteryError(e: unknown) {
-        if (e && typeof e === 'object' && 'response' in e && e.response instanceof Response) {
-            const message = await e.response.text();
-            if (message.includes('Not enough balance')) {
-                return new NotEnoughBatteryBalanceError(errorMessage(e)!);
-            }
+        const http = await readHttpErrorBody(e);
+        if (http?.raw?.includes('Not enough balance')) {
+            return new NotEnoughBatteryBalanceError(
+                http.message ?? errorMessage(e)!,
+                new HttpBodyError(http, e)
+            );
         }
 
-        return e;
+        return withHttpErrorBody(e);
     }
 }

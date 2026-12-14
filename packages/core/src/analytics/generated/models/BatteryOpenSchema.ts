@@ -2,14 +2,12 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { BatteryFromSchema } from './BatteryFromSchema';
 /**
  * User opens the Battery purchase screen
  */
 export type BatteryOpenSchema = {
     eventName: string;
-    /**
-     * Entry point where user came from
-     */
-    from: 'wallet' | 'settings' | 'tron_fees' | 'insufficient_funds' | 'deeplink' | 'send' | 'battery_banner';
+    from: BatteryFromSchema;
 };
 

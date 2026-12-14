@@ -236,9 +236,17 @@ export interface CreateCrossSwapQuoteRequest {
      */
     recipientAddress: string;
     /**
+     * With `source_target: polymarket`, required: the EOA that owns
+     * the deposit wallet `sender_address` and signs its batch.
+     * Ignored otherwise.
+     * 
+     */
+    ownerAddress?: string;
+    /**
      * Forwarded to SwapsXYZ as `returnDepositAddress`, on
      * `/getQuote` when pricing and on `/getAction` when the route
-     * is prepared. When true, upstream prices and builds a
+     * is prepared, or while quoting for a route with TRON on
+     * either side. When true, upstream prices and builds a
      * deposit-based swap flow and returns a deposit address with
      * the transaction. Default false. Ignored by other
      * aggregators.
@@ -252,6 +260,8 @@ export interface CreateCrossSwapQuoteRequest {
      * Also forced to false, for every client regardless of build,
      * when both assets are on TON: a swap that stays on TON bridges
      * nothing, so a deposit address only buys the bridge fee.
+     * Likewise forced to false, for every client, when both assets
+     * are on Robinhood: upstream has no deposit route there.
      * 
      */
     returnDepositAddress?: boolean;
@@ -269,8 +279,7 @@ export interface CreateCrossSwapQuoteRequest {
      * With `include_payload: true` each route also carries
      * `execution_id`, which `/v2/crosschain/executions/{execution_id}`
      * answers from the moment of the quote: the aggregator follows
-     * the deposit by the id it quoted, so no submit is needed for a
-     * wallet that broadcasts on its own.
+     * the deposit by the id it quoted.
      * 
      */
     destinationTarget?: CrossSwapDestinationTarget;
@@ -301,7 +310,7 @@ export interface CreateCrossSwapQuoteRequest {
      * The wallet can send an EIP-7702 (type-4) transaction, and
      * asks for a token source's approval and payment as one:
      * an `evm_7702_batch_tx` payload in their place. Only
-     * `relay`, only with `destination_target: lighter`, and only
+     * `relay`, only with a `destination_target`, and only
      * on an Ethereum source whose sender is an EOA: a plain
      * account, one delegated to the service's delegate already, or
      * one delegated to any other -- whose delegation the
@@ -312,11 +321,15 @@ export interface CreateCrossSwapQuoteRequest {
      */
     eip7702Batch?: boolean;
     /**
-     * Route the quote across several aggregators instead of the
-     * default one. Below `CROSSSWAP_MULTI_AGGREGATOR_BELOW_USD` the
-     * swap is quoted by SwapsXYZ and SwapKit together and both
-     * routes come back; SwapKit also answers when SwapsXYZ finds no
-     * route. Pairs with TON on either side stay on SwapsXYZ.
+     * Adds SwapKit to the default fan-out (SwapsXYZ) for a pair
+     * with no TON on either side and a source chain the server
+     * does not pin to one aggregator. An `exact_input` swap whose
+     * source is worth less than
+     * `CROSSSWAP_MULTI_AGGREGATOR_BELOW_USD` (a swap that cannot
+     * be priced is not) is quoted by both together and both
+     * routes come back; any other `exact_input` swap is quoted by
+     * SwapKit only when the default fan-out returns no route.
+     * `exact_output` never reaches SwapKit, which does not quote it.
      * Omitted, it is on for clients reporting build 26.9.2 or newer
      * in their `Tonkeeper/<version>` User-Agent, and the service
      * default applies to every older or unrecognised client; an
@@ -346,13 +359,10 @@ export interface CreateCrossSwapQuoteRequest {
      * for testing fallback behaviour before flipping defaults.
      * Naming aggregators also turns the fallback off: the list
      * is queried as given and nothing else is tried.
-     * `swapkit` is not part of the default fan-out and is currently
-     * quoted only when named here. When the server enables the
-     * small-swap threshold (`CROSSSWAP_SWAPKIT_BELOW_USD`, off by
-     * default) it is also queried without this field: first, and
-     * alone, when the source side is worth less than the threshold,
-     * and otherwise as a fallback after the fan-out returned no
-     * route at all.
+     * `swapkit` is not part of the default fan-out: it is quoted
+     * when named here, or without a list under
+     * `use_multi_aggregator` (see there). Within TON it is never
+     * quoted: the server drops it from this list on that pair.
      * `omniston` serves TON to TON, and this field does not
      * decide that pair while the server runs with
      * `CROSSSWAP_FORCE_OMNISTON_TON` on, which is the default: the
@@ -362,7 +372,12 @@ export interface CreateCrossSwapQuoteRequest {
      * pair otherwise defaults to Omniston only for clients below
      * Android 26.9.0 / iOS 26.9.1. `exact_output` follows the
      * same rules, answered by an exact-input search. Off a TON to
-     * TON pair Omniston is quoted only when named here.
+     * TON pair Omniston is quoted when named here, and without a
+     * list it quotes alone an `exact_input` swap out of TON into a
+     * chain Omniston serves cross-chain, worth less than `CROSSSWAP_OMNISTON_CROSSCHAIN_BELOW_USD`, the
+     * other aggregators tried only if it returns no route.
+     * A dev build (major 9XX, as in 926.13.0) is routed as with the
+     * switch off.
      * A requested aggregator that is disabled on the server is
      * reported in `provider_errors` with code
      * `provider_unavailable`; if none of the requested
@@ -372,7 +387,18 @@ export interface CreateCrossSwapQuoteRequest {
      */
     aggregators?: Array<CrossSwapAggregator>;
     /**
-     * Optional whitelist of underlying protocols
+     * Optional whitelist of underlying protocols.
+     * `swapkit` passes it on as its providers.
+     * `swapsxyz` sends it as its `dexIds` filter, so the names are
+     * swaps.xyz dex ids (`omniston`, `rango`, ...; `rango` does
+     * not count on a swap from a TON jetton). The list replaces
+     * the server's own pick on every pair, and a quote that finds
+     * no route through it is not retried without it. It chooses no bridge: the
+     * bridge stays the server's allowlist. A swap that stays on
+     * TON reaches `swapsxyz` only as described under
+     * `aggregators`.
+     * Other aggregators ignore the field.
+     * 
      */
     protocols?: Array<string>;
     /**
@@ -382,7 +408,10 @@ export interface CreateCrossSwapQuoteRequest {
      * `/v2/crosschain/routes/{route_id}/prepare` call. It adds an
      * upstream round-trip per route: for SwapsXYZ that is the
      * `/getAction` call that builds the transaction, which the
-     * quote itself no longer makes — about three seconds.
+     * quote itself no longer makes — about three seconds. A
+     * SwapsXYZ route with TRON on either side is the exception:
+     * its quote already builds the transaction, and the inline
+     * prepare reuses it with no extra upstream call.
      * 
      * **Ignored from build 26.13.0**, which calls prepare itself
      * once the user has picked a route. Older builds still get the
@@ -587,7 +616,7 @@ export interface CreateP2PSessionRequest {
  * TON message and the swap completes minutes later; it is not quoted
  * into TON, and not above roughly $1000.
  * 
- * A swap out of TON worth less than
+ * A swap out of TON into a chain Omniston serves cross-chain worth less than
  * `CROSSSWAP_OMNISTON_CROSSCHAIN_BELOW_USD` is quoted from Omniston
  * alone, because its spread there is flat rather than proportional. An
  * `aggregators` list or an exclusion naming `omniston` overrides that.
@@ -604,12 +633,27 @@ export interface CreateP2PSessionRequest {
  * Android 26.9.0 / iOS 26.9.1 still get Omniston alone, newer ones are
  * fanned out, and an explicit `aggregators` list wins for either.
  * 
+ * A dev build (major 9XX, as in 926.13.0) is routed as with the switch
+ * off, so its TON to TON swaps go to `swapsxyz`.
+ * 
+ * On `POST /v2/crosschain/quotes` a client from Android 26.9.0 /
+ * iOS 26.9.1 whose sender falls in the part set by
+ * `CROSSSWAP_TON_SWAPSXYZ_SHARE` (picked by sender address) is routed
+ * as with the switch off too: its TON to TON swaps go to `swapsxyz`
+ * through Omniston or Rango (Omniston alone from a jetton), and to
+ * `omniston` itself only when `swapsxyz` finds no route.
+ * 
+ * On `POST /v3/crosschain/quotes` a client from 26.14.0 and a dev
+ * build take their aggregators from `providers` (see there), with the
+ * switch off.
+ * 
  * `exact_output` follows the same switch: within TON it is answered by
  * searching Omniston's exact-input quotes (and swaps.xyz's, which
- * route through Omniston) for the source amount that yields
+ * route through Omniston or Rango) for the source amount that yields
  * `destination_amount`. Off a
  * TON to TON pair Omniston is quoted only when `aggregators` names it.
- * `relay` serves Lighter deposits and withdrawals only: it is quoted when
+ * `relay` serves Lighter and Polymarket deposits and Lighter
+ * withdrawals only: it is quoted when
  * the request names a `destination_target` or a `source_target`, and
  * never in the swap fan-out.
  * 
@@ -678,7 +722,11 @@ export interface CrossSwapAsset {
      * is out of the default fan-out for newer clients, while SwapsXYZ
      * routes the same TON pairs. The tag says the asset can be quoted,
      * not that SwapsXYZ bridges it off TON; `allowed_counterparts`
-     * stays the authority for restricted assets.
+     * stays the authority for restricted assets. A provider switched
+     * off for a chain (SwapKit on `sol`, `SWAPKIT_DISABLED_CHAINS`) is
+     * not reported on its assets; an asset only it lists is reported
+     * under `swapsxyz` when SwapsXYZ lists that chain, and left out
+     * otherwise.
      * 
      */
     supportedAggregators: Array<CrossSwapAggregator>;
@@ -705,6 +753,10 @@ export interface CrossSwapAsset {
      * 
      */
     marketCapUsd?: number;
+    /**
+     * 
+     */
+    protocol?: ProtocolBadge;
 }
 
 
@@ -723,17 +775,6 @@ export interface CrossSwapAssets {
      */
     nextCursor?: string;
 }
-
-/**
- * 
- * @export
- */
-export const CrossSwapBroadcastMode = {
-    Backend: 'backend',
-    Client: 'client',
-} as const;
-export type CrossSwapBroadcastMode = typeof CrossSwapBroadcastMode[keyof typeof CrossSwapBroadcastMode];
-
 
 /**
  * Whether the amount inside `payload` is fixed.
@@ -772,6 +813,8 @@ export const CrossSwapChain = {
     Doge: 'doge',
     Xrp: 'xrp',
     Ada: 'ada',
+    Zec: 'zec',
+    Xlm: 'xlm',
 } as const;
 export type CrossSwapChain = typeof CrossSwapChain[keyof typeof CrossSwapChain];
 
@@ -788,6 +831,8 @@ export const CrossSwapChainFamily = {
     Cosmos: 'COSMOS',
     Tron: 'TRON',
     Ripple: 'RIPPLE',
+    Zcash: 'ZCASH',
+    Stellar: 'STELLAR',
     Lighter: 'LIGHTER',
     Other: 'OTHER',
 } as const;
@@ -967,21 +1012,41 @@ export interface CrossSwapDefaultPair {
  * A contract on the destination chain the delivered asset is handed to,
  * instead of the recipient's wallet. `recipient_address` is then the
  * account that contract credits.
- * `lighter`: Lighter's L1 deposit gateway on Ethereum. The destination
- * asset must be USDC on Ethereum
- * (`eth/mainnet/erc20/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48`) and
- * `recipient_address` the Ethereum address whose Lighter account is
- * credited. Quoted from `ton`, `eth`, `bsc`, `base`, `arb`, `tron`
- * (TRX and TRC-20 tokens) and `btc`; a `btc` quote spends the sender's
- * own outputs, so the sender must hold the amount already. USDC
- * already on Ethereum is quoted as a direct gateway call with no
- * aggregator (protocol `lighter_gateway`, nothing to track), anything
- * else through `relay`.
+ * `lighter`: a Lighter account. The destination asset must be USDC on
+ * Ethereum (`eth/mainnet/erc20/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48`).
+ * `recipient_address` is either the Ethereum address whose account is
+ * credited, through Lighter's L1 deposit gateway on Ethereum (this is
+ * what creates an account), or the index of an existing account, which
+ * `relay` credits on Lighter directly, with no gateway call and no
+ * `change_pub_key`. Quoted from `ton`, `eth`, `bsc`, `base`, `arb`,
+ * `polygon`, `avax`, `robinhood`, `tron` (TRX and TRC-20 tokens), `sol`,
+ * `btc` and `xrp`; a `btc` quote spends the sender's own outputs, so the
+ * sender must hold the amount already. An `xrp` source is quoted here
+ * though v2 quotes no other swap from it, and only with `X-Api-Version`
+ * 2 or later: its payload is a `ripple_tx` Payment whose memo the
+ * deposit is matched by. USDC
+ * already on Ethereum to an address is quoted as a direct gateway call
+ * with no aggregator (protocol `lighter_gateway`, nothing to track),
+ * anything else through `relay`.
+ * `polymarket`: a Polymarket deposit wallet. The destination asset must
+ * be pUSD on Polygon
+ * (`polygon/mainnet/erc20/0xc011a7e12a19f7b1f670d46f03b03f3342e82dfb`),
+ * and `recipient_address` the deposit wallet credited, as the wallet
+ * derives it from its owner; it need not be deployed yet. `relay`
+ * delivers USDC.e on Polygon and its fill wraps it through Polymarket's
+ * CollateralOnramp into pUSD minted to the deposit wallet (protocol
+ * `polymarket_onramp`); a fill relay cannot complete is refunded on the
+ * source chain to `sender_address`. Quoted from the same chains as
+ * `lighter` but `xrp` (whose v2 payload only tk-perps reads), Polygon
+ * itself included; no `change_pub_key`. There is no minimum deposit of
+ * the target's own: a budget too small to pay relay is refused with
+ * `amount_too_small` and the smallest budget that is not.
  * 
  * @export
  */
 export const CrossSwapDestinationTarget = {
     Lighter: 'lighter',
+    Polymarket: 'polymarket',
 } as const;
 export type CrossSwapDestinationTarget = typeof CrossSwapDestinationTarget[keyof typeof CrossSwapDestinationTarget];
 
@@ -1134,6 +1199,75 @@ export type CrossSwapExecutionStatus = typeof CrossSwapExecutionStatus[keyof typ
 /**
  * 
  * @export
+ * @interface CrossSwapExperimentalError
+ */
+export interface CrossSwapExperimentalError {
+    /**
+     * 
+     */
+    aggregator: string;
+    /**
+     * 
+     */
+    code: string;
+    /**
+     * 
+     */
+    message: string;
+}
+/**
+ * A price of the experimental aggregator. Not preparable.
+ * @export
+ * @interface CrossSwapExperimentalRoute
+ */
+export interface CrossSwapExperimentalRoute {
+    /**
+     * The quoter, e.g. `relay`, `near_intents`, `lifi`, `swapsxyz`,
+     * `across`, `symbiosis`, `thorchain`, `chainflip`. Not limited to
+     * `CrossSwapAggregator`.
+     * 
+     */
+    aggregator: string;
+    /**
+     * The quoter's own name for the route, when it gives one.
+     */
+    protocol?: string;
+    /**
+     * 
+     */
+    sourceAmount: string;
+    /**
+     * 
+     */
+    estimatedDestinationAmount: string;
+    /**
+     * 
+     */
+    minimumDestinationAmount?: string;
+    /**
+     * 
+     */
+    estimatedTime?: CrossSwapTimeEstimate;
+    /**
+     * 
+     */
+    priceImpactBps?: number;
+    /**
+     * 
+     */
+    valueDifferenceBps?: number;
+    /**
+     * 
+     */
+    sourceUsdPrice?: number;
+    /**
+     * 
+     */
+    destinationUsdPrice?: number;
+}
+/**
+ * 
+ * @export
  * @interface CrossSwapFee
  */
 export interface CrossSwapFee {
@@ -1157,6 +1291,30 @@ export interface CrossSwapFee {
      * Fee value in USD (decimal string), if known
      */
     amountUsd?: string;
+}
+/**
+ * Gas the source transaction attaches on top of the expected network
+ * fee (the `gas` row of `fees`) and gets back after the swap: the
+ * wallet needs it on its balance, but the swap does not spend it. Show
+ * it as a temporary reserve, apart from the fee. Comes back to the
+ * sender. With `battery_pays_gas` the battery attaches it and gets it
+ * back, so the wallet's balance needs none of it; prepare's
+ * `human_summary.gas_reserve` then is absent. Only `omniston`
+ * states it (its gas budget less the expected consumption); absent
+ * otherwise.
+ * 
+ * @export
+ * @interface CrossSwapGasReserve
+ */
+export interface CrossSwapGasReserve {
+    /**
+     * Asset the reserve is in (internal asset id), the source chain's coin
+     */
+    asset: string;
+    /**
+     * Amount in minimal units
+     */
+    amount: string;
 }
 /**
  * 
@@ -1185,12 +1343,14 @@ export interface CrossSwapHumanSummary {
      */
     receiveAmount?: string;
     /**
-     * Least amount of `receive_asset` the built transaction lets
-     * through, as the aggregator reported it when building, in minimal
-     * units. It can be below the route's `minimum_destination_amount`:
-     * the aggregator may reprice between quote and build. Omitted when
-     * the aggregator reports none at build time; then only the route's
-     * `minimum_destination_amount` is known.
+     * Least amount of `receive_asset` the user should expect from the
+     * built transaction, in minimal units, by the same rule as the
+     * route's `minimum_destination_amount`: the aggregator's floor at
+     * build time, lowered to `receive_amount` minus the route's slippage
+     * when the aggregator's floor is higher. It can be below the route's
+     * `minimum_destination_amount`: the aggregator may reprice between
+     * quote and build. Omitted when the aggregator reports none at build
+     * time; then only the route's `minimum_destination_amount` is known.
      * 
      */
     minimumReceiveAmount?: string;
@@ -1199,7 +1359,7 @@ export interface CrossSwapHumanSummary {
      */
     recipientAddress?: string;
     /**
-     * 
+     * Provider deposit channel the payload pays into. Never a router a contract call targets.
      */
     depositAddress?: string;
     /**
@@ -1224,6 +1384,10 @@ export interface CrossSwapHumanSummary {
      * 
      */
     approvalAmount?: string;
+    /**
+     * 
+     */
+    gasReserve?: CrossSwapGasReserve;
     /**
      * 
      */
@@ -1335,6 +1499,13 @@ export interface CrossSwapPayload {
      *     API key and -- the recipient being another account -- the
      *     owner's L1 key over Lighter's transfer message, and sends it to
      *     Lighter. `amount` plus `usdc_fee` is what leaves the account.
+     *   * `polymarket_wallet_batch`: EIP-712 typed data, JSON in the
+     *     `eth_signTypedData_v4` form (`types`, `primaryType: Batch`,
+     *     `domain`, `message`), chain `polygon/mainnet`: the deposit
+     *     wallet's batch of a Polymarket withdrawal. The owner
+     *     (`owner_address`) signs it as is; nothing is broadcast. Send the
+     *     signature with `message.nonce` and `message.deadline` to
+     *     `/v2/crosschain/routes/{route_id}/submit`.
      *   * `utxo_psbt`: base64-encoded PSBT bytes. A `relay` PSBT spends
      *     the sender's own outputs: sign every input and broadcast.
      *   * `utxo_pczt`: base64-encoded PCZT bytes.
@@ -1359,6 +1530,12 @@ export interface CrossSwapPayload {
      *     the node gives none. The same holds on every EVM chain with a
      *     node configured (SWAPSXYZ_EVM_RPC_URLS); one without carries
      *     no gas.
+     *     A `swapkit` payload is SwapKit's object, amounts mostly 0x hex.
+     *     Where SwapKit states no `gas` or `gasLimit` and the chain has a
+     *     node (the same SWAPSXYZ_EVM_RPC_URLS), this service adds `gas`,
+     *     decimal, estimated as for swaps.xyz: the payment after an
+     *     approval as if the approval were mined. It is absent when the
+     *     estimate reverts or does not come back in time.
      *   * `evm_7702_batch_tx`: JSON-encoded EVM transaction that
      *     replaces an approval and the payment after it, on
      *     `eth/mainnet`, when the quote asked for `eip7702_batch`:
@@ -1446,6 +1623,7 @@ export const CrossSwapPayloadType = {
     AltVmDeposit: 'alt_vm_deposit',
     LighterTransfer: 'lighter_transfer',
     Evm7702BatchTx: 'evm_7702_batch_tx',
+    PolymarketWalletBatch: 'polymarket_wallet_batch',
 } as const;
 export type CrossSwapPayloadType = typeof CrossSwapPayloadType[keyof typeof CrossSwapPayloadType];
 
@@ -1480,11 +1658,57 @@ export interface CrossSwapPrepare {
     payloads: Array<CrossSwapPayload>;
     /**
      * The execution opened for this route, when the provider can follow
-     * it before a payload is submitted (a `relay` deposit). Absent
-     * otherwise: submit the signed payload to get one.
+     * it before anything is signed (a `relay` deposit). Absent
+     * otherwise.
      * 
      */
     executionId?: string;
+}
+
+
+/**
+ * `human_summary` is the swap the operation makes; its
+ * `approval_spender` and `approval_amount` describe the approve payload,
+ * when there is one.
+ * 
+ * @export
+ * @interface CrossSwapPrepareV3
+ */
+export interface CrossSwapPrepareV3 {
+    /**
+     * 
+     */
+    routeId: string;
+    /**
+     * The aggregator's own identifier for this route, as in v2 prepare.
+     */
+    providerRouteId?: string;
+    /**
+     * 
+     */
+    aggregator: CrossSwapAggregator;
+    /**
+     * The execution opened for this route, when the provider can follow
+     * it before anything is signed. Absent otherwise.
+     * 
+     */
+    executionId?: string;
+    /**
+     * 
+     */
+    operation: GenericOperation;
+    /**
+     * 
+     */
+    humanSummary: CrossSwapHumanSummary;
+    /**
+     * 
+     */
+    validationStatus: CrossSwapValidationStatus;
+    /**
+     * The earliest expiry among the payloads.
+     */
+    dateExpire: string;
 }
 
 
@@ -1515,7 +1739,9 @@ export interface CrossSwapProviderError {
      * smallest source amount it quotes the route at now, in US dollars,
      * two places, rounded up -- with headroom for the price and the gas
      * to move within a quote's life, so asking again with that much is
-     * quoted. Today only `relay` deposits into Lighter say.
+     * quoted. `relay` deposits into a target price it themselves; for
+     * `swapsxyz` it is `min_source_amount` at our USD rate, without
+     * headroom.
      * 
      */
     minAmountUsd?: string;
@@ -1526,6 +1752,14 @@ export interface CrossSwapProviderError {
      * 
      */
     expectedAmountUsd?: string;
+    /**
+     * On `min_amount_not_met`, where the aggregator states it: the
+     * smallest source amount it quotes, in base units of the source
+     * asset, rounded up. `swapsxyz` gives its own minimum as is; `relay`
+     * deposits into a target carry the same headroom as `min_amount_usd`.
+     * 
+     */
+    minSourceAmount?: string;
 }
 
 
@@ -1577,9 +1811,12 @@ export interface CrossSwapProviderError {
  *   aggregator is refused the same way. Terminal — send the user to
  *   support rather than to a retry.
  * 
- *   It reaches a quote only with `include_payload: true`, because
  *   swapsxyz prices against placeholder addresses and screens the real
- *   ones only when it builds the transaction. The route is still listed,
+ *   ones only when it builds the transaction. A route with TRON on
+ *   either side is built while quoting, so there the refusal is always
+ *   reported by the quote, whatever `include_payload` says, and the
+ *   quote lists no swapsxyz route. Any other route reaches a quote with
+ *   it only with `include_payload: true`: the route is still listed,
  *   since it priced, but it arrives with no `payloads` and cannot be
  *   signed. Without `include_payload` the refusal surfaces on
  *   `POST /v2/crosschain/routes/{route_id}/prepare` as a `400` with the
@@ -1630,6 +1867,359 @@ export interface CrossSwapQuote {
      */
     providerErrors?: Array<CrossSwapProviderError>;
 }
+/**
+ * 
+ * @export
+ * @interface CrossSwapQuoteRequest
+ */
+export interface CrossSwapQuoteRequest {
+    /**
+     * Read only by `POST /v3/crosschain/quotes`, and only while the
+     * server's `CROSSSWAP_EXPERIMENTAL_AGGREGATOR` is on: true adds
+     * `experimental_routes`, quote-only prices of more providers, and
+     * the quote waits for them up to the server's
+     * `CROSSSWAP_EXPERIMENTAL_DEADLINE` (2.5 s by default).
+     * 
+     */
+    experimentalAggregator?: boolean;
+    /**
+     * Internal asset identifier (same format as onramp asset_id):
+     * - native coin: `{chain}/{net}/coin` — e.g. `eth/mainnet/coin`, `btc/mainnet/coin`, `ton/mainnet/coin`
+     * - TON jetton: `ton/mainnet/jetton/{raw_address}` — e.g. `ton/mainnet/jetton/0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe`
+     * - EVM/Tron/Solana/NEAR token: `{chain}/{net}/{standard}/{address}` (e.g. `erc20`, `bep20`, `trc20`, `spl`, `nep141`) — `eth/mainnet/erc20/0xdc035d45d973e3ec169d2276ddab16f1e407384f` (USDS)
+     * 
+     */
+    sourceAsset: string;
+    /**
+     * Source amount in minimal units. Required when `exact_type`
+     * is `exact_input` (the default); ignored for `exact_output`.
+     * 
+     */
+    sourceAmount?: string;
+    /**
+     * Internal asset identifier (see source_asset)
+     */
+    destinationAsset: string;
+    /**
+     * Destination amount in minimal units the user must receive.
+     * Required when `exact_type` is `exact_output`; ignored for
+     * `exact_input`.
+     * 
+     */
+    destinationAmount?: string;
+    /**
+     * Address signing the source tx
+     */
+    senderAddress: string;
+    /**
+     * Address receiving funds on the destination chain
+     */
+    recipientAddress: string;
+    /**
+     * Forwarded to SwapsXYZ as `returnDepositAddress`, on
+     * `/getQuote` when pricing and on `/getAction` when the route
+     * is prepared, or while quoting for a route with TRON on
+     * either side. When true, upstream prices and builds a
+     * deposit-based swap flow and returns a deposit address with
+     * the transaction. Default false. Ignored by other
+     * aggregators.
+     * Ignored (forced to false) only when the source asset is on
+     * TON and the client reports build 26.9.0 or newer on Android,
+     * or 26.9.1 or newer on iOS, in its `Tonkeeper/<version>`
+     * User-Agent: a deposit address puts a TON source on a pricier
+     * upstream bridge route that those clients no longer need.
+     * Older clients, clients of an unknown platform below 26.9.1,
+     * and any non-TON source are honoured as sent.
+     * Also forced to false, for every client regardless of build,
+     * when both assets are on TON: a swap that stays on TON bridges
+     * nothing, so a deposit address only buys the bridge fee.
+     * Likewise forced to false, for every client, when both assets
+     * are on Robinhood: upstream has no deposit route there.
+     * `POST /v3/crosschain/quotes` ignores it on every source: it is
+     * never forwarded, so swaps.xyz builds a contract call where the
+     * source chain has one (`exact`; a deposit transfer the source
+     * chain cannot do without stays `flex`), and a native-coin sell
+     * through SwapKit keeps its contract-call routes as well as the
+     * plain transfers.
+     * 
+     */
+    returnDepositAddress?: boolean;
+    /**
+     * Adds SwapKit to the default fan-out (SwapsXYZ) for a pair
+     * with no TON on either side and a source chain the server
+     * does not pin to one aggregator. An `exact_input` swap whose
+     * source is worth less than
+     * `CROSSSWAP_MULTI_AGGREGATOR_BELOW_USD` (a swap that cannot
+     * be priced is not) is quoted by both together and both
+     * routes come back; any other `exact_input` swap is quoted by
+     * SwapKit only when the default fan-out returns no route.
+     * `exact_output` never reaches SwapKit, which does not quote it.
+     * Omitted, it is on for clients reporting build 26.9.2 or newer
+     * in their `Tonkeeper/<version>` User-Agent, and the service
+     * default applies to every older or unrecognised client; an
+     * explicit `aggregators` list wins over both.
+     * 
+     */
+    useMultiAggregator?: boolean;
+    /**
+     * True when `source_amount` is the entire balance of the
+     * source asset. Forwarded to SwapsXYZ `/getAction` as
+     * `isMax` when the route is prepared; the other aggregators
+     * ignore it.
+     * 
+     */
+    isMax?: boolean;
+    /**
+     * 
+     */
+    slippageBps?: number;
+    /**
+     * 
+     */
+    exactType?: CrossSwapExactType;
+    /**
+     * Optional whitelist of aggregators to query. Pass a single
+     * entry to force one provider (e.g. `["swapkit"]`) — useful
+     * for testing fallback behaviour before flipping defaults.
+     * Naming aggregators also turns the fallback off: the list
+     * is queried as given and nothing else is tried.
+     * `swapkit` is not part of the default fan-out: it is quoted
+     * when named here, or without a list under
+     * `use_multi_aggregator` (see there). Within TON it is never
+     * quoted: the server drops it from this list on that pair.
+     * `omniston` serves TON to TON, and this field does not
+     * decide that pair while the server runs with
+     * `CROSSSWAP_FORCE_OMNISTON_TON` on, which is the default: the
+     * swap is quoted from Omniston alone however the list reads,
+     * and the aggregators named here are tried only if Omniston
+     * returns no route. With the switch off the list wins, and the
+     * pair otherwise defaults to Omniston only for clients below
+     * Android 26.9.0 / iOS 26.9.1. `exact_output` follows the
+     * same rules, answered by an exact-input search. Off a TON to
+     * TON pair Omniston is quoted when named here, and without a
+     * list it quotes alone an `exact_input` swap out of TON into a
+     * chain Omniston serves cross-chain, worth less than `CROSSSWAP_OMNISTON_CROSSCHAIN_BELOW_USD`, the
+     * other aggregators tried only if it returns no route.
+     * A client from 26.14.0 and a dev build (major 9XX, as in
+     * 926.14.0) do not read this field or `protocols`: their
+     * aggregators come from `providers`. A swap with xrp, zec or xlm
+     * on either side is quoted from `providers` for every client,
+     * whatever its build.
+     * A requested aggregator that is disabled on the server is
+     * reported in `provider_errors` with code
+     * `provider_unavailable`; if none of the requested
+     * aggregators are enabled the request fails with
+     * `no_aggregators`.
+     * 
+     */
+    aggregators?: Array<CrossSwapAggregator>;
+    /**
+     * Optional whitelist of underlying protocols
+     */
+    protocols?: Array<string>;
+    /**
+     * For a client from 26.14.0 and a dev build, and for every client
+     * on a swap with xrp, zec or xlm on either side: the aggregators to
+     * quote. Left out, every aggregator we serve: `swapsxyz`, and on
+     * an `exact_input` swap that is not TON to TON `swapkit` beside
+     * it, and `omniston` too out of TON. A list is asked as
+     * named: a TON to TON swap is not forced onto Omniston and an
+     * aggregator the server would skip by default is asked. A
+     * disabled aggregator is reported as for `aggregators`.
+     * 
+     */
+    providers?: Array<CrossSwapQuoteRequestProvidersEnum>;
+    /**
+     * The wallet signs one TON message per transaction (Ledger): a
+     * `swapsxyz` prepare that builds more than one TON message fails
+     * with `cannot_build_transaction`.
+     * 
+     */
+    oneMessageOnly?: boolean;
+}
+
+
+/**
+ * @export
+ */
+export const CrossSwapQuoteRequestProvidersEnum = {
+    Swapsxyz: 'swapsxyz',
+    Swapkit: 'swapkit',
+    Omniston: 'omniston',
+} as const;
+export type CrossSwapQuoteRequestProvidersEnum = typeof CrossSwapQuoteRequestProvidersEnum[keyof typeof CrossSwapQuoteRequestProvidersEnum];
+
+/**
+ * 
+ * @export
+ * @interface CrossSwapQuoteV3
+ */
+export interface CrossSwapQuoteV3 {
+    /**
+     * Identifier of this quote, used for telemetry and prepare correlation
+     */
+    quoteId: string;
+    /**
+     * 
+     */
+    routes: Array<CrossSwapQuotedRoute>;
+    /**
+     * Errors returned by aggregators that yielded no usable route.
+     */
+    providerErrors?: Array<CrossSwapProviderError>;
+    /**
+     * Only with `experimental_aggregator: true` and the server's
+     * `CROSSSWAP_EXPERIMENTAL_AGGREGATOR` on: prices of the experimental
+     * aggregator, best first (most received for `exact_input`, least
+     * paid for `exact_output`). They are quotes only: there is no
+     * `route_id` and nothing to prepare. They carry none of our fee,
+     * while `routes` do.
+     * 
+     */
+    experimentalRoutes?: Array<CrossSwapExperimentalRoute>;
+    /**
+     * Why each experimental quoter without a route has none, including
+     * `no answer within` the server's deadline.
+     * 
+     */
+    experimentalErrors?: Array<CrossSwapExperimentalError>;
+}
+/**
+ * 
+ * @export
+ * @interface CrossSwapQuotedRoute
+ */
+export interface CrossSwapQuotedRoute {
+    /**
+     * 
+     */
+    routeId: string;
+    /**
+     * The aggregator's own identifier for this route, passed through
+     * verbatim: swapkit `routeId`, omniston `quoteId`. Interpret it
+     * together with `aggregator`. Omitted when the provider does not
+     * expose one.
+     * 
+     * swapsxyz and relay price a quote without an identifier, so at
+     * quote time this is an id of ours. The swapsxyz `txId` only exists
+     * once the transaction is built: with `include_payload: true` the
+     * route carries the `txId` here, otherwise it arrives as
+     * `provider_route_id` on the prepare response.
+     * 
+     */
+    providerRouteId?: string;
+    /**
+     * 
+     */
+    aggregator: CrossSwapAggregator;
+    /**
+     * Underlying protocol or DEX that actually executes the swap (provider-driven, free-form).
+     */
+    protocol?: string;
+    /**
+     * 
+     */
+    routeType: CrossSwapRouteType;
+    /**
+     * Raw base-units amount the user is paying. For `exact_input` it is
+     * echoed back from the quote request; for `exact_output` it is the
+     * provider's expected input, exclusive of slippage.
+     * 
+     */
+    sourceAmount?: string;
+    /**
+     * Raw base-units cap on what the user may pay, inclusive of
+     * slippage. Present only for `exact_output` quotes.
+     * 
+     */
+    maximumSourceAmount?: string;
+    /**
+     * Raw base-units amount the user is expected to receive. For
+     * `exact_output` it equals the requested `destination_amount`, or
+     * within TON is at least it (see `CrossSwapExactType`).
+     * 
+     */
+    estimatedDestinationAmount: string;
+    /**
+     * 
+     */
+    minimumDestinationAmount: string;
+    /**
+     * 
+     */
+    estimatedTime?: CrossSwapTimeEstimate;
+    /**
+     * Meaning depends on the aggregator. `swapkit`: SwapKit's own
+     * `totalSlippageBps` as is, the route's signed difference from the
+     * market price in basis points, negative when the user gets less
+     * (-150 = 1.5% worse than market); not a tolerance. Every other
+     * aggregator: the slippage tolerance the route was quoted with, in
+     * basis points. Omitted when 0.
+     * 
+     */
+    totalSlippageBps?: number;
+    /**
+     * USD value difference between input and output, in basis points
+     * (1% = 100 bps, so -300 = -3%). Negative means the user receives
+     * less USD than they pay. Omitted when |bps| < 300 or USD prices
+     * are unavailable.
+     * 
+     */
+    valueDifferenceBps?: number;
+    /**
+     * Provider-estimated price impact of the trade, in basis points
+     * (1% = 100 bps). Higher = more slippage vs mid-market. Omitted
+     * when the provider cannot estimate it (e.g. HTLC orders, low
+     * liquidity paths).
+     * 
+     */
+    priceImpactBps?: number;
+    /**
+     * USD price of one whole source-asset unit at quote time. Omitted when unknown
+     */
+    sourceUsdPrice?: number;
+    /**
+     * USD price of one whole destination-asset unit at quote time. Omitted when unknown
+     */
+    destinationUsdPrice?: number;
+    /**
+     * Aggregator-assigned highlights (e.g. fastest, cheapest)
+     */
+    tags?: Array<CrossSwapRouteTag>;
+    /**
+     * Free-form codes, mostly passed through from the aggregator. Ours:
+     * - `insufficient_native_balance`: `sender_address` holds less of the
+     *   source chain's coin than the route is known to need from it (its
+     *   gas fee rows, plus the amount when the coin is the source asset).
+     *   Only for EVM sources with a configured node; absent when the
+     *   balance could not be read in time or the route states no gas.
+     *   Ignore it when the gas is sponsored (battery).
+     * 
+     */
+    warnings?: Array<string>;
+    /**
+     * 
+     */
+    fees?: Array<CrossSwapFee>;
+    /**
+     * 
+     */
+    gasReserve?: CrossSwapGasReserve;
+    /**
+     * 
+     */
+    legs: Array<CrossSwapLeg>;
+    /**
+     * 
+     */
+    dateExpire: string;
+    /**
+     * 
+     */
+    riskLevel: CrossSwapRiskLevel;
+}
+
+
 
 /**
  * 
@@ -1707,7 +2297,13 @@ export interface CrossSwapRoute {
      */
     estimatedTime?: CrossSwapTimeEstimate;
     /**
-     * Aggregate slippage across all legs (bps)
+     * Meaning depends on the aggregator. `swapkit`: SwapKit's own
+     * `totalSlippageBps` as is, the route's signed difference from the
+     * market price in basis points, negative when the user gets less
+     * (-150 = 1.5% worse than market); not a tolerance. Every other
+     * aggregator: the slippage tolerance the route was quoted with, in
+     * basis points. Omitted when 0.
+     * 
      */
     totalSlippageBps?: number;
     /**
@@ -1739,6 +2335,13 @@ export interface CrossSwapRoute {
      */
     tags?: Array<CrossSwapRouteTag>;
     /**
+     * Free-form codes, mostly passed through from the aggregator. Ours:
+     * - `insufficient_native_balance`: `sender_address` holds less of the
+     *   source chain's coin than the route is known to need from it (its
+     *   gas fee rows, plus the amount when the coin is the source asset).
+     *   Only for EVM sources with a configured node; absent when the
+     *   balance could not be read in time or the route states no gas.
+     *   Ignore it when the gas is sponsored (battery).
      * 
      */
     warnings?: Array<string>;
@@ -1746,6 +2349,10 @@ export interface CrossSwapRoute {
      * 
      */
     fees?: Array<CrossSwapFee>;
+    /**
+     * 
+     */
+    gasReserve?: CrossSwapGasReserve;
     /**
      * 
      */
@@ -1762,16 +2369,16 @@ export interface CrossSwapRoute {
      * Signing payloads for this route, prepared inline. Present only
      * when the quote request had `include_payload: true` and the
      * provider's prepare step succeeded. When present the client can
-     * sign and call `/v2/swap/payload/{payload_id}/submit` directly,
-     * skipping the separate `/v2/swap/route/{route_id}/prepare`.
+     * sign and broadcast them directly, skipping the separate
+     * `/v2/crosschain/routes/{route_id}/prepare`.
      * 
      */
     payloads?: Array<CrossSwapPayload>;
     /**
      * The execution opened for this route by the inline prepare, when
-     * the provider can follow the route before a payload is submitted
+     * the provider can follow the route before anything is signed
      * (a `relay` deposit, tracked by the id it was quoted under). Absent
-     * otherwise: submit the signed payload to get one.
+     * otherwise.
      * 
      */
     executionId?: string;
@@ -1854,11 +2461,26 @@ export interface CrossSwapSlippageOptions {
  * Nothing leaves Lighter to L1: the one payload is a Lighter transfer of
  * the collateral into relay's account there (`lighter_transfer`), and
  * relay pays out on the destination chain.
+ * `polymarket`: the pUSD of a Polymarket deposit wallet -- a
+ * withdrawal. `source_asset` is pUSD on Polygon
+ * (`polygon/mainnet/erc20/0xc011a7e12a19f7b1f670d46f03b03f3342e82dfb`),
+ * `sender_address` the deposit wallet and `owner_address` the EOA that
+ * owns it. `destination_asset` is any asset `relay` delivers from
+ * Polygon, on the chains a `lighter` withdrawal reaches. The one payload
+ * is `polymarket_wallet_batch`, which the owner signs: the deposit wallet
+ * approves Polymarket's CollateralOffRamp and unwraps the pUSD as USDC.e
+ * straight onto a `relay` deposit address, which swaps exactly that
+ * amount. The signature goes to `/v2/crosschain/routes/{route_id}/submit`,
+ * which sends the batch through Polymarket's relayer: no gas is the
+ * user's. The route lasts 10 minutes, the batch's deadline; a price that
+ * moves past the slippage meanwhile is refunded by `relay` as USDC.e on
+ * Polygon to `owner_address`.
  * 
  * @export
  */
 export const CrossSwapSourceTarget = {
     Lighter: 'lighter',
+    Polymarket: 'polymarket',
 } as const;
 export type CrossSwapSourceTarget = typeof CrossSwapSourceTarget[keyof typeof CrossSwapSourceTarget];
 
@@ -1970,27 +2592,6 @@ export interface CrossSwapStoredRoute {
      * When the route was quoted
      */
     dateCreate: string;
-}
-
-
-/**
- * 
- * @export
- * @interface CrossSwapSubmit
- */
-export interface CrossSwapSubmit {
-    /**
-     * 
-     */
-    executionId: string;
-    /**
-     * 
-     */
-    sourceTxHash?: string;
-    /**
-     * 
-     */
-    status: CrossSwapExecutionStatus;
 }
 
 
@@ -2856,6 +3457,132 @@ export interface ExchangeSimpleMerchant {
 
 
 /**
+ * An operation of the Generic Payload API: the payloads the wallet signs,
+ * in signing order. An EVM token swap is an approve at nonce `n` and the
+ * swap at `n + 1`.
+ * 
+ * @export
+ * @interface GenericOperation
+ */
+export interface GenericOperation {
+    /**
+     * The route id the operation was prepared for.
+     */
+    id: string;
+    /**
+     * 
+     */
+    payloads: Array<GenericPayload>;
+}
+/**
+ * One payload of a Generic Payload API operation. `meta` depends on
+ * `chain_id` and `type`:
+ *   * TON `main`: `to`, `value`; optional `body` (base64 BOC),
+ *     `state_init` (base64 BOC), `bounce`, `mode`, `comment`, `token`.
+ *     With `token` (raw jetton master address) it is a jetton deposit:
+ *     `value` is in jetton units and the wallet sends that jetton
+ *     transfer to `to` itself.
+ *   * TON `batch`: `calls[]`, each `{"type": "main", "meta": {…}}` as
+ *     above, sent as one transfer. No `wallet_version`: the wallet packs
+ *     the messages itself.
+ *   * EVM `main`: `to`, `value` (wei, decimal); optional `data` (0x
+ *     calldata).
+ *   * TRON `main`: `to` (base58), `value` (sun, decimal); optional
+ *     `data` (calldata, hex without 0x), `memo`. `prebuild`: `data`, the
+ *     TRON transaction JSON as a string.
+ *   * Bitcoin `main`: `to`, `value` (sats); optional `memo`.
+ *     `prebuild`: `data`, base64 PSBT.
+ *   * Solana `main`: `to`, `value`; optional `token` (SPL mint), `memo`.
+ *     `prebuild`: `data`, base64 transaction.
+ * A deposit of a token is a call to the token contract (EVM, TRON), with
+ * the deposit address in the calldata, or a `main` with `token` (TON
+ * jetton, Solana SPL), with the deposit address in `to`.
+ * 
+ * @export
+ * @interface GenericPayload
+ */
+export interface GenericPayload {
+    /**
+     * 
+     */
+    id: string;
+    /**
+     * 
+     */
+    type: GenericPayloadType;
+    /**
+     * 
+     */
+    chainId: string;
+    /**
+     * Version of the `(type, chain_id)` pair; 1.
+     */
+    version: number;
+    /**
+     * 
+     */
+    fee?: GenericPayloadFee;
+    /**
+     * 
+     */
+    meta: { [key: string]: any; };
+    /**
+     * The payload is a plain transfer whose amount the wallet may change
+     * before signing, which is what a max send needs. Absent: sign the
+     * amount as given.
+     * 
+     */
+    amountEditable?: boolean;
+}
+
+
+/**
+ * The network fee the payload states. `gas`: `data.limit` and
+ * `data.price`, either may be absent. `eip1559`: `data.limit`,
+ * `data.max_fee_per_gas`, `data.max_priority_fee_per_gas`. Decimal
+ * strings.
+ * 
+ * @export
+ * @interface GenericPayloadFee
+ */
+export interface GenericPayloadFee {
+    /**
+     * 
+     */
+    type: GenericPayloadFeeTypeEnum;
+    /**
+     * 
+     */
+    assetId: string;
+    /**
+     * 
+     */
+    data: { [key: string]: string; };
+}
+
+
+/**
+ * @export
+ */
+export const GenericPayloadFeeTypeEnum = {
+    Gas: 'gas',
+    Eip1559: 'eip1559',
+} as const;
+export type GenericPayloadFeeTypeEnum = typeof GenericPayloadFeeTypeEnum[keyof typeof GenericPayloadFeeTypeEnum];
+
+
+/**
+ * 
+ * @export
+ */
+export const GenericPayloadType = {
+    Main: 'main',
+    Prebuild: 'prebuild',
+    Batch: 'batch',
+} as const;
+export type GenericPayloadType = typeof GenericPayloadType[keyof typeof GenericPayloadType];
+
+/**
  * 
  * @export
  * @interface GetCrossSwapAsset404Response
@@ -2907,7 +3634,7 @@ export interface Healthcheck500Response {
  * where `mode` is
  * `0x0100000000007821000100000000000000000000000000000000000000000000`
  * and `calls` is the one call
- * `{target: <Lighter gateway 0x3b4d794a66304f130a4db8f2551b0070dfcf5ca7>,
+ * `{target: <Lighter's changePubKey contract 0x183ef7195d443a3da7ec1d7003baca1ff490757d>,
  * value: 0, data: changePubKey(account_index, api_key_index, pub_key)}`.
  * Checked when the quote is made: a signature that does not recover to
  * the owner over that call, or a stale nonce, would revert the fill and
@@ -2937,6 +3664,55 @@ export interface HermesExecuteSignature {
      * r || s || v, v 27 or 28.
      */
     signature: string;
+}
+/**
+ * 
+ * @export
+ * @interface MoonPayPaymentMethod
+ */
+export interface MoonPayPaymentMethod {
+    /**
+     * MoonPay Platform API payment method type, e.g. `card`, `apple_pay`, `revolut_pay`.
+     */
+    type: string;
+    /**
+     * MoonPay display name, in English; translated for generic types such as `card`.
+     */
+    title: string;
+    /**
+     * Localized settlement speed, e.g. "Instant", "1–3 days". Absent for a speed we have no text for.
+     */
+    subtitle?: string;
+    /**
+     * MoonPay icon (SVG). Absent when MoonPay has none.
+     */
+    iconUrl?: string;
+    /**
+     * Localized badge text, e.g. "Recommended"; the badge is set by our config. Absent when there is none.
+     */
+    badge?: string;
+}
+/**
+ * 
+ * @export
+ * @interface MoonPayPaymentMethods
+ */
+export interface MoonPayPaymentMethods {
+    /**
+     * 
+     */
+    methods: Array<MoonPayPaymentMethod>;
+}
+/**
+ * 
+ * @export
+ * @interface MoonPaySession
+ */
+export interface MoonPaySession {
+    /**
+     * Single-use MoonPay Platform session token for the check-connection frame. Expires 24 hours after issuance; request a new one for every attempt.
+     */
+    sessionToken: string;
 }
 /**
  * Slim asset entry for the off-ramp configuration list.
@@ -3182,13 +3958,21 @@ export interface OfframpPayoutMethod {
      */
     type: ExchangePaymentMethodType;
     /**
-     * Display name (e.g. "Card", "SEPA")
+     * Display name (e.g. "Card", "SEPA"), localized for generic types such as `card`
      */
     name: string;
     /**
      * Image URL for the method
      */
     image: string;
+    /**
+     * Localized subtitle, e.g. the settlement speed "Instant", "1–3 days", or "Buy from other users in Walt" for `p2p`. Absent when there is none.
+     */
+    subtitle?: string;
+    /**
+     * Localized badge text, e.g. "Recommended", "For beginners"; the badge is set by our config. Absent when there is none.
+     */
+    badge?: string;
     /**
      * 
      */
@@ -3634,7 +4418,7 @@ export interface OnrampPaymentMethod {
      */
     type: ExchangePaymentMethodType;
     /**
-     * Display name (e.g. "Card", "Apple Pay")
+     * Display name (e.g. "Card", "Apple Pay"), localized for generic types such as `card`
      */
     name: string;
     /**
@@ -3642,9 +4426,28 @@ export interface OnrampPaymentMethod {
      */
     image: string;
     /**
+     * Localized subtitle, e.g. the settlement speed "Instant", "1–3 days", or "Buy from other users in Walt" for `p2p`. Absent when there is none.
+     */
+    subtitle?: string;
+    /**
+     * Localized badge text, e.g. "Recommended", "For beginners"; the badge is set by our config. Absent when there is none.
+     */
+    badge?: string;
+    /**
      * 
      */
     providers: Array<OnrampProvider>;
+    /**
+     * Amount to prefill, keyed by fiat (ISO 4217, as in `providers[].fiat`). Sent only
+     * to an install (`F`; `X-Wallet-ID` is not used) with a completed purchase: the next
+     * step of the ladder 20, 50, 100, 200, 300, 500, 1000, 2000, 3000 USD above its
+     * largest purchase (past 3000 the next multiple of 5000 USD), converted into the
+     * fiat, rounded up to a round number,
+     * and kept within this method's limits for it. A fiat that is absent keeps the
+     * client's own default.
+     * 
+     */
+    defaultAmounts?: { [key: string]: number; };
 }
 
 
@@ -3797,6 +4600,7 @@ export const Platform = {
     Ios: 'ios',
     Desktop: 'desktop',
     Web: 'web',
+    Extension: 'extension',
 } as const;
 export type Platform = typeof Platform[keyof typeof Platform];
 
@@ -3813,13 +4617,68 @@ export interface PrepareCrossSwapRouteRequest {
     /**
      * Skip building the transaction on the aggregator side and
      * return a deposit descriptor instead. Send false to get the
-     * built transaction back.
+     * built transaction back. Routes paid by a contract call are
+     * always built.
      * 
      */
     disableBuildTx?: boolean;
+    /**
+     * The battery pays the gas of this swap from the TON chain (any source
+     * asset). Omniston then returns the gas the swap does not spend to the
+     * battery's `excess_account` (read from the battery's `/config`), and the
+     * battery credits it back as charges. Without the flag the gas goes back
+     * to `sender_address`: right when the wallet paid, but a battery-paid
+     * swap then leaves the user with GRAM bought by charges. Other
+     * aggregators ignore it.
+     * 
+     */
+    batteryPaysGas?: boolean;
 }
 
 
+/**
+ * 
+ * @export
+ * @interface PrepareCrossSwapRouteV3Request
+ */
+export interface PrepareCrossSwapRouteV3Request {
+    /**
+     * 
+     */
+    approvalMode?: CrossSwapApprovalMode;
+    /**
+     * The battery pays the gas of this swap from the TON chain (any source
+     * asset). Omniston then returns the gas the swap does not spend to the
+     * battery's `excess_account` (read from the battery's `/config`), and the
+     * battery credits it back as charges. Without the flag the gas goes back
+     * to `sender_address`: right when the wallet paid, but a battery-paid
+     * swap then leaves the user with GRAM bought by charges. Other
+     * aggregators ignore it.
+     * 
+     */
+    batteryPaysGas?: boolean;
+}
+
+
+/**
+ * The protocol that issued a DeFi token (a lending deposit, a vault share, an LP).
+ * Such a token's `image` is its underlying's (when the underlying has one), and the
+ * client draws this badge over it. Absent for tokens with an icon of their own
+ * (stETH, USDe) and for every other asset.
+ * 
+ * @export
+ * @interface ProtocolBadge
+ */
+export interface ProtocolBadge {
+    /**
+     * The protocol's display name (Aave, Morpho).
+     */
+    name: string;
+    /**
+     * Square protocol icon, 96x96 webp with transparency.
+     */
+    image: string;
+}
 
 /**
  * 
@@ -3904,20 +4763,41 @@ export interface StonFiTrade {
 /**
  * 
  * @export
- * @interface SubmitCrossSwapPayloadRequest
+ * @interface SubmitCrossSwapRoute200Response
  */
-export interface SubmitCrossSwapPayloadRequest {
+export interface SubmitCrossSwapRoute200Response {
     /**
-     * Signed payload (base64 or hex, format depends on payload_type)
+     * The relayer's id of the transaction.
      */
-    signedPayload: string;
+    transactionId: string;
     /**
-     * 
+     * The relayer's state of it.
      */
-    broadcastMode: CrossSwapBroadcastMode;
+    state: string;
+    /**
+     * The Polygon transaction, once it has one.
+     */
+    transactionHash?: string;
 }
-
-
+/**
+ * 
+ * @export
+ * @interface SubmitCrossSwapRouteRequest
+ */
+export interface SubmitCrossSwapRouteRequest {
+    /**
+     * The owner's `eth_signTypedData_v4` signature, r || s || v.
+     */
+    signature: string;
+    /**
+     * `message.nonce` of the payload, as signed.
+     */
+    nonce: string;
+    /**
+     * `message.deadline` of the payload, as signed.
+     */
+    deadline: number;
+}
 /**
  * 
  * @export

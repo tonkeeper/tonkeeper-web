@@ -2,7 +2,7 @@ import { isUserCancellation } from '@tonkeeper/core/dist/errors/UserCancelledErr
 
 import { useTranslation } from './translation';
 import { useCallback, useEffect } from 'react';
-import { notifyError } from '../components/transfer/common';
+import { NotifyErrorOptions, notifyError } from '../components/transfer/common';
 import { useAppSdk } from './appSdk';
 
 export function useToast() {
@@ -45,5 +45,8 @@ export function useToastMutationError() {
 export const useNotifyErrorHandle = () => {
     const sdk = useAppSdk();
     const { t } = useTranslation();
-    return useCallback((e: unknown) => notifyError(sdk, t, e), [sdk, t]);
+    return useCallback(
+        (e: unknown, options?: NotifyErrorOptions) => notifyError(sdk, t, e, options),
+        [sdk, t]
+    );
 };

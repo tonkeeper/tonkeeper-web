@@ -1018,8 +1018,13 @@ export const useAddSignerWallet = () => {
     return useMutation<
         AccountTonOnly,
         Error,
-        { publicKey: string | null; name: string | null; source: 'qr' | 'deeplink' }
-    >(async ({ publicKey, name, source }) => {
+        {
+            publicKey: string | null;
+            name: string | null;
+            source: 'qr' | 'deeplink';
+            activate?: boolean;
+        }
+    >(async ({ publicKey, name, source, activate = true }) => {
         if (publicKey === null) {
             sdk.topMessage('Missing public key');
             navigate(AppRoute.home);
@@ -1035,11 +1040,31 @@ export const useAddSignerWallet = () => {
             source === 'deeplink' ? 'signer-deeplink' : 'signer'
         );
         await accountsStorage.addAccountToState(newAccount);
-        await accountsStorage.setActiveAccountId(newAccount.id);
+        if (activate) {
+            await accountsStorage.setActiveAccountId(newAccount.id);
+        }
         await client.invalidateQueries([QueryKey.account]);
         navigate(AppRoute.home);
         return newAccount;
     });
+};
+
+export const useSignerLinkPreview = (publicKey: string | null, name: string | null) => {
+    const context = useAppContext();
+    const sdk = useAppSdk();
+    return useQuery<AccountTonOnly, Error>(
+        [QueryKey.account, 'signer-link-preview', publicKey, name],
+        () =>
+            accountBySignerLink(
+                context,
+                Network.MAINNET,
+                sdk.storage,
+                publicKey!,
+                name,
+                'signer-deeplink'
+            ),
+        { enabled: publicKey !== null, retry: false }
+    );
 };
 
 export const useAddTonWalletVersionToAccount = () => {

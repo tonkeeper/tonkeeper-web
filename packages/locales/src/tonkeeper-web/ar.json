@@ -1150,6 +1150,7 @@
     "send_fee_charges_other": "%{count} شحنة",
     "send_fee_choose_method": "اختر الطريقة",
     "send_failed": "فشلت المعاملة",
+    "send_pending_previous_transaction": "انتظر حتى تكتمل معاملتك السابقة",
     "send_may_have_been_sent": "قد يكون التحويل قد أُرسل. تحقق من السجل قبل إرساله مرة أخرى.",
     "send_fee_changed": "أصبحت الرسوم الآن %{fee}. راجعها ثم أكّد مرة أخرى.",
     "send_insufficient_funds_title": "رصيد غير كافٍ",
@@ -1181,6 +1182,7 @@
     "multichain_swap_quote_fetching": "جارٍ الحصول على السعر",
     "multichain_swap_quote_unavailable": "تعذّر الحصول على عرض سعر. غيّر المبلغ",
     "multichain_swap_quote_refresh_failed": "تعذّر تحديث عرض السعر. تحقق من اتصالك وحاول مرة أخرى",
+    "multichain_swap_operation_refused": "قد تكون هذه المعاملة خطيرة",
     "multichain_swap_provider_error_asset_not_supported": "هذا الرمز غير متاح للتبديل",
     "multichain_swap_provider_error_country_blocked": "التبديل غير متاح في منطقتك.",
     "multichain_swap_provider_error_min_amount_not_met": "المبلغ صغير جدًا للتبديل. جرّب مبلغًا أكبر.",
@@ -1686,5 +1688,14 @@
     "two_fa_security_stale_title": "إدخال إضافة مصادقة ثنائية غير معروف",
     "two_fa_security_stale_description": "أزله للحفاظ على أمان المحفظة.",
     "two_fa_security_remove_entry_button": "إزالة الإدخال",
-    "two_fa_security_switch_wallet_button": "تبديل المحفظة"
+    "two_fa_security_switch_wallet_button": "تبديل المحفظة",
+    "signer_link_title": "إضافة حساب Signer",
+    "signer_link_name": "الاسم",
+    "signer_link_address": "العنوان",
+    "signer_link_note": "هذا حساب Signer للمراقبة فقط. توقّع المعاملات في تطبيق Signer. لن يصبح حسابك النشط.",
+    "signer_link_already_added": "حساب Signer هذا مضاف بالفعل.",
+    "signer_link_invalid": "رابط Signer هذا غير صالح.",
+    "signer_link_confirm": "إضافة حساب",
+    "signer_link_close": "إغلاق",
+    "settings_open_in_separate_window": "فتح في نافذة منفصلة"
 }

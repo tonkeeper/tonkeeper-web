@@ -4,6 +4,7 @@ import { PerpsMarketsSort } from '@tonkeeper/core/dist/service/perps/perpsMarket
 import { TradingAssetsFilter } from '@tonkeeper/core/dist/service/tradingService';
 
 import { ModalCenterError, ModalCenterState } from '../../../../components/shared/ModalCenterState';
+import { usePerpsTradingDataErrorReport } from '../../../../hooks/analytics/perps';
 import { useTranslation } from '../../../../hooks/translation';
 import IcExclamationmarkCircle28 from '../../../../icons/components/IcExclamationmarkCircle28';
 import IcMagnifyingGlass28 from '../../../../icons/components/IcMagnifyingGlass28';
@@ -42,6 +43,8 @@ export const PerpsSearchScreen: FC<{ compact: boolean }> = ({ compact }) => {
         ASSET_CLASS_FILTERS.find(f => f.value === filter)?.labelKey ?? 'perps_filter_all';
     const showError = markets === undefined && isError;
     const showEmpty = markets?.length === 0;
+    const listSource = query ? 'search' : 'markets';
+    usePerpsTradingDataErrorReport(listSource, showError);
 
     const content = () => {
         if (showError) {
@@ -74,6 +77,7 @@ export const PerpsSearchScreen: FC<{ compact: boolean }> = ({ compact }) => {
                     isFetchingNextPage={isFetchingNextPage}
                     fetchNextPage={fetchNextPage}
                     refetch={refetch}
+                    from={listSource}
                 />
             </section>
         );

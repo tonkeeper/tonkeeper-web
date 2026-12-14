@@ -12,6 +12,11 @@ import {
 import { handlePopUpConnection } from './libs/service/backgroundPopUpService';
 import { subscriptionProxyNotifications } from './libs/service/backgroundProxyService';
 import { customPopupManager } from './libs/background/custom-popup-manager';
+import { ExtensionStorage } from './libs/storage';
+import { AppKey } from '@tonkeeper/core/dist/Keys';
+import { getExtensionOpenInWindow } from '@tonkeeper/core/dist/service/extensionWindowModeService';
+
+const DEFAULT_POPUP_PAGE = 'index.html?source=default_popup';
 
 async function getShouldOpenSystemPopup() {
     try {
@@ -36,10 +41,11 @@ async function getShouldOpenSystemPopup() {
 
 /**
  * Chrome (114+) renders the app as a full-height side panel opened by the
- * toolbar icon. `action.default_popup` is unset in the Chrome manifest, so the
- * click is handled natively by the panel behavior. Browsers without the API
- * (Firefox keeps `default_popup`; older Chromium falls through to `onClicked`)
- * use the legacy separate-window flow.
+ * toolbar icon, unless the user chose the separate window. In that mode the
+ * toolbar icon opens the default popup page, which sends `DECIDE_MODE` and so
+ * gets the full-screen fallback of `getShouldOpenSystemPopup`. Browsers without
+ * the API (Firefox keeps `default_popup`; older Chromium falls through to
+ * `onClicked`) always use the separate-window flow.
  */
 const sidePanel = (
     globalThis as {
@@ -50,7 +56,21 @@ const sidePanel = (
 ).chrome?.sidePanel;
 
 if (sidePanel) {
-    sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(console.error);
+    const storage = new ExtensionStorage();
+    const applyOpenMode = (openInWindow: boolean) =>
+        Promise.all([
+            sidePanel.setPanelBehavior({ openPanelOnActionClick: !openInWindow }),
+            browser.action.setPopup({ popup: openInWindow ? DEFAULT_POPUP_PAGE : '' })
+        ]).catch(console.error);
+
+    getExtensionOpenInWindow(storage).then(applyOpenMode, () => applyOpenMode(false));
+
+    browser.storage.onChanged.addListener((changes, areaName) => {
+        const change = changes[AppKey.EXTENSION_OPEN_IN_WINDOW];
+        if (areaName === 'local' && change) {
+            applyOpenMode(change.newValue === true);
+        }
+    });
 } else {
     browser.action.onClicked.addListener(() => customPopupManager.openPopup('icon-click'));
 }

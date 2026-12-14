@@ -197,7 +197,10 @@ export const useOpenPerpsDeeplink = () => {
             if (!isPerpsEnabled) {
                 return;
             }
-            markPerpsEntry(params.entryPoint ?? 'other');
+            markPerpsEntry(
+                params.entryPoint ?? 'other',
+                params.ticker !== undefined || params.marketId !== undefined
+            );
             if (params.ticker !== undefined) {
                 navigate(perpsMarketPath(params.ticker));
                 return;

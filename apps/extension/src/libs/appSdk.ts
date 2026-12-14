@@ -65,6 +65,8 @@ export class ExtensionAppSdk extends BaseApp implements IAppSdk {
 
     linksInterceptorAvailable = true;
 
+    openInSeparateWindowAvailable = extensionType === 'Chrome';
+
     ledgerConnectionPage = LedgerConnectionPageManage.create();
 
     addWalletPage = new AddWalletPageManage();

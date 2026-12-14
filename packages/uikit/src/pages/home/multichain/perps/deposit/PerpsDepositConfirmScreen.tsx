@@ -4,6 +4,8 @@ import BigNumber from 'bignumber.js';
 import {
     perpsDepositPaymentErrorType,
     perpsDepositRefusalErrorType,
+    perpsConfirmClosedState,
+    perpsPaymentBackendCode,
     PerpsDepositSourceScreen
 } from '@tonkeeper/core/dist/analytics/perps';
 import { FiatCurrencies } from '@tonkeeper/core/dist/entries/fiat';
@@ -31,7 +33,9 @@ import {
     useNativeAsset
 } from '../../../../../components/transfer/multichain/SendConfirmShell';
 import {
+    perpsUsdValue,
     usePerpsAnalytics,
+    usePerpsDepositClosedReport,
     usePerpsDepositFailedReport
 } from '../../../../../hooks/analytics/perps';
 import { useAppContext } from '../../../../../hooks/appContext';
@@ -155,6 +159,8 @@ export const PerpsDepositConfirmScreen: FC<{
     awaitingRegistration?: boolean;
     /** Where the deposit flow was opened from. */
     source: PerpsDepositSourceScreen;
+    /** The price of one US dollar in the user's fiat, as the amount screen reads it. */
+    dollarPrice?: BigNumber;
 }> = ({
     isOpen,
     onClose,
@@ -164,7 +170,8 @@ export const PerpsDepositConfirmScreen: FC<{
     amount,
     registration,
     awaitingRegistration,
-    source
+    source,
+    dollarPrice
 }) => {
     const { t } = useTranslation();
     const { fiat } = useAppContext();
@@ -175,6 +182,7 @@ export const PerpsDepositConfirmScreen: FC<{
     const state = usePerpsDepositReview(asset, amount, busy, registration, awaitingRegistration);
     const [payError, setPayError] = useState<string>();
     const [payRegionRefused, setPayRegionRefused] = useState(false);
+    const [passcodeCancelled, setPasscodeCancelled] = useState(false);
     const [requoted, setRequoted] = useState<{
         review: PerpsDepositReview;
         requote: PerpsDepositRequote;
@@ -221,8 +229,19 @@ export const PerpsDepositConfirmScreen: FC<{
             ? perpsDepositRefusalErrorType(state.refusal)
             : feeShortage
             ? 'insufficient_network_fee'
-            : undefined
+            : undefined,
+        {
+            assetId: asset.assetId,
+            refusal: state.kind === 'refused' ? state.refusal : undefined,
+            balanceUsd: perpsUsdValue(
+                asset.balance,
+                asset.price,
+                dollarPrice ?? new BigNumber(NaN)
+            ),
+            amountUsd: perpsUsdValue(amount, asset.price, dollarPrice ?? new BigNumber(NaN))
+        }
     );
+    const reportClosed = usePerpsDepositClosedReport('confirm', asset.assetId);
 
     const refusalText =
         state.kind !== 'refused'
@@ -240,6 +259,7 @@ export const PerpsDepositConfirmScreen: FC<{
     const onConfirm = async () => {
         if (!reviewed) return;
         setPayError(undefined);
+        setPasscodeCancelled(false);
         try {
             const outcome = await pay.mutateAsync({
                 review: reviewed,
@@ -256,7 +276,17 @@ export const PerpsDepositConfirmScreen: FC<{
         } catch (e) {
             sdk.hapticNotification('error');
             const errorType = perpsDepositPaymentErrorType(e);
-            if (errorType) void analytics.depositFailed('confirm', errorType);
+            if (errorType) {
+                void analytics.depositFailed('confirm', errorType, {
+                    assetId: asset.assetId,
+                    backendCode: perpsPaymentBackendCode(e)
+                });
+            } else if (
+                e instanceof UserCancelledError ||
+                (e as Error)?.message === 'Cancel auth request'
+            ) {
+                setPasscodeCancelled(true);
+            }
             if (e instanceof PerpsDepositServiceError && e.kind === 'requoted' && e.requote) {
                 setRequoted({ review: reviewed, requote: e.requote });
                 setPayError(paymentErrorText(e, feeSymbol, t));
@@ -268,6 +298,13 @@ export const PerpsDepositConfirmScreen: FC<{
             }
             setPayError(paymentErrorText(e, feeSymbol, t));
         }
+    };
+
+    const closeUnpaid = () => {
+        if (!busy) {
+            void reportClosed(perpsConfirmClosedState(passcodeCancelled, !!error));
+        }
+        onClose();
     };
 
     const credited = review
@@ -286,7 +323,7 @@ export const PerpsDepositConfirmScreen: FC<{
     return (
         <Modal
             isOpen={isOpen}
-            onClose={onClose}
+            onClose={closeUnpaid}
             onBack={busy ? undefined : onBack}
             variant="content"
         >

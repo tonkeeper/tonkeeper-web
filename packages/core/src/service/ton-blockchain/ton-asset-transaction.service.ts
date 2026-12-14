@@ -20,6 +20,13 @@ export type TransferParams =
           to: string;
           amount: AssetAmount<TonAsset>;
           isMax?: boolean;
+          /**
+           * Set while estimating a max jetton send that pays its commission in
+           * the same jetton: the amount is the whole balance and the sender
+           * subtracts the commission before signing, so the commission is not
+           * added to the required jetton balance.
+           */
+          commissionFromAmount?: boolean;
           payload?: MessagePayloadParam;
       }
     | {
@@ -36,11 +43,11 @@ export class TonAssetTransactionService {
         if (this.isExtraCurrency(params)) {
             return this.estimateExtraCurrency(sender, params);
         }
-        if (this.isJettonTransfer(params)) {
-            return this.estimateJetton(sender, params);
-        } else {
-            return this.estimateTon(sender, params);
-        }
+        const estimation = this.isJettonTransfer(params)
+            ? await this.estimateJetton(sender, params)
+            : await this.estimateTon(sender, params);
+        await this.checkTransferPossibility(sender, params, estimation);
+        return estimation;
     }
 
     private async estimateExtraCurrency(
@@ -330,7 +337,10 @@ export class TonAssetTransactionService {
                 requiredTonBalance = (requiredTonBalance || new BigNumber(0)).plus(
                     getTonEstimationTonFee(estimation)
                 );
-            } else if (estimation.fee.extra.asset.id === this.getTransferAsset(params).id) {
+            } else if (
+                estimation.fee.extra.asset.id === this.getTransferAsset(params).id &&
+                !(!Array.isArray(params) && params.commissionFromAmount)
+            ) {
                 requiredJettonBalance = (requiredJettonBalance || new BigNumber(0)).plus(
                     estimation.fee.extra.weiAmount
                 );

@@ -14,8 +14,10 @@ import {
     DefaultApi,
     EmulationApi,
     GaslessEstimation,
-    MessageConsequences
+    MessageConsequences,
+    ResponseError
 } from '../../../../batteryApi';
+import { NotEnoughGaslessBalanceError } from '../../../../errors/NotEnoughGaslessBalanceError';
 import { WalletOutgoingMessage } from '../../encoder/types';
 import { GaslessMessageSender } from '../gasless-message-sender';
 
@@ -136,6 +138,31 @@ describe('GaslessMessageSender', () => {
             '12000'
         );
         expect(estimation.event?.actions).toEqual([jettonTransferAction(recipient)]);
+    });
+
+    it('reports a Battery 400 as a gasless method the jetton balance cannot pay', async () => {
+        const { sender, estimateGaslessCost } = setup();
+        estimateGaslessCost.mockRejectedValue(
+            new ResponseError(
+                new Response(null, { status: 400 }),
+                'Response returned an error code'
+            )
+        );
+
+        await expect(sender.estimate(outgoing)).rejects.toBeInstanceOf(
+            NotEnoughGaslessBalanceError
+        );
+    });
+
+    it('passes other Battery errors through', async () => {
+        const { sender, estimateGaslessCost } = setup();
+        const failure = new ResponseError(
+            new Response(null, { status: 500 }),
+            'Response returned an error code'
+        );
+        estimateGaslessCost.mockRejectedValue(failure);
+
+        await expect(sender.estimate(outgoing)).rejects.toBe(failure);
     });
 
     it('signs the confirmed commission and sends through the Battery', async () => {

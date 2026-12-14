@@ -1142,6 +1142,7 @@
     "send_fee_charges_other": "%{count} lần sạc",
     "send_fee_choose_method": "Chọn phương thức",
     "send_failed": "Giao dịch thất bại",
+    "send_pending_previous_transaction": "Hãy đợi giao dịch trước của bạn hoàn tất",
     "send_may_have_been_sent": "Giao dịch có thể đã được gửi. Hãy kiểm tra lịch sử trước khi gửi lại.",
     "send_fee_changed": "Phí hiện là %{fee}. Hãy kiểm tra và xác nhận lại.",
     "send_insufficient_funds_title": "Không đủ tiền",
@@ -1173,6 +1174,7 @@
     "multichain_swap_quote_fetching": "Đang lấy báo giá",
     "multichain_swap_quote_unavailable": "Không thể lấy báo giá. Hãy thay đổi số tiền",
     "multichain_swap_quote_refresh_failed": "Không thể cập nhật báo giá. Hãy kiểm tra kết nối và thử lại",
+    "multichain_swap_operation_refused": "Giao dịch này có thể nguy hiểm",
     "multichain_swap_provider_error_asset_not_supported": "Token này không khả dụng để hoán đổi",
     "multichain_swap_provider_error_country_blocked": "Hoán đổi không khả dụng tại khu vực của bạn.",
     "multichain_swap_provider_error_min_amount_not_met": "Số tiền quá nhỏ để hoán đổi. Hãy thử số tiền lớn hơn.",
@@ -1668,5 +1670,14 @@
     "two_fa_security_stale_title": "Mục plugin 2FA không rõ",
     "two_fa_security_stale_description": "Hãy xóa mục này để giữ ví an toàn.",
     "two_fa_security_remove_entry_button": "Xóa mục",
-    "two_fa_security_switch_wallet_button": "Đổi ví"
+    "two_fa_security_switch_wallet_button": "Đổi ví",
+    "signer_link_title": "Thêm tài khoản Signer",
+    "signer_link_name": "Tên",
+    "signer_link_address": "Địa chỉ",
+    "signer_link_note": "Đây là tài khoản Signer chỉ để theo dõi. Bạn ký giao dịch trong ứng dụng Signer. Tài khoản này sẽ không trở thành tài khoản đang dùng.",
+    "signer_link_already_added": "Tài khoản Signer này đã được thêm.",
+    "signer_link_invalid": "Liên kết Signer này không hợp lệ.",
+    "signer_link_confirm": "Thêm tài khoản",
+    "signer_link_close": "Đóng",
+    "settings_open_in_separate_window": "Mở trong cửa sổ riêng"
 }

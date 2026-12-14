@@ -15,6 +15,7 @@ import {
 import { TonEstimation } from '@tonkeeper/core/dist/entries/send';
 import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBalanceError';
 import { NotEnoughBatteryBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBatteryBalanceError';
+import { NotEnoughGaslessBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughGaslessBalanceError';
 import { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
 import { multichainApiWalletCredentials } from '@tonkeeper/core/dist/service/chainkit/walletAuthService';
 import { JettonEncoder } from '@tonkeeper/core/dist/service/ton-blockchain/encoder/jetton-encoder';
@@ -131,10 +132,11 @@ export interface MultichainJettonTransferParams {
     comment?: string;
 }
 
-const transferParams = (params: MultichainJettonTransferParams) => ({
+const transferParams = (params: MultichainJettonTransferParams, estimating = false) => ({
     to: params.toAddress,
     amount: new AssetAmount({ asset: params.asset, weiAmount: params.amount.toString() }),
     isMax: params.isMax,
+    commissionFromAmount: estimating && params.isMax,
     payload: params.comment ? ({ type: 'comment', value: params.comment } as const) : undefined
 });
 
@@ -163,18 +165,21 @@ export interface MultichainJettonFeeEstimate {
  * side by side. Insufficiency mirrors the native rules: the chain coin
  * must cover the fee plus the jetton-transfer forward amount, battery
  * needs at least the estimated charges, and a gasless fee that eats the
- * whole amount is unusable.
+ * whole amount, or more than the jetton balance, is unusable.
  */
 export const useMultichainJettonFeeEstimates = ({
     params,
     methods,
     tonBalance,
+    jettonBalance,
     enabled
 }: {
     params: MultichainJettonTransferParams | undefined;
     methods: MultichainJettonFeeMethod[] | undefined;
     /** Chain-coin balance of the sending TON wallet, in nanotons. */
     tonBalance: BigNumber | undefined;
+    /** Balance of the sent jetton, in its smallest unit. */
+    jettonBalance: BigNumber | undefined;
     enabled: boolean;
 }): MultichainJettonFeeEstimate[] => {
     const transferService = useTonAssetTransferService();
@@ -219,7 +224,7 @@ export const useMultichainJettonFeeEstimates = ({
                 const getSender = senderOf(method);
                 if (!getSender) throw new Error('Fee method is not ready');
                 const sender = await getSender();
-                const transfer = transferParams(params!);
+                const transfer = transferParams(params!, true);
                 try {
                     return {
                         estimation: await transferService.estimate(sender, transfer),
@@ -262,7 +267,8 @@ export const useMultichainJettonFeeEstimates = ({
         // can't cover; that is a disabled row, not a broken estimate.
         const shortBalance =
             q?.error instanceof NotEnoughBalanceError ||
-            q?.error instanceof NotEnoughBatteryBalanceError;
+            q?.error instanceof NotEnoughBatteryBalanceError ||
+            q?.error instanceof NotEnoughGaslessBalanceError;
         let insufficient = shortBalance;
         if (q?.data?.shortBalance) {
             insufficient = true;
@@ -278,7 +284,12 @@ export const useMultichainJettonFeeEstimates = ({
                     !!batteryBalance &&
                     batteryBalance.batteryUnitsBalance.lt(estimation.fee.charges);
             } else if (estimation.fee.type === 'ton-asset' && params) {
-                insufficient = estimation.fee.extra.weiAmount.gte(params.amount.toString());
+                const amount = new BigNumber(params.amount.toString());
+                const commission = estimation.fee.extra.weiAmount;
+                insufficient = params.isMax
+                    ? commission.gte(amount)
+                    : commission.gte(amount) ||
+                      (!!jettonBalance && amount.plus(commission).gt(jettonBalance));
             }
         }
         return {
@@ -356,4 +367,18 @@ export const useMultichainJettonSend = () => {
             return { hash };
         }
     );
+};
+
+/**
+ * The amount a transfer actually sends with the selected fee method: a max
+ * send paid in the jetton itself leaves the commission out of the amount.
+ */
+export const jettonAmountToSend = (
+    params: MultichainJettonTransferParams,
+    estimation: TonEstimation
+): bigint => {
+    if (!params.isMax || estimation.fee.type !== 'ton-asset') return params.amount;
+    if (estimation.fee.extra.asset.id !== params.asset.id) return params.amount;
+    const net = params.amount - BigInt(estimation.fee.extra.weiAmount.toFixed(0));
+    return net > 0n ? net : params.amount;
 };

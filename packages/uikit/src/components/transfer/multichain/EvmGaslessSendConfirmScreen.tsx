@@ -30,6 +30,7 @@ import { parseAssetIdHead } from '../../../pages/home/multichain/multichain-util
 import {
     FeeMethodEstimate,
     RelayedSendConfirm,
+    emptyCoinShortfall,
     isSendStarted,
     SendConfirmScreenProps,
     ShellSend,
@@ -167,7 +168,14 @@ export const EvmGaslessSendConfirmScreen: FC<SendConfirmScreenProps> = props => 
         // When no method can pay, the coin shortfall tells the user what to add.
         const noneCanPay = estimates.every(e => e.insufficient);
         const method = noneCanPay ? coinMethod : byKey.get(selected.key);
-        if (method?.kind !== 'coin' || !method.insufficient || !nativeAsset) return undefined;
+        if (method?.kind !== 'coin' || !method.insufficient) return undefined;
+        if (!nativeAsset) {
+            return emptyCoinShortfall(
+                state.asset.assetId,
+                new BigNumber(method.fee.toString()).shiftedBy(-method.decimals),
+                method.symbol
+            );
+        }
         const required = new BigNumber(
             (isCoin ? method.fee + sentAmountFor(method) : method.fee).toString()
         ).shiftedBy(-nativeAsset.decimals);

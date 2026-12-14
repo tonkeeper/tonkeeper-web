@@ -465,6 +465,16 @@ full model set. To regenerate against a feature branch instead of `main`, set
 SWAPS_BACKEND_BRANCH=multichain-ramps yarn workspace @tonkeeper/core generate:swapsApi
 ```
 
+To generate from a local copy of the spec instead (for example the mobile repo's
+`shared/api/swap.yaml`, which leads the backend's `main`), put the file inside `packages/core` and
+set `SWAPS_SPEC_FILE` to its path there. No `GITHUB_TOKEN` is needed. `resource/swap.local.yaml` is
+gitignored for this:
+
+```sh
+cp <mobile repo>/shared/api/swap.yaml packages/core/resource/swap.local.yaml
+SWAPS_SPEC_FILE=resource/swap.local.yaml yarn workspace @tonkeeper/core generate:swapsApi
+```
+
 `generate:batteryApi` reads the spec from the `dev` branch of mobile_private, the copy the native
 apps sync from the backend; `BATTERY_SPEC_BRANCH` picks another branch.
 

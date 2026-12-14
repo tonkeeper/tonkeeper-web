@@ -1,8 +1,23 @@
 import { useCallback } from 'react';
 import { EvmGaslessError } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessRelayer';
+import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBalanceError';
+import { NotEnoughBatteryBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBatteryBalanceError';
+import {
+    HttpBodyError,
+    safeHttpReason,
+    BATTERY_PENDING_MESSAGES_ERROR_KEY
+} from '@tonkeeper/core/dist/utils/httpError';
 import { chainKitFailureOf } from '@tonkeeper/core/dist/service/chainkit/chainKitErrors';
+import { SwapOperationRefusedError } from '@tonkeeper/core/dist/service/chainkit/multichainSwapOperation';
 
 import { useTranslation } from '../../../hooks/translation';
+
+const httpBodyErrorOf = (error: unknown): HttpBodyError | undefined => {
+    for (let depth = 0, e = error; depth < 4 && e; depth++, e = (e as { cause?: unknown }).cause) {
+        if (e instanceof HttpBodyError) return e;
+    }
+    return undefined;
+};
 
 /**
  * A failure after which the transfer may be on chain: it is never offered again, so a second
@@ -22,11 +37,28 @@ export const useSendFailureText = () => {
             if (isSendFinalError(error)) {
                 return t('send_may_have_been_sent');
             }
+            if (error instanceof SwapOperationRefusedError) {
+                return t('multichain_swap_operation_refused');
+            }
             if (error instanceof EvmGaslessError && error.kind === 'repriced') {
                 return t('send_fee_changed', { fee: error.reason });
             }
             if (error instanceof EvmGaslessError && error.kind === 'rejected' && error.reason) {
                 return error.reason;
+            }
+            if (error instanceof NotEnoughBalanceError) {
+                return t('send_screen_steps_amount_insufficient_balance');
+            }
+            if (error instanceof NotEnoughBatteryBalanceError) {
+                return t(error.translate);
+            }
+            const http = httpBodyErrorOf(error);
+            if (http?.errorKey === BATTERY_PENDING_MESSAGES_ERROR_KEY) {
+                return t('send_pending_previous_transaction');
+            }
+            const reason = http && safeHttpReason(http);
+            if (reason) {
+                return `${t('send_failed')}. ${reason}`;
             }
             const failure = chainKitFailureOf(error);
             if (failure?.kind === 'insufficientFunds') {

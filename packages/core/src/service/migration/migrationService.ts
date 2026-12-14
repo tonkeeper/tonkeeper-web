@@ -5,6 +5,7 @@ import { CellSigner, TronSigner } from '../../entries/signer';
 import { TonWalletStandard } from '../../entries/wallet';
 import { UserCancelledError } from '../../errors/UserCancelledError';
 import { delay } from '../../utils/common';
+import { BATTERY_PENDING_MESSAGES_ERROR_KEY, readHttpErrorBody } from '../../utils/httpError';
 import { notNullish } from '../../utils/types';
 import {
     Configuration as BatteryConfiguration,
@@ -73,44 +74,6 @@ export class MigrationExecutionError extends Error {
         super(message);
         this.name = 'MigrationExecutionError';
     }
-}
-
-interface HttpErrorBody {
-    status: number;
-    message?: string;
-    errorKey?: string;
-}
-
-const httpErrorBodies = new WeakMap<object, Promise<HttpErrorBody>>();
-
-/**
- * The generated clients reject with "Response returned an error code" and
- * leave the status and the relay's own explanation on `error.response`.
- * Memoized per error because a response body can be read only once.
- */
-export function readHttpErrorBody(error: unknown): Promise<HttpErrorBody> | undefined {
-    const response = (error as { response?: unknown } | null)?.response as Response | undefined;
-    if (!response || typeof response.status !== 'number') {
-        return undefined;
-    }
-    const known = httpErrorBodies.get(error as object);
-    if (known) {
-        return known;
-    }
-    const body = (async (): Promise<HttpErrorBody> => {
-        try {
-            const json = JSON.parse(await response.text());
-            return {
-                status: response.status,
-                message: typeof json?.error === 'string' ? json.error : undefined,
-                errorKey: typeof json?.['error-key'] === 'string' ? json['error-key'] : undefined
-            };
-        } catch {
-            return { status: response.status };
-        }
-    })();
-    httpErrorBodies.set(error as object, body);
-    return body;
 }
 
 async function toMigrationExecutionError(
@@ -515,7 +478,6 @@ async function waitForWalletSeqno(
     return false;
 }
 
-const BATTERY_PENDING_MESSAGES_ERROR_KEY = 'err-gasless-pending-messages';
 const BATTERY_PENDING_RETRY_DELAYS_MS = [2000, 4000, 8000, 8000];
 
 /**

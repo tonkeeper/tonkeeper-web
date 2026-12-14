@@ -11,9 +11,10 @@ import {
     fetchCrossSwapConfig,
     normalizeCrossSwapAsset,
     preferredCrossSwapRoute,
+    prepareCrossSwapRoute,
     supportsExactOutput
 } from '../SwapService';
-import type { CrossSwapRoute } from '../../swapsApiGenerated';
+import type { CrossSwapQuotedRoute } from '../../swapsApiGenerated';
 
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -193,10 +194,8 @@ describe('fetchCrossSwapConfig', () => {
 });
 
 describe('crossSwapQuoteRequestOptions', () => {
-    it('leaves partner selection to the backend and asks for inline payloads', () => {
-        const options = crossSwapQuoteRequestOptions('eth/mainnet');
-        expect(options).not.toHaveProperty('aggregators');
-        expect(options.includePayload).toBe(true);
+    it('leaves partner selection to the backend', () => {
+        expect(crossSwapQuoteRequestOptions('eth/mainnet')).not.toHaveProperty('aggregators');
     });
 
     it('asks for a deposit address on every source but TON', () => {
@@ -259,10 +258,15 @@ describe('preferredCrossSwapRoute', () => {
     const now = Date.parse('2026-09-16T12:00:00Z');
     const route = (
         routeId: string,
-        aggregator: CrossSwapRoute['aggregator'],
+        aggregator: CrossSwapQuotedRoute['aggregator'],
         dateExpire = '2026-09-16T12:05:00Z'
-    ): CrossSwapRoute =>
-        ({ routeId, aggregator, dateExpire, tags: ['recommended'] } as unknown as CrossSwapRoute);
+    ): CrossSwapQuotedRoute =>
+        ({
+            routeId,
+            aggregator,
+            dateExpire,
+            tags: ['recommended']
+        } as unknown as CrossSwapQuotedRoute);
 
     it('prefers the live SwapsXYZ route over the first one', () => {
         const routes = [route('a', 'swapkit'), route('b', 'swapsxyz')];
@@ -291,5 +295,57 @@ describe('supportsExactOutput', () => {
         );
         expect(supportsExactOutput(asset(['swapsxyz']), asset(['omniston']))).toBe(false);
         expect(supportsExactOutput(asset([]), asset([]))).toBe(false);
+    });
+});
+
+describe('prepareCrossSwapRoute', () => {
+    const operation = {
+        id: 'route-1',
+        payloads: [
+            {
+                id: 'p1',
+                type: 'main',
+                chain_id: 'ton/mainnet',
+                version: 1,
+                amount_editable: true,
+                meta: { to: 'EQdest', value: '1000', state_init: 'te6c', custom_key: 1 }
+            }
+        ]
+    };
+    const body = {
+        route_id: 'route-1',
+        aggregator: 'omniston',
+        operation,
+        human_summary: {
+            action: 'swap',
+            spend_asset: 'ton/mainnet/coin',
+            spend_amount: '1000',
+            receive_asset: 'eth/mainnet/coin'
+        },
+        validation_status: 'validated',
+        date_expire: '2026-09-16T12:05:00Z'
+    };
+
+    it('posts to the v3 prepare endpoint and keeps the operation as the backend sent it', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(
+            new Response(JSON.stringify(body), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+            })
+        );
+        vi.stubGlobal('fetch', fetchMock);
+
+        const prepared = await prepareCrossSwapRoute(
+            'https://swap.tonkeeper.com',
+            'route-1',
+            'exact'
+        );
+
+        const [url, init] = fetchMock.mock.calls[0];
+        expect(String(url)).toContain('/v3/crosschain/routes/route-1/prepare');
+        expect(JSON.parse(String((init as RequestInit).body))).toEqual({ approval_mode: 'exact' });
+        expect(prepared.routeId).toBe('route-1');
+        expect(prepared.humanSummary.spendAsset).toBe('ton/mainnet/coin');
+        expect(prepared.operation).toEqual(operation);
     });
 });

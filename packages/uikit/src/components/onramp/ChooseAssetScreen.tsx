@@ -299,7 +299,7 @@ export const ChooseAssetScreen: FC<ChooseAssetScreenProps> = ({
             onClose={onClose}
             onBack={onBack}
             topBarTitle={t('add_funds_choose_asset_title')}
-            variant="content"
+            variant="list"
             mobileHeight="full"
         >
             <ChooseAssetContent {...contentProps} />

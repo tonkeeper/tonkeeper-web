@@ -74,7 +74,7 @@ import { IonReactMemoryRouter } from '@ionic/react-router';
 import { createIsolatedMemoryHistory } from '../../libs/isolated-memory-history';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { useAllChainsAssetsWithPrice } from '@tonkeeper/uikit/dist/state/home';
-import { MobileProWelcomePage } from '@tonkeeper/uikit/dist/mobile-pro-pages/MobileProWelcomePage';
+import StartScreen from '@tonkeeper/uikit/dist/pages/import/StartScreen';
 import { MobileProCreatePasswordPage } from '@tonkeeper/uikit/dist/mobile-pro-pages/MobileProCreatePasswordPage';
 import { useKeychainSecuritySettings } from '@tonkeeper/uikit/dist/state/password';
 import {
@@ -153,6 +153,7 @@ const NarrowContentBody: FC<{
 
     const { password } = useKeychainSecuritySettings();
     const accountQuery = useActiveAccountQuery();
+    const { pathname } = useLocation();
 
     if (lock) {
         return <NarrowContentInitialPagesLock />;
@@ -164,6 +165,13 @@ const NarrowContentBody: FC<{
 
     if (activeAccount.type === 'multichain') {
         return <NarrowContentMultichainRouting />;
+    }
+
+    // A legacy account lands on a multichain path when the multichain account
+    // it replaces signs out or is switched away. The Ionic outlet has no route
+    // for that path and would show an empty screen.
+    if (pathname.startsWith(MultichainRoute.home)) {
+        return <Navigate replace to={AppRoute.home} />;
     }
 
     return <NarrowContentAppRouting />;
@@ -341,7 +349,11 @@ const NarrowContentInitialPages: FC<{
     }, []);
 
     if (!accountIsCreated) {
-        return <MobileProWelcomePage />;
+        return (
+            <div className="box-border flex h-full w-full flex-col items-center justify-center bg-backgroundPage pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
+                <StartScreen />
+            </div>
+        );
     }
 
     return <MobileProCreatePasswordPage />;

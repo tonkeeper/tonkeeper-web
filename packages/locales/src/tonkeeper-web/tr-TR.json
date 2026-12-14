@@ -1117,6 +1117,7 @@
     "multichain_swap_quote_fetching": "Teklif alınıyor",
     "multichain_swap_quote_unavailable": "Teklif alınamadı. Tutarı değiştirin",
     "multichain_swap_quote_refresh_failed": "Teklif güncellenemedi. Bağlantınızı kontrol edip tekrar deneyin",
+    "multichain_swap_operation_refused": "Bu işlem tehlikeli olabilir",
     "multichain_swap_provider_error_asset_not_supported": "Bu token takas için kullanılamıyor",
     "multichain_swap_provider_error_country_blocked": "Takas bulunduğunuz bölgede kullanılamıyor.",
     "multichain_swap_provider_error_min_amount_not_met": "Tutar takas için çok küçük. Daha büyük bir tutar deneyin.",
@@ -1180,6 +1181,7 @@
     "wallet_onboarding_card_subtitle": "Adım adım öğrenin",
     "wallet_onboarding_card_title": "Cüzdanınızı kullanmaya başlayın",
     "send_failed": "İşlem başarısız",
+    "send_pending_previous_transaction": "Önceki işleminizin tamamlanmasını bekleyin",
     "send_may_have_been_sent": "Transfer gönderilmiş olabilir. Tekrar göndermeden önce geçmişi kontrol edin.",
     "send_fee_changed": "Ücret artık %{fee}. Kontrol edin ve tekrar onaylayın.",
     "send_insufficient_funds_title": "Yetersiz bakiye",
@@ -1675,5 +1677,14 @@
     "two_fa_security_stale_title": "Bilinmeyen 2FA eklenti kaydı",
     "two_fa_security_stale_description": "Cüzdanı güvende tutmak için kaydı kaldırın.",
     "two_fa_security_remove_entry_button": "Kaydı kaldır",
-    "two_fa_security_switch_wallet_button": "Cüzdan değiştir"
+    "two_fa_security_switch_wallet_button": "Cüzdan değiştir",
+    "signer_link_title": "Signer hesabı ekle",
+    "signer_link_name": "Ad",
+    "signer_link_address": "Adres",
+    "signer_link_note": "Bu, yalnızca izleme amaçlı bir Signer hesabıdır. İşlemleri Signer uygulamasında imzalarsınız. Etkin hesabınız olmayacak.",
+    "signer_link_already_added": "Bu Signer hesabı zaten eklenmiş.",
+    "signer_link_invalid": "Bu Signer bağlantısı geçerli değil.",
+    "signer_link_confirm": "Hesap ekle",
+    "signer_link_close": "Kapat",
+    "settings_open_in_separate_window": "Ayrı pencerede aç"
 }

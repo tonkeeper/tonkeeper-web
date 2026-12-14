@@ -1,3 +1,4 @@
+import { withHttpErrorBody } from '../../../utils/httpError';
 import { APIConfig } from '../../../entries/apis';
 import { BlockchainApi, EmulationApi } from '../../../tonApiV2';
 import BigNumber from 'bignumber.js';
@@ -87,11 +88,15 @@ export class LedgerMessageSender implements ISender {
     public async send(outgoing: WalletOutgoingMessage) {
         const externals = await this.toExternals(outgoing);
 
-        await new BlockchainApi(this.api.tonApiV2).sendBlockchainMessage({
-            sendBlockchainMessageRequest: {
-                batch: externals.map(message => message.toBoc().toString('base64'))
-            }
-        });
+        try {
+            await new BlockchainApi(this.api.tonApiV2).sendBlockchainMessage({
+                sendBlockchainMessageRequest: {
+                    batch: externals.map(message => message.toBoc().toString('base64'))
+                }
+            });
+        } catch (e) {
+            throw await withHttpErrorBody(e);
+        }
         return externals[0];
     }
 
@@ -175,9 +180,13 @@ export class LedgerMessageSender implements ISender {
     private toSenderObject(external: Cell) {
         return {
             send: async () => {
-                await new BlockchainApi(this.api.tonApiV2).sendBlockchainMessage({
-                    sendBlockchainMessageRequest: { boc: external.toBoc().toString('base64') }
-                });
+                try {
+                    await new BlockchainApi(this.api.tonApiV2).sendBlockchainMessage({
+                        sendBlockchainMessageRequest: { boc: external.toBoc().toString('base64') }
+                    });
+                } catch (e) {
+                    throw await withHttpErrorBody(e);
+                }
                 return external;
             },
             estimate: async (): Promise<TonEstimation> => {
@@ -317,11 +326,17 @@ export class LedgerMessageSender implements ISender {
 
         return {
             send: async () => {
-                await new BlockchainApi(this.api.tonApiV2).sendBlockchainMessage({
-                    sendBlockchainMessageRequest: {
-                        batch: externalMessages.map(message => message.toBoc().toString('base64'))
-                    }
-                });
+                try {
+                    await new BlockchainApi(this.api.tonApiV2).sendBlockchainMessage({
+                        sendBlockchainMessageRequest: {
+                            batch: externalMessages.map(message =>
+                                message.toBoc().toString('base64')
+                            )
+                        }
+                    });
+                } catch (e) {
+                    throw await withHttpErrorBody(e);
+                }
                 return externalMessages[0];
             },
             estimate: async (): Promise<TonEstimation> => {

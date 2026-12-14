@@ -107,9 +107,9 @@ app.on('activate', () => {
 // code. You can also put them in separate files and import them here.
 
 if (process.platform !== 'linux') {
-    watchDownloadedUpdates();
     // The app shows its own restart prompt for a downloaded update.
-    updateElectronApp({ logger: log, notifyUser: false });
+    const { stopUpdates } = updateElectronApp({ logger: log, notifyUser: false });
+    watchDownloadedUpdates(stopUpdates);
 }
 
 startUpdateCheck();

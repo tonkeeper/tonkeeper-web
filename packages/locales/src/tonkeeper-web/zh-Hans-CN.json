@@ -1136,6 +1136,7 @@
     "multichain_swap_quote_fetching": "正在获取报价",
     "multichain_swap_quote_unavailable": "无法获取报价。请更改金额",
     "multichain_swap_quote_refresh_failed": "无法更新报价。请检查网络连接后重试",
+    "multichain_swap_operation_refused": "此交易可能存在风险",
     "multichain_swap_provider_error_asset_not_supported": "此代币不支持兑换",
     "multichain_swap_provider_error_country_blocked": "您所在的地区不支持兑换。",
     "multichain_swap_provider_error_min_amount_not_met": "金额过小，无法兑换，请尝试更大的金额。",
@@ -1199,6 +1200,7 @@
     "wallet_onboarding_card_subtitle": "逐步学习",
     "wallet_onboarding_card_title": "开始使用您的钱包",
     "send_failed": "交易失败",
+    "send_pending_previous_transaction": "请等待上一笔交易完成",
     "send_may_have_been_sent": "转账可能已发送。再次发送前请先查看历史记录。",
     "send_fee_changed": "手续费现为 %{fee}。请确认后再次提交。",
     "send_insufficient_funds_title": "资金不足",
@@ -1692,5 +1694,14 @@
     "two_fa_security_stale_title": "未知的 2FA 插件条目",
     "two_fa_security_stale_description": "请移除该条目以确保钱包安全。",
     "two_fa_security_remove_entry_button": "移除条目",
-    "two_fa_security_switch_wallet_button": "切换钱包"
+    "two_fa_security_switch_wallet_button": "切换钱包",
+    "signer_link_title": "添加 Signer 账户",
+    "signer_link_name": "名称",
+    "signer_link_address": "地址",
+    "signer_link_note": "这是仅观察的 Signer 账户。交易需在 Signer 应用中签名。它不会成为当前活跃账户。",
+    "signer_link_already_added": "此 Signer 账户已添加。",
+    "signer_link_invalid": "此 Signer 链接无效。",
+    "signer_link_confirm": "添加账户",
+    "signer_link_close": "关闭",
+    "settings_open_in_separate_window": "在独立窗口中打开"
 }

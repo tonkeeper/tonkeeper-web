@@ -5383,7 +5383,7 @@ __metadata:
     ts-loader: "npm:^9.2.2"
     ts-node: "npm:^10.0.0"
     typescript: "npm:^4.9.4"
-    update-electron-app: "npm:^3.0.0"
+    update-electron-app: "npm:^3.3.0"
     vitest: "npm:^3.2.4"
     webpack: "npm:^5.104.0"
   languageName: unknown
@@ -15138,7 +15138,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"is-url@npm:^1.1.0, is-url@npm:^1.2.4":
+"is-url@npm:^1.1.0":
   version: 1.2.4
   resolution: "is-url@npm:1.2.4"
   checksum: 10/100e74b3b1feab87a43ef7653736e88d997eb7bd32e71fd3ebc413e58c1cbe56269699c776aaea84244b0567f2a7d68dfaa512a062293ed2f9fdecb394148432
@@ -22434,14 +22434,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"update-electron-app@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "update-electron-app@npm:3.0.0"
+"update-electron-app@npm:^3.3.0":
+  version: 3.3.0
+  resolution: "update-electron-app@npm:3.3.0"
   dependencies:
     github-url-to-object: "npm:^4.0.4"
-    is-url: "npm:^1.2.4"
     ms: "npm:^2.1.1"
-  checksum: 10/d0d23e0629f430840980e759f0f7a8f2bd7238118e5bb44f62ea5f6434f5815ed121b29c295e7e9571ac91cac6cbf10ae435149d32498774d1b60896b3692eb0
+  checksum: 10/75ffae641a40ad49702de6bc5723b0a9e67934e3981509889b2ad5673e85ae0df887dda5d7de13f95757875956b3916b251d7fedfa2633e62fae21027ec5df37
   languageName: node
   linkType: hard
 

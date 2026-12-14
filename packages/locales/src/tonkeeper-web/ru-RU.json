@@ -1189,6 +1189,7 @@
     "multichain_swap_quote_fetching": "Получаем котировку",
     "multichain_swap_quote_unavailable": "Не удалось получить котировку. Измените сумму",
     "multichain_swap_quote_refresh_failed": "Не удалось обновить котировку. Проверьте подключение и повторите попытку",
+    "multichain_swap_operation_refused": "Эта транзакция может быть опасной",
     "multichain_swap_provider_error_asset_not_supported": "Этот токен недоступен для обмена",
     "multichain_swap_provider_error_country_blocked": "Обмен недоступен в вашем регионе.",
     "multichain_swap_provider_error_min_amount_not_met": "Слишком маленькая сумма для обмена. Попробуйте увеличить сумму.",
@@ -1252,6 +1253,7 @@
     "wallet_onboarding_card_subtitle": "Учитесь шаг за шагом",
     "wallet_onboarding_card_title": "Начните работу с кошельком",
     "send_failed": "Транзакция не удалась",
+    "send_pending_previous_transaction": "Дождитесь завершения предыдущей транзакции",
     "send_may_have_been_sent": "Перевод мог быть отправлен. Проверьте историю, прежде чем отправлять его снова.",
     "send_fee_changed": "Комиссия теперь %{fee}. Проверьте её и подтвердите снова.",
     "send_insufficient_funds_title": "Недостаточно средств",
@@ -1751,5 +1753,14 @@
     "two_fa_security_stale_title": "Неизвестная запись плагина 2FA",
     "two_fa_security_stale_description": "Удалите ее, чтобы кошелек оставался в безопасности.",
     "two_fa_security_remove_entry_button": "Удалить запись",
-    "two_fa_security_switch_wallet_button": "Сменить кошелек"
+    "two_fa_security_switch_wallet_button": "Сменить кошелек",
+    "signer_link_title": "Добавить аккаунт Signer",
+    "signer_link_name": "Имя",
+    "signer_link_address": "Адрес",
+    "signer_link_note": "Это аккаунт Signer только для просмотра. Транзакции подписываются в приложении Signer. Он не станет активным аккаунтом.",
+    "signer_link_already_added": "Этот аккаунт Signer уже добавлен.",
+    "signer_link_invalid": "Эта ссылка Signer недействительна.",
+    "signer_link_confirm": "Добавить аккаунт",
+    "signer_link_close": "Закрыть",
+    "settings_open_in_separate_window": "Открывать в отдельном окне"
 }

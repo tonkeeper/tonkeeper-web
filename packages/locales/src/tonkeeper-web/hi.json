@@ -1150,6 +1150,7 @@
     "send_fee_charges_other": "%{count} चार्ज",
     "send_fee_choose_method": "तरीका चुनें",
     "send_failed": "ट्रांज़ैक्शन विफल",
+    "send_pending_previous_transaction": "अपने पिछले ट्रांज़ैक्शन के पूरा होने तक प्रतीक्षा करें",
     "send_may_have_been_sent": "हो सकता है ट्रांसफ़र भेजा जा चुका हो। दोबारा भेजने से पहले इतिहास देखें।",
     "send_fee_changed": "शुल्क अब %{fee} है। इसे देखें और फिर से पुष्टि करें।",
     "send_insufficient_funds_title": "अपर्याप्त धनराशि",
@@ -1181,6 +1182,7 @@
     "multichain_swap_quote_fetching": "दर प्राप्त कर रहे हैं",
     "multichain_swap_quote_unavailable": "कोटेशन प्राप्त नहीं हो सका। राशि बदलें",
     "multichain_swap_quote_refresh_failed": "कोटेशन अपडेट नहीं हो सका। अपना कनेक्शन जांचें और फिर से प्रयास करें",
+    "multichain_swap_operation_refused": "यह ट्रांज़ैक्शन खतरनाक हो सकता है",
     "multichain_swap_provider_error_asset_not_supported": "यह टोकन स्वैप के लिए उपलब्ध नहीं है",
     "multichain_swap_provider_error_country_blocked": "आपके क्षेत्र में स्वैप उपलब्ध नहीं है।",
     "multichain_swap_provider_error_min_amount_not_met": "स्वैप के लिए राशि बहुत कम है। अधिक राशि आज़माएँ।",
@@ -1678,5 +1680,14 @@
     "two_fa_security_stale_title": "अज्ञात 2FA प्लगइन प्रविष्टि",
     "two_fa_security_stale_description": "वॉलेट सुरक्षित रखने के लिए इसे हटाएँ।",
     "two_fa_security_remove_entry_button": "प्रविष्टि हटाएँ",
-    "two_fa_security_switch_wallet_button": "वॉलेट बदलें"
+    "two_fa_security_switch_wallet_button": "वॉलेट बदलें",
+    "signer_link_title": "Signer खाता जोड़ें",
+    "signer_link_name": "नाम",
+    "signer_link_address": "पता",
+    "signer_link_note": "यह केवल देखने के लिए Signer खाता है। लेन-देन पर हस्ताक्षर Signer ऐप में होते हैं। यह आपका सक्रिय खाता नहीं बनेगा।",
+    "signer_link_already_added": "यह Signer खाता पहले से जोड़ा गया है।",
+    "signer_link_invalid": "यह Signer लिंक मान्य नहीं है।",
+    "signer_link_confirm": "खाता जोड़ें",
+    "signer_link_close": "बंद करें",
+    "settings_open_in_separate_window": "अलग विंडो में खोलें"
 }

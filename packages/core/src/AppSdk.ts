@@ -267,6 +267,8 @@ export interface IAppSdk {
 
     linksInterceptorAvailable?: boolean;
 
+    openInSeparateWindowAvailable?: boolean;
+
     ledgerConnectionPage?: {
         isOpened: ReadonlyAtom<boolean>;
         open(): Promise<void>;
@@ -353,6 +355,8 @@ export abstract class BaseApp implements IAppSdk {
     dappBrowser?: IDappBrowser | undefined;
 
     linksInterceptorAvailable?: boolean | undefined;
+
+    openInSeparateWindowAvailable?: boolean | undefined;
 
     ledgerConnectionPage?:
         | { isOpened: ReadonlyAtom<boolean>; open(): Promise<void>; close(): Promise<void> }

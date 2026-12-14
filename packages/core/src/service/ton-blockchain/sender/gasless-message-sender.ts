@@ -9,9 +9,11 @@ import { WalletContractV5R1 } from '@ton/ton/dist/wallets/WalletContractV5R1';
 import { ISender } from './ISender';
 import { JettonEncoder } from '../encoder/jetton-encoder';
 import { AccountEvent } from '../../../tonApiV2';
-import { Configuration, DefaultApi, EmulationApi } from '../../../batteryApi';
+import { Configuration, DefaultApi, EmulationApi, ResponseError } from '../../../batteryApi';
+import { NotEnoughGaslessBalanceError } from '../../../errors/NotEnoughGaslessBalanceError';
 import { TonAsset, tonAssetAddressToString } from '../../../entries/crypto/asset/ton-asset';
 import { AssetAmount } from '../../../entries/crypto/asset/asset-amount';
+import { withHttpErrorBody } from '../../../utils/httpError';
 import { TonEstimation } from '../../../entries/send';
 
 const GASLESS_OP_CODE = 0x878da6e3;
@@ -78,24 +80,40 @@ export class GaslessMessageSender implements ISender {
 
         const external = await this.toExternal(outgoing, this.confirmedCommission);
 
-        await new DefaultApi(this.api.batteryApi).sendMessage({
-            xTonConnectAuth: this.config.authToken,
-            sendMessageRequest: { boc: external.toBoc().toString('base64') }
-        });
+        try {
+            await new DefaultApi(this.api.batteryApi).sendMessage({
+                xTonConnectAuth: this.config.authToken,
+                sendMessageRequest: { boc: external.toBoc().toString('base64') }
+            });
+        } catch (e) {
+            throw await withHttpErrorBody(e);
+        }
 
         return external;
     }
 
     public async estimate(outgoing: WalletOutgoingMessage): Promise<TonEstimation> {
         const priced = await this.toExternal(outgoing, estimationCommission);
-        const { commission } = await new DefaultApi(this.api.batteryApi).estimateGaslessCost({
-            jettonMaster: tonAssetAddressToString(this.config.payWithAsset.address),
-            estimateGaslessCostRequest: {
-                payload: priced.toBoc().toString('base64'),
-                battery: false
-            },
-            xTonConnectAuth: this.config.authToken
-        });
+        let commission: string;
+        try {
+            ({ commission } = await new DefaultApi(this.api.batteryApi).estimateGaslessCost({
+                jettonMaster: tonAssetAddressToString(this.config.payWithAsset.address),
+                estimateGaslessCostRequest: {
+                    payload: priced.toBoc().toString('base64'),
+                    battery: false
+                },
+                xTonConnectAuth: this.config.authToken
+            }));
+        } catch (e) {
+            // The Battery answers 400 when the jetton can't cover the transfer plus its
+            // commission; the native apps then drop gasless for another fee method.
+            if (e instanceof ResponseError && e.response.status === 400) {
+                throw new NotEnoughGaslessBalanceError(
+                    `Not enough ${this.config.payWithAsset.symbol} to pay the gasless commission`
+                );
+            }
+            throw e;
+        }
 
         return {
             fee: {

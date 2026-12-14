@@ -15,23 +15,25 @@ import {
     prepareCrossSwapRoute
 } from '@tonkeeper/core/dist/swapsApi';
 import type {
-    CreateCrossSwapQuoteRequest,
     CrossSwapAsset,
     CrossSwapConfig,
     CrossSwapDefaultPair,
-    CrossSwapPrepare,
-    CrossSwapQuote,
-    CrossSwapRoute
+    CrossSwapPrepared,
+    CrossSwapQuoteRequest,
+    CrossSwapQuoteV3,
+    CrossSwapQuotedRoute
 } from '@tonkeeper/core/dist/swapsApi';
 import {
     crossSwapAssetOf,
-    estimateMultichainSwap,
-    executeMultichainSwap,
     isChainKitSwapAsset,
-    MultichainSwapEstimation,
     MultichainSwapWalletAddresses,
     swapWalletAddress
 } from '@tonkeeper/core/dist/service/chainkit/multichainSwapService';
+import {
+    estimateMultichainSwap,
+    executeMultichainSwap,
+    MultichainSwapEstimation
+} from '@tonkeeper/core/dist/service/chainkit/multichainSwapExecution';
 import { multichainApiWalletCredentials } from '@tonkeeper/core/dist/service/chainkit/walletAuthService';
 import {
     getMultichainWalletAssets,
@@ -264,7 +266,7 @@ export const useCrossSwapQuote = (args: CrossSwapQuoteArgs) => {
     const addresses = useMultichainSwapAddresses();
     const account = useActiveAccount();
     const walletId = multichainApiWalletCredentials(account)?.walletId;
-    const request = useMemo<CreateCrossSwapQuoteRequest | undefined>(() => {
+    const request = useMemo<CrossSwapQuoteRequest | undefined>(() => {
         if (!addresses || !args.sourceAsset || !args.destinationAsset) return undefined;
         return buildCrossSwapQuoteRequest({
             sourceAsset: args.sourceAsset,
@@ -283,7 +285,7 @@ export const useCrossSwapQuote = (args: CrossSwapQuoteArgs) => {
     // request the user made, settled by its first answer.
     const pricedRequestKey = useRef<string>();
 
-    return useQuery<CrossSwapQuote, Error>(
+    return useQuery<CrossSwapQuoteV3, Error>(
         [QueryKey.crossSwapQuote, baseUrl, walletId, request],
         context => {
             const fetchQuote = async () =>
@@ -337,15 +339,9 @@ export const useCrossSwapQuote = (args: CrossSwapQuoteArgs) => {
     );
 };
 
-/**
- * The signing payloads of a route. A quote is requested with its payloads
- * inline, and those are used as-is, like on the native apps; the prepare
- * endpoint is called only for a route that came without them, or when the
- * user asks for an unlimited approval — the inline payloads carry the
- * default exact one and the approval mode is applied server-side.
- */
+/** The operation a route is signed as, prepared for the approval mode the user picked. */
 export const usePrepareCrossSwap = (
-    route: CrossSwapRoute | undefined,
+    route: CrossSwapQuotedRoute | undefined,
     approvalMode: (typeof CrossSwapApprovalMode)[keyof typeof CrossSwapApprovalMode],
     enabled: boolean
 ) => {
@@ -353,19 +349,9 @@ export const usePrepareCrossSwap = (
     const sdk = useAppSdk();
     const account = useActiveAccount();
     const walletId = multichainApiWalletCredentials(account)?.walletId;
-    const inline =
-        route?.payloads?.length && approvalMode === CrossSwapApprovalMode.Exact
-            ? {
-                  routeId: route.routeId,
-                  aggregator: route.aggregator,
-                  payloads: route.payloads,
-                  providerRouteId: route.providerRouteId
-              }
-            : undefined;
-    return useQuery<CrossSwapPrepare, Error>(
-        [QueryKey.crossSwapPrepare, baseUrl, walletId, route?.routeId, approvalMode, !!inline],
+    return useQuery<CrossSwapPrepared, Error>(
+        [QueryKey.crossSwapPrepare, baseUrl, walletId, route?.routeId, approvalMode],
         async () =>
-            inline ??
             prepareCrossSwapRoute(
                 baseUrl,
                 route!.routeId,
@@ -378,26 +364,41 @@ export const usePrepareCrossSwap = (
     );
 };
 
+/**
+ * The key chain-kit emulates a TON payload with. Without it chain-kit prices
+ * a TON swap at a flat transfer fee; other chains need none to estimate.
+ */
+export const useSwapSourcePublicKey = (source: CrossSwapAsset | undefined): string | undefined => {
+    const account = useActiveAccount();
+    if (!source || account.type !== 'multichain') return undefined;
+    return source.chainId.split('/')[0] === 'ton' ? account.activeTonWallet.publicKey : undefined;
+};
+
 export const useEstimateCrossSwap = (args: {
     sourceAsset: CrossSwapAsset | undefined;
     destinationAsset: CrossSwapAsset | undefined;
-    route: CrossSwapRoute | undefined;
-    prepared: CrossSwapPrepare | undefined;
+    route: CrossSwapQuotedRoute | undefined;
+    prepared: CrossSwapPrepared | undefined;
     unlimitedApproval: boolean;
+    /** The most of the source asset, in base units, the user agreed to pay. */
+    spendLimit: bigint | undefined;
     isMax: boolean;
     enabled: boolean;
 }) => {
     const addresses = useMultichainSwapAddresses();
     const track = useAnalyticsTrack();
+    const publicKeyHex = useSwapSourcePublicKey(args.sourceAsset);
     return useQuery<MultichainSwapEstimation, Error>(
         [
             QueryKey.estimate,
             'cross-swap',
             args.prepared?.routeId,
-            args.prepared?.payloads.map(p => p.payloadId).join(','),
+            args.prepared?.operation.payloads.map(p => p.id).join(','),
             args.route,
             args.unlimitedApproval,
-            args.isMax
+            args.spendLimit?.toString(),
+            args.isMax,
+            publicKeyHex
         ],
         ({ signal }) =>
             runSwapRedOperation(
@@ -423,19 +424,23 @@ export const useEstimateCrossSwap = (args: {
                               }
                 },
                 () =>
-                    estimateMultichainSwap({
-                        sourceAsset: args.sourceAsset!,
-                        destinationAsset: args.destinationAsset!,
-                        sourceAddress: swapWalletAddress(args.sourceAsset!.chainId, addresses!),
-                        destinationAddress: swapWalletAddress(
-                            args.destinationAsset!.chainId,
-                            addresses!
-                        ),
-                        prepared: args.prepared!,
-                        route: args.route!,
-                        unlimitedApproval: args.unlimitedApproval,
-                        isMax: args.isMax
-                    })
+                    estimateMultichainSwap(
+                        {
+                            sourceAsset: args.sourceAsset!,
+                            destinationAsset: args.destinationAsset!,
+                            sourceAddress: swapWalletAddress(args.sourceAsset!.chainId, addresses!),
+                            destinationAddress: swapWalletAddress(
+                                args.destinationAsset!.chainId,
+                                addresses!
+                            ),
+                            prepared: args.prepared!,
+                            route: args.route!,
+                            unlimitedApproval: args.unlimitedApproval,
+                            spendLimit: args.spendLimit!,
+                            isMax: args.isMax
+                        },
+                        publicKeyHex
+                    )
             ),
         {
             enabled:
@@ -444,7 +449,8 @@ export const useEstimateCrossSwap = (args: {
                 !!args.sourceAsset &&
                 !!args.destinationAsset &&
                 !!args.route &&
-                !!args.prepared,
+                !!args.prepared &&
+                args.spendLimit !== undefined,
             retry: false
         }
     );
@@ -472,7 +478,7 @@ export const reportPendingSwap = (
         routeId: string;
         /** The aggregator's id of the prepared route, when the prepare minted one. */
         providerRouteId?: string;
-        route?: CrossSwapRoute;
+        route?: CrossSwapQuotedRoute;
         hashes: string[];
     }
 ): void => {
@@ -513,10 +519,12 @@ export const useExecuteCrossSwap = () => {
         {
             sourceAsset: CrossSwapAsset;
             destinationAsset: CrossSwapAsset;
-            prepared: CrossSwapPrepare;
+            prepared: CrossSwapPrepared;
             /** The quoted route the user confirmed and the prepare came from. */
-            route: CrossSwapRoute;
+            route: CrossSwapQuotedRoute;
             unlimitedApproval: boolean;
+            /** The most of the source asset, in base units, the user agreed to pay. */
+            spendLimit: bigint;
             isMax?: boolean;
         }
     >(async args => {

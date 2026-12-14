@@ -249,7 +249,7 @@ const BatteryRechargeSelectScreen: FC<{
             from,
             type: 'crypto',
             size,
-            jetton: isTon(asset.address) ? null : asset.symbol
+            jetton: isTon(asset.address) ? undefined : asset.symbol
         });
         onContinue({ amount, size, giftRecipient });
     };
@@ -464,7 +464,7 @@ const BatteryRechargeConfirmScreen: FC<{
                 from,
                 type: 'crypto',
                 size,
-                jetton: isTon(amount.asset.address) ? null : amount.asset.symbol
+                jetton: isTon(amount.asset.address) ? undefined : amount.asset.symbol
             });
             sdk.hapticNotification('success');
         } catch (e) {

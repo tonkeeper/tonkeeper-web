@@ -89,19 +89,24 @@ export const quotePerpsDeposit = async (
 /** Why an amount cannot be deposited, in the terms the amount screen names. */
 export type PerpsDepositRefusal =
     /** `usd` is the least the route takes now, a decimal string in dollars. */
-    | { kind: 'belowMinimum'; usd: string }
-    | { kind: 'insufficientBalance' }
-    | { kind: 'accountCreationPending' }
-    /** The provider will not take a deposit from this wallet's address. */
-    | { kind: 'addressBlocked' }
-    /** tk-perps does not serve the user's region. */
-    | { kind: 'regionRestricted' }
-    | { kind: 'expired' }
-    /**
-     * `cause` tells analytics why there is no quote; the screen shows every
-     * failure the same way.
-     */
-    | { kind: 'failed'; cause?: PerpsDepositFailureCause };
+    (
+        | { kind: 'belowMinimum'; usd: string }
+        | { kind: 'insufficientBalance' }
+        | { kind: 'accountCreationPending' }
+        /** The provider will not take a deposit from this wallet's address. */
+        | { kind: 'addressBlocked' }
+        /** tk-perps does not serve the user's region. */
+        | { kind: 'regionRestricted' }
+        | { kind: 'expired' }
+        /**
+         * `cause` tells analytics why there is no quote; the screen shows every
+         * failure the same way.
+         */
+        | { kind: 'failed'; cause?: PerpsDepositFailureCause }
+    ) & {
+        /** What the service named as the reason, when the refusal comes from its answer. */
+        backendCode?: string;
+    };
 
 /**
  * `noQuote`: the service will not route the asset, or the quote it answered
@@ -125,7 +130,7 @@ const gatewayMinimum = (): PerpsDepositRefusal => ({
     usd: fundingDeclaredAmount(PERPS_GATEWAY_MINIMUM_USDC_UNITS, PERPS_USDC_DECIMALS)
 });
 
-export const perpsDepositRefusalOf = (error: unknown): PerpsDepositRefusal => {
+const refusalOfError = (error: unknown): PerpsDepositRefusal => {
     if (error instanceof PerpsDepositQuoteError) {
         if (error.kind === 'belowGatewayMinimum') return gatewayMinimum();
         if (error.kind === 'expired') return { kind: 'expired' };
@@ -152,6 +157,12 @@ export const perpsDepositRefusalOf = (error: unknown): PerpsDepositRefusal => {
         }
     }
     return { kind: 'failed' };
+};
+
+export const perpsDepositRefusalOf = (error: unknown): PerpsDepositRefusal => {
+    const refusal = refusalOfError(error);
+    const backendCode = error instanceof PerpsApiError ? error.reason ?? error.code : undefined;
+    return backendCode ? { ...refusal, backendCode } : refusal;
 };
 
 /** Gas is priced again when the call is signed, and the base fee can rise 12.5% a block. */

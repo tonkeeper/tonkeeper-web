@@ -114,6 +114,25 @@ export const useNativeAsset = (network: string): MultichainWalletAsset | undefin
 };
 
 /**
+ * The shortfall of a wallet that lists no coin row for the chain of
+ * `sentAssetId`: its coin balance is zero, and the add-funds target is that
+ * chain's coin id.
+ */
+export const emptyCoinShortfall = (
+    sentAssetId: string,
+    required: BigNumber,
+    symbol: string
+): Shortfall => {
+    const [network = '', chain = ''] = sentAssetId.split('/');
+    return {
+        required: `${formatAmount(required)} ${symbol}`,
+        balance: `${formatAmount(new BigNumber(0))} ${symbol}`,
+        buySymbol: symbol,
+        buyAssetId: `${network}/${chain}/coin`
+    };
+};
+
+/**
  * Leaves the send flow for the home's add-funds flow of a chain coin; unlike
  * the battery sheet it doesn't stack over the confirm, so the typed transfer
  * is lost. `from` is the ramp source the top-up reports; the home falls back

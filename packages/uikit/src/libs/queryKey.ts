@@ -27,6 +27,7 @@ export enum QueryKey {
     language = 'language',
     walletVersions = 'walletVersions',
     globalPreferencesConfig = 'globalPreferencesConfig',
+    extensionOpenInWindow = 'extensionOpenInWindow',
     multisigWallets = 'multisigWallets',
     multisigSigners = 'multisigSigners',
     viewedMultisigOrders = 'viewedMultisigOrders',

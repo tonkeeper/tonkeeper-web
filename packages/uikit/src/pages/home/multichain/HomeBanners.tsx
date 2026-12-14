@@ -107,7 +107,7 @@ export const HomeBanners: FC<{ className?: string }> = ({ className }) => {
     return (
         <div
             className={cn(
-                'relative flex w-full cursor-pointer items-center overflow-hidden rounded-large bg-backgroundContent',
+                'relative flex w-full shrink-0 cursor-pointer items-center overflow-hidden rounded-large bg-backgroundContent',
                 className
             )}
         >

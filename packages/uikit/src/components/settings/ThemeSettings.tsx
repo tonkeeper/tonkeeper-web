@@ -9,6 +9,11 @@ import { MessageIcon, NotificationIcon } from '../Icon';
 import { SettingsItem, SettingsList } from './SettingsList';
 import { useNavigate } from '../../hooks/router/useNavigate';
 import { CellRightIcon } from './SettingsIcons';
+import { Switch } from '../../primitives';
+import {
+    useExtensionOpenInWindow,
+    useMutateExtensionOpenInWindow
+} from '../../state/extension-window-mode';
 
 export const ThemeSettings = () => {
     const sdk = useAppSdk();
@@ -16,6 +21,8 @@ export const ThemeSettings = () => {
     const navigate = useNavigate();
 
     const { fiat } = useAppContext();
+    const { data: openInWindow = false } = useExtensionOpenInWindow();
+    const { mutate: setOpenInWindow } = useMutateExtensionOpenInWindow();
     const fiatDisplay = fiat === FiatCurrencies.GRAM ? BRAND_CONFIG.coinSymbol : fiat;
 
     const secondaryItems = useMemo(() => {
@@ -42,6 +49,18 @@ export const ThemeSettings = () => {
             });
         }
 
+        if (sdk.openInSeparateWindowAvailable) {
+            items.push({
+                name: t('settings_open_in_separate_window'),
+                icon: (
+                    <div className="pointer-events-none">
+                        <Switch checked={openInWindow} />
+                    </div>
+                ),
+                action: () => setOpenInWindow(!openInWindow)
+            });
+        }
+
         if (i18n.enable) {
             items.push({
                 name: t('Localization'),
@@ -50,7 +69,17 @@ export const ThemeSettings = () => {
             });
         }
         return items;
-    }, [t, i18n.enable, navigate, fiatDisplay, sdk.notifications, sdk.linksInterceptorAvailable]);
+    }, [
+        t,
+        i18n.enable,
+        navigate,
+        fiatDisplay,
+        sdk.notifications,
+        sdk.linksInterceptorAvailable,
+        sdk.openInSeparateWindowAvailable,
+        openInWindow,
+        setOpenInWindow
+    ]);
 
     return <SettingsList items={secondaryItems} />;
 };

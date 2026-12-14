@@ -301,7 +301,7 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
                         : () => setStep('payment_method')
                     : undefined
             }
-            variant={step === 'receive' ? 'alert' : 'content'}
+            variant={step === 'receive' ? 'alert' : step === 'choose_asset' ? 'list' : 'content'}
             mobileHeight={
                 step === 'choose_asset'
                     ? 'full'

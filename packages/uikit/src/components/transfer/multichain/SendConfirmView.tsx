@@ -1,4 +1,4 @@
-import { FC, ReactNode } from 'react';
+import { FC, ReactNode, useEffect, useRef } from 'react';
 
 import { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
 import { formatAmount } from '@tonkeeper/core/dist/utils/numberFormat';
@@ -67,6 +67,15 @@ export const SendConfirmView: FC<SendConfirmViewProps> = ({
 }) => {
     const { t } = useTranslation();
     const network = parseAssetIdHead(asset.assetId).network;
+    const sendErrorRef = useRef<HTMLParagraphElement>(null);
+
+    // The line renders below the details card, under the floating action bar,
+    // so a failed send would otherwise show only "Try Again".
+    useEffect(() => {
+        if (sendError) {
+            sendErrorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+    }, [sendError]);
 
     return (
         <div className="flex min-h-full flex-col">
@@ -123,7 +132,12 @@ export const SendConfirmView: FC<SendConfirmViewProps> = ({
             </div>
 
             {sendError && (
-                <p className="px-1 pt-3 text-center text-body2 text-accentRed">{sendError}</p>
+                <p
+                    ref={sendErrorRef}
+                    className="scroll-mb-[calc(6rem+env(safe-area-inset-bottom))] break-words px-1 pt-3 text-center text-body2 text-accentRed"
+                >
+                    {sendError}
+                </p>
             )}
 
             <ModalFooterPortal>

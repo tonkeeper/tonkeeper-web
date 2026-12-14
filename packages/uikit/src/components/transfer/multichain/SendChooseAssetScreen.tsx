@@ -193,7 +193,7 @@ export const SendChooseAssetScreen: FC<SendChooseAssetScreenProps> = ({
             onClose={onClose}
             onBack={onBack}
             topBarTitle={t('send_choose_asset_title')}
-            variant="content"
+            variant="list"
             mobileHeight="full"
         >
             <div className="flex h-full flex-col">

@@ -45,6 +45,8 @@ import { ExclamationMarkCircleIcon } from '../Icon';
 import { useTranslation } from '../../hooks/translation';
 import { useTopUpTronFeeBalanceNotification } from '../modals/TopUpTronFeeBalanceNotificationControlled';
 import { NotEnoughBatteryBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBatteryBalanceError';
+import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBalanceError';
+import { NotEnoughGaslessBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughGaslessBalanceError';
 
 const gaslessApproximateFee = (asset: TonAsset, tokenToTonRate: number) => {
     const k = asset.id === TON_USDT_ASSET.id ? 0.9 : 0.5;
@@ -105,13 +107,16 @@ export const ConfirmTransferView: FC<
         assetAmount
     );
     const [isBatteryUnavailable, setIsBatteryUnavailable] = useState(false);
-    const availableTonSenderChoicesFiltered = useMemo(() => {
-        if (!isBatteryUnavailable) {
-            return availableTonSendersChoices;
-        }
-
-        return availableTonSendersChoices?.filter(choice => choice.type !== 'battery');
-    }, [availableTonSendersChoices, isBatteryUnavailable]);
+    const [isGaslessUnavailable, setIsGaslessUnavailable] = useState(false);
+    const availableTonSenderChoicesFiltered = useMemo(
+        () =>
+            availableTonSendersChoices?.filter(
+                choice =>
+                    !(isBatteryUnavailable && choice.type === 'battery') &&
+                    !(isGaslessUnavailable && choice.type === 'gasless')
+            ),
+        [availableTonSendersChoices, isBatteryUnavailable, isGaslessUnavailable]
+    );
     const availableSenderChoices = isTonBlockchainAssetTransfer
         ? availableTonSenderChoicesFiltered
         : availableTronSendersChoices;
@@ -168,7 +173,27 @@ export const ConfirmTransferView: FC<
 
     useEffect(() => {
         setIsBatteryUnavailable(false);
+        setIsGaslessUnavailable(false);
     }, [rest.recipient, assetAmount, isMax]);
+
+    // A jetton that can't cover its own gasless commission drops out of the fee methods, and the
+    // fee moves to the next one (Battery, then TON), as in the native apps.
+    useEffect(() => {
+        if (
+            selectedSenderType !== 'gasless' ||
+            !(
+                estimation.error instanceof NotEnoughGaslessBalanceError ||
+                estimation.error instanceof NotEnoughBalanceError
+            )
+        ) {
+            return;
+        }
+
+        setIsGaslessUnavailable(true);
+        const next = availableTonSenderChoicesFiltered?.find(choice => choice.type !== 'gasless');
+        setSelectedSenderType(next?.type ?? 'external');
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [selectedSenderType, estimation.error]);
 
     useEffect(() => {
         if (

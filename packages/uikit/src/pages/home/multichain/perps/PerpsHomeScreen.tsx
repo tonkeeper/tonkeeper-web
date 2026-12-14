@@ -11,15 +11,11 @@ import { cn } from '../../../../libs/css';
 import { useAnalyticsTrack } from '../../../../hooks/analytics';
 import { useNavigate } from '../../../../hooks/router/useNavigate';
 import { useTranslation } from '../../../../hooks/translation';
-import {
-    multichainHistoryPerpsPath,
-    MultichainRoute,
-    perpsMarketPath,
-    PerpsRoute
-} from '../../../../libs/routes';
+import { multichainHistoryPerpsPath, MultichainRoute, PerpsRoute } from '../../../../libs/routes';
 import { Button } from '../../../../primitives';
 import IcClockOutline28 from '../../../../icons/components/IcClockOutline28';
 import IcMagnifyingGlassOutline28 from '../../../../icons/components/IcMagnifyingGlassOutline28';
+import { useOpenPerpsMarket } from '../../../../state/perps/perpsEntry';
 import { usePerpsAccount } from '../../../../state/perps/usePerpsAccount';
 import { usePerpsDeposits } from '../../../../state/perps/usePerpsDeposit';
 import { usePerpsRegionRestricted } from '../../../../state/perps/usePerpsEnabled';
@@ -45,6 +41,7 @@ export const PerpsHomeScreen: FC<{ compact: boolean }> = ({ compact }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { data: account } = usePerpsAccount();
+    const openMarket = useOpenPerpsMarket();
     const openSearch = () => navigate(`${MultichainRoute.perps}${PerpsRoute.search}`);
     const restricted = usePerpsRegionRestricted();
     const track = useAnalyticsTrack();
@@ -166,12 +163,12 @@ export const PerpsHomeScreen: FC<{ compact: boolean }> = ({ compact }) => {
                 <PerpsOpenPositions
                     positions={positions}
                     images={marketImages}
-                    onOpen={marketId => navigate(perpsMarketPath(marketId))}
+                    onOpen={marketId => openMarket(marketId, 'position')}
                 />
                 <PerpsLimitOrders
                     orders={openOrders}
                     images={marketImages}
-                    onOpen={marketId => navigate(perpsMarketPath(marketId))}
+                    onOpen={marketId => openMarket(marketId, 'position')}
                 />
                 <PerpsExploreSection onOpenSearch={openSearch} />
             </div>

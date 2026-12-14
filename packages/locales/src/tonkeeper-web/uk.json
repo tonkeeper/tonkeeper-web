@@ -1124,6 +1124,7 @@
     "multichain_swap_quote_fetching": "Отримуємо котирування",
     "multichain_swap_quote_unavailable": "Не вдалося отримати котирування. Змініть суму",
     "multichain_swap_quote_refresh_failed": "Не вдалося оновити котирування. Перевірте з’єднання та спробуйте ще раз",
+    "multichain_swap_operation_refused": "Ця транзакція може бути небезпечною",
     "multichain_swap_provider_error_asset_not_supported": "Цей токен недоступний для обміну",
     "multichain_swap_provider_error_country_blocked": "Обмін недоступний у вашому регіоні.",
     "multichain_swap_provider_error_min_amount_not_met": "Сума занадто мала для обміну. Спробуйте збільшити суму.",
@@ -1187,6 +1188,7 @@
     "wallet_onboarding_card_subtitle": "Навчайтеся крок за кроком",
     "wallet_onboarding_card_title": "Почніть роботу з гаманцем",
     "send_failed": "Транзакція не вдалася",
+    "send_pending_previous_transaction": "Дочекайтеся завершення попередньої транзакції",
     "send_may_have_been_sent": "Переказ міг бути надісланий. Перевірте історію, перш ніж надсилати його знову.",
     "send_fee_changed": "Комісія тепер %{fee}. Перевірте її та підтвердіть знову.",
     "send_insufficient_funds_title": "Недостатньо коштів",
@@ -1686,5 +1688,14 @@
     "two_fa_security_stale_title": "Невідомий запис плагіна 2FA",
     "two_fa_security_stale_description": "Видаліть його, щоб гаманець залишався в безпеці.",
     "two_fa_security_remove_entry_button": "Видалити запис",
-    "two_fa_security_switch_wallet_button": "Змінити гаманець"
+    "two_fa_security_switch_wallet_button": "Змінити гаманець",
+    "signer_link_title": "Додати акаунт Signer",
+    "signer_link_name": "Ім'я",
+    "signer_link_address": "Адреса",
+    "signer_link_note": "Це акаунт Signer лише для перегляду. Транзакції підписуються в застосунку Signer. Він не стане активним акаунтом.",
+    "signer_link_already_added": "Цей акаунт Signer уже додано.",
+    "signer_link_invalid": "Це посилання Signer недійсне.",
+    "signer_link_confirm": "Додати акаунт",
+    "signer_link_close": "Закрити",
+    "settings_open_in_separate_window": "Відкривати в окремому вікні"
 }

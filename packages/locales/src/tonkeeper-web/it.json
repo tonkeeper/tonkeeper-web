@@ -1142,6 +1142,7 @@
     "send_fee_charges_other": "%{count} cariche",
     "send_fee_choose_method": "Scegli il metodo",
     "send_failed": "Transazione non riuscita",
+    "send_pending_previous_transaction": "Attendi il completamento della transazione precedente",
     "send_may_have_been_sent": "Il trasferimento potrebbe essere stato inviato. Controlla la cronologia prima di inviarlo di nuovo.",
     "send_fee_changed": "La commissione ora è %{fee}. Controllala e conferma di nuovo.",
     "send_insufficient_funds_title": "Fondi insufficienti",
@@ -1173,6 +1174,7 @@
     "multichain_swap_quote_fetching": "Recupero della quotazione",
     "multichain_swap_quote_unavailable": "Impossibile ottenere una quotazione. Modifica l'importo",
     "multichain_swap_quote_refresh_failed": "Impossibile aggiornare la quotazione. Controlla la connessione e riprova",
+    "multichain_swap_operation_refused": "Questa transazione potrebbe essere pericolosa",
     "multichain_swap_provider_error_asset_not_supported": "Questo token non è disponibile per gli swap",
     "multichain_swap_provider_error_country_blocked": "Gli swap non sono disponibili nella tua regione.",
     "multichain_swap_provider_error_min_amount_not_met": "L'importo è troppo basso per uno swap. Prova con un importo maggiore.",
@@ -1672,5 +1674,14 @@
     "two_fa_security_stale_title": "Voce di plugin 2FA sconosciuta",
     "two_fa_security_stale_description": "Rimuovila per mantenere il wallet al sicuro.",
     "two_fa_security_remove_entry_button": "Rimuovi voce",
-    "two_fa_security_switch_wallet_button": "Cambia wallet"
+    "two_fa_security_switch_wallet_button": "Cambia wallet",
+    "signer_link_title": "Aggiungi account Signer",
+    "signer_link_name": "Nome",
+    "signer_link_address": "Indirizzo",
+    "signer_link_note": "Questo è un account Signer di sola lettura. Firmi le transazioni nell'app Signer. Non diventerà il tuo account attivo.",
+    "signer_link_already_added": "Questo account Signer è già stato aggiunto.",
+    "signer_link_invalid": "Questo link Signer non è valido.",
+    "signer_link_confirm": "Aggiungi account",
+    "signer_link_close": "Chiudi",
+    "settings_open_in_separate_window": "Apri in una finestra separata"
 }

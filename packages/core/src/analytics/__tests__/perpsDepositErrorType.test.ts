@@ -1,10 +1,21 @@
 /* eslint-disable import/no-extraneous-dependencies */
+import BigNumber from 'bignumber.js';
 import { describe, expect, it } from 'vitest';
 
 import { PerpsDepositQuoteError } from '../../service/perps/funding/perpsDepositQuote';
 import { perpsDepositRefusalOf } from '../../service/perps/funding/perpsDepositQuoteService';
 import { PerpsApiError } from '../../service/perps/perpsApi';
-import { perpsDepositPaymentErrorType, perpsDepositRefusalErrorType } from '../perps';
+import {
+    perpsAmountClosedState,
+    perpsCanOpenWithFunds,
+    perpsConfirmClosedState,
+    perpsDepositFailureFields,
+    perpsDepositPaymentErrorType,
+    perpsFundingBalanceBucket,
+    perpsHoldsFunds,
+    perpsDepositRefusalErrorType,
+    perpsPaymentBackendCode
+} from '../perps';
 
 const apiError = (status: number | null, reason?: string, retryable = false) =>
     new PerpsApiError(status, {
@@ -50,5 +61,70 @@ describe('perps deposit error types', () => {
         expect(quoteErrorType(apiError(null))).toBe('failed');
         expect(perpsDepositPaymentErrorType(apiError(null))).toBe('failed');
         expect(quoteErrorType(new Error('x'))).toBe('failed');
+    });
+});
+
+describe('perps deposit backend codes', () => {
+    it('names the reason the service gave', () => {
+        expect(perpsDepositRefusalOf(apiError(400, 'invalid_sender_address')).backendCode).toBe(
+            'invalid_sender_address'
+        );
+        expect(perpsPaymentBackendCode(apiError(400, 'quote_rejected'))).toBe('quote_rejected');
+    });
+
+    it('falls back to the error code and sends nothing for an error the app finds itself', () => {
+        expect(perpsPaymentBackendCode(apiError(400))).toBe('bad_request');
+        expect(perpsPaymentBackendCode(new Error('x'))).toBeUndefined();
+        expect(perpsDepositRefusalOf(new PerpsDepositQuoteError('expired')).backendCode).toBe(
+            undefined
+        );
+    });
+});
+
+describe('perps analytics fields', () => {
+    it('perpsHoldsFunds leaves the field out when the balance is unknown', () => {
+        expect(perpsHoldsFunds(undefined, 0)).toBeUndefined();
+        expect(perpsHoldsFunds(undefined, 2)).toBe(true);
+        expect(perpsHoldsFunds('50', 0)).toBe(true);
+        expect(perpsHoldsFunds('0', 1)).toBe(true);
+        expect(perpsHoldsFunds('0', 0)).toBe(false);
+        expect(perpsHoldsFunds('0', undefined)).toBeUndefined();
+    });
+
+    it('perpsCanOpenWithFunds ignores open positions', () => {
+        expect(perpsCanOpenWithFunds('0')).toBe(false);
+        expect(perpsCanOpenWithFunds('0.5')).toBe(true);
+        expect(perpsCanOpenWithFunds(undefined)).toBeUndefined();
+    });
+
+    it('perpsFundingBalanceBucket sends 0 for a wallet with no funding holding', () => {
+        expect(perpsFundingBalanceBucket(0, [])).toBe('0');
+        expect(perpsFundingBalanceBucket(2, [])).toBeUndefined();
+        expect(perpsFundingBalanceBucket(2, [5, 250])).toBe('100-1k');
+    });
+
+    it('maps the last state of a closed top-up', () => {
+        expect(perpsAmountClosedState(false, false, false)).toBe('no_amount');
+        expect(perpsAmountClosedState(true, true, true)).toBe('error_shown');
+        expect(perpsAmountClosedState(true, false, true)).toBe('ready');
+        expect(perpsAmountClosedState(true, false, false)).toBe('quote_loading');
+        expect(perpsConfirmClosedState(true, true)).toBe('passcode');
+        expect(perpsConfirmClosedState(false, true)).toBe('error_shown');
+        expect(perpsConfirmClosedState(false, false)).toBe('ready');
+    });
+
+    it('perpsDepositFailureFields gates the fields by error type', () => {
+        const ctx = { assetId: 'x', balanceUsd: new BigNumber(5), amountUsd: new BigNumber(0.5) };
+        const below = perpsDepositFailureFields('below_minimum', {
+            ...ctx,
+            refusal: { kind: 'belowMinimum', usd: 2 } as never
+        });
+        expect(below.can_reach_minimum).toBe(true);
+        expect(below.amount_bucket).toBe('0-1');
+        expect(below).not.toHaveProperty('battery_offered');
+        const fee = perpsDepositFailureFields('insufficient_network_fee', ctx);
+        expect(fee.battery_offered).toBe(false);
+        expect(fee.gasless_offered).toBe(false);
+        expect(fee).not.toHaveProperty('can_reach_minimum');
     });
 });

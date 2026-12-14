@@ -1,4 +1,4 @@
-import { autoUpdater, BrowserWindow } from 'electron';
+import { app, autoUpdater, BrowserWindow } from 'electron';
 import log from 'electron-log/main';
 
 /**
@@ -14,6 +14,7 @@ export const UPDATE_STATE_CHANNEL = 'update-state';
 const UNKNOWN_VERSION = 'unknown';
 
 let pending: PendingUpdate | undefined;
+let installRequested = false;
 
 const isSameUpdate = (a: PendingUpdate, b: PendingUpdate) =>
     a.kind === b.kind &&
@@ -47,6 +48,7 @@ export const setPendingUpdate = (update: PendingUpdate) => {
 export const installPendingUpdate = (): boolean => {
     if (pending?.kind !== 'restart') return false;
     log.info(`update install: restart for ${pending.version}`);
+    installRequested = true;
     // The restart closes the window, so the caller gets its answer first.
     setImmediate(() => autoUpdater.quitAndInstall());
     return true;
@@ -57,12 +59,27 @@ export const releaseVersion = (releaseName: unknown): string => {
     return releaseName.trim().replace(/^v/, '') || UNKNOWN_VERSION;
 };
 
-export const watchDownloadedUpdates = () => {
+/**
+ * `stopUpdateChecks` ends the periodic checks once an update is downloaded. A check that runs
+ * after the download makes the macOS updater drop the downloaded update: `quitAndInstall` then
+ * fails with "No update available", and a later failed check can delete the downloaded files.
+ */
+export const watchDownloadedUpdates = (stopUpdateChecks: () => void) => {
     autoUpdater.on('update-downloaded', (_event, _releaseNotes, releaseName) => {
+        stopUpdateChecks();
         setPendingUpdate({ kind: 'restart', version: releaseVersion(releaseName) });
+    });
+
+    // `quitAndInstall` closes every window before it reports a failure, which leaves the app
+    // running with no window. A full quit lets the platform updater install the update on exit.
+    autoUpdater.on('error', error => {
+        if (!installRequested) return;
+        log.warn('update install failed, quitting to install on exit', error);
+        app.quit();
     });
 };
 
 export const _resetForTesting = () => {
     pending = undefined;
+    installRequested = false;
 };

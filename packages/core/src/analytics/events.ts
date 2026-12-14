@@ -2,13 +2,19 @@
 /* eslint-disable */
 
 import type { AddWalletMenuViewSchema } from './generated/models/AddWalletMenuViewSchema';
+import type { AppIconPromoCloseSchema } from './generated/models/AppIconPromoCloseSchema';
+import type { AppIconPromoViewSchema } from './generated/models/AppIconPromoViewSchema';
+import type { AppIconSetSchema } from './generated/models/AppIconSetSchema';
 import type { AssetButtonClickSchema } from './generated/models/AssetButtonClickSchema';
 import type { AssetViewSchema } from './generated/models/AssetViewSchema';
 import type { BannerClickSchema } from './generated/models/BannerClickSchema';
 import type { BannerViewSchema } from './generated/models/BannerViewSchema';
+import type { BatteryClickPaymentMethodSchema } from './generated/models/BatteryClickPaymentMethodSchema';
+import type { BatteryClickPayWithSchema } from './generated/models/BatteryClickPayWithSchema';
 import type { BatteryOpenSchema } from './generated/models/BatteryOpenSchema';
 import type { BatterySelectSchema } from './generated/models/BatterySelectSchema';
 import type { BatterySuccessSchema } from './generated/models/BatterySuccessSchema';
+import type { BatteryViewPacksSchema } from './generated/models/BatteryViewPacksSchema';
 import type { CustomErrorSchema } from './generated/models/CustomErrorSchema';
 import type { DappAppClickSchema } from './generated/models/DappAppClickSchema';
 import type { DappAppLoadedSchema } from './generated/models/DappAppLoadedSchema';
@@ -87,6 +93,7 @@ import type { EarnWithdrawRequestedSchema } from './generated/models/EarnWithdra
 import type { EarnWithdrawReviewShownSchema } from './generated/models/EarnWithdrawReviewShownSchema';
 import type { EarnWithdrawStartedSchema } from './generated/models/EarnWithdrawStartedSchema';
 import type { EarnWithdrawSuccessSchema } from './generated/models/EarnWithdrawSuccessSchema';
+import type { ErrorShownSchema } from './generated/models/ErrorShownSchema';
 import type { InAppReviewSchema } from './generated/models/InAppReviewSchema';
 import type { InstallAppSchema } from './generated/models/InstallAppSchema';
 import type { InstallAttributionSchema } from './generated/models/InstallAttributionSchema';
@@ -123,14 +130,28 @@ import type { OnboardingViewWelcomeSchema } from './generated/models/OnboardingV
 import type { OpAttemptSchema } from './generated/models/OpAttemptSchema';
 import type { OpTerminalSchema } from './generated/models/OpTerminalSchema';
 import type { PasscodeLockoutSchema } from './generated/models/PasscodeLockoutSchema';
+import type { PerpsAccountBlockedShownSchema } from './generated/models/PerpsAccountBlockedShownSchema';
+import type { PerpsBlockedWithdrawConfirmedSchema } from './generated/models/PerpsBlockedWithdrawConfirmedSchema';
+import type { PerpsBlockedWithdrawFailedSchema } from './generated/models/PerpsBlockedWithdrawFailedSchema';
+import type { PerpsDepositClosedSchema } from './generated/models/PerpsDepositClosedSchema';
 import type { PerpsDepositConfirmedSchema } from './generated/models/PerpsDepositConfirmedSchema';
 import type { PerpsDepositContinueClickedSchema } from './generated/models/PerpsDepositContinueClickedSchema';
 import type { PerpsDepositFailedSchema } from './generated/models/PerpsDepositFailedSchema';
+import type { PerpsDepositFeeActionSchema } from './generated/models/PerpsDepositFeeActionSchema';
 import type { PerpsDepositStartedSchema } from './generated/models/PerpsDepositStartedSchema';
+import type { PerpsFavoriteAddSchema } from './generated/models/PerpsFavoriteAddSchema';
+import type { PerpsFavoriteClickSchema } from './generated/models/PerpsFavoriteClickSchema';
+import type { PerpsFavoriteRemoveSchema } from './generated/models/PerpsFavoriteRemoveSchema';
+import type { PerpsLinkNotOpenedSchema } from './generated/models/PerpsLinkNotOpenedSchema';
+import type { PerpsMarketOpenedSchema } from './generated/models/PerpsMarketOpenedSchema';
+import type { PerpsOrderFailedSchema } from './generated/models/PerpsOrderFailedSchema';
 import type { PerpsOrderSubmittedSchema } from './generated/models/PerpsOrderSubmittedSchema';
 import type { PerpsRegionRestrictedShownSchema } from './generated/models/PerpsRegionRestrictedShownSchema';
 import type { PerpsSectionOpenedSchema } from './generated/models/PerpsSectionOpenedSchema';
+import type { PerpsSideTappedSchema } from './generated/models/PerpsSideTappedSchema';
 import type { PerpsTradingDataErrorSchema } from './generated/models/PerpsTradingDataErrorSchema';
+import type { PerpsWalletPickerShownSchema } from './generated/models/PerpsWalletPickerShownSchema';
+import type { ProcessExitSchema } from './generated/models/ProcessExitSchema';
 import type { PushClickSchema } from './generated/models/PushClickSchema';
 import type { RaffleBannerClickSchema } from './generated/models/RaffleBannerClickSchema';
 import type { RaffleBannerDismissSchema } from './generated/models/RaffleBannerDismissSchema';
@@ -230,6 +251,18 @@ export type AnalyticsEventAddWalletMenuView = Omit<AddWalletMenuViewSchema, 'eve
     eventName: 'add_wallet_menu_view';
 };
 
+export type AnalyticsEventAppIconPromoClose = Omit<AppIconPromoCloseSchema, 'eventName'> & {
+    eventName: 'app_icon_promo_close';
+};
+
+export type AnalyticsEventAppIconPromoView = Omit<AppIconPromoViewSchema, 'eventName'> & {
+    eventName: 'app_icon_promo_view';
+};
+
+export type AnalyticsEventAppIconSet = Omit<AppIconSetSchema, 'eventName'> & {
+    eventName: 'app_icon_set';
+};
+
 export type AnalyticsEventAssetButtonClick = Omit<AssetButtonClickSchema, 'eventName'> & {
     eventName: 'asset_button_click';
 };
@@ -246,6 +279,17 @@ export type AnalyticsEventBannerView = Omit<BannerViewSchema, 'eventName'> & {
     eventName: 'banner_view';
 };
 
+export type AnalyticsEventBatteryClickPaymentMethod = Omit<
+    BatteryClickPaymentMethodSchema,
+    'eventName'
+> & {
+    eventName: 'battery_click_payment_method';
+};
+
+export type AnalyticsEventBatteryClickPayWith = Omit<BatteryClickPayWithSchema, 'eventName'> & {
+    eventName: 'battery_click_pay_with';
+};
+
 export type AnalyticsEventBatteryOpen = Omit<BatteryOpenSchema, 'eventName'> & {
     eventName: 'battery_open';
 };
@@ -256,6 +300,10 @@ export type AnalyticsEventBatterySelect = Omit<BatterySelectSchema, 'eventName'>
 
 export type AnalyticsEventBatterySuccess = Omit<BatterySuccessSchema, 'eventName'> & {
     eventName: 'battery_success';
+};
+
+export type AnalyticsEventBatteryViewPacks = Omit<BatteryViewPacksSchema, 'eventName'> & {
+    eventName: 'battery_view_packs';
 };
 
 export type AnalyticsEventCustomError = Omit<CustomErrorSchema, 'eventName'> & {
@@ -278,7 +326,10 @@ export type AnalyticsEventDappBrowserOpen = Omit<DappBrowserOpenSchema, 'eventNa
     eventName: 'dapp_browser_open';
 };
 
-export type AnalyticsEventDappBrowserSearchClick = Omit<DappBrowserSearchClickSchema, 'eventName'> & {
+export type AnalyticsEventDappBrowserSearchClick = Omit<
+    DappBrowserSearchClickSchema,
+    'eventName'
+> & {
     eventName: 'dapp_browser_search_click';
 };
 
@@ -310,7 +361,10 @@ export type AnalyticsEventDepositClickFiatAsset = Omit<DepositClickFiatAssetSche
     eventName: 'deposit_click_fiat_asset';
 };
 
-export type AnalyticsEventDepositClickFiatPaymentMethod = Omit<DepositClickFiatPaymentMethodSchema, 'eventName'> & {
+export type AnalyticsEventDepositClickFiatPaymentMethod = Omit<
+    DepositClickFiatPaymentMethodSchema,
+    'eventName'
+> & {
     eventName: 'deposit_click_fiat_payment_method';
 };
 
@@ -318,23 +372,38 @@ export type AnalyticsEventDepositClickNetwork = Omit<DepositClickNetworkSchema, 
     eventName: 'deposit_click_network';
 };
 
-export type AnalyticsEventDepositClickRampInsertAmountContinue = Omit<DepositClickRampInsertAmountContinueSchema, 'eventName'> & {
+export type AnalyticsEventDepositClickRampInsertAmountContinue = Omit<
+    DepositClickRampInsertAmountContinueSchema,
+    'eventName'
+> & {
     eventName: 'deposit_click_ramp_insert_amount_continue';
 };
 
-export type AnalyticsEventDepositClickStablecoinPaymentMethod = Omit<DepositClickStablecoinPaymentMethodSchema, 'eventName'> & {
+export type AnalyticsEventDepositClickStablecoinPaymentMethod = Omit<
+    DepositClickStablecoinPaymentMethodSchema,
+    'eventName'
+> & {
     eventName: 'deposit_click_stablecoin_payment_method';
 };
 
-export type AnalyticsEventDepositClickStablecoin = Omit<DepositClickStablecoinSchema, 'eventName'> & {
+export type AnalyticsEventDepositClickStablecoin = Omit<
+    DepositClickStablecoinSchema,
+    'eventName'
+> & {
     eventName: 'deposit_click_stablecoin';
 };
 
-export type AnalyticsEventDepositContinueToP2pMarket = Omit<DepositContinueToP2pMarketSchema, 'eventName'> & {
+export type AnalyticsEventDepositContinueToP2pMarket = Omit<
+    DepositContinueToP2pMarketSchema,
+    'eventName'
+> & {
     eventName: 'deposit_continue_to_p2p_market';
 };
 
-export type AnalyticsEventDepositContinueToRampProvider = Omit<DepositContinueToRampProviderSchema, 'eventName'> & {
+export type AnalyticsEventDepositContinueToRampProvider = Omit<
+    DepositContinueToRampProviderSchema,
+    'eventName'
+> & {
     eventName: 'deposit_continue_to_ramp_provider';
 };
 
@@ -342,7 +411,10 @@ export type AnalyticsEventDepositOptionClick = Omit<DepositOptionClickSchema, 'e
     eventName: 'deposit_option_click';
 };
 
-export type AnalyticsEventDepositRampCheckoutExit = Omit<DepositRampCheckoutExitSchema, 'eventName'> & {
+export type AnalyticsEventDepositRampCheckoutExit = Omit<
+    DepositRampCheckoutExitSchema,
+    'eventName'
+> & {
     eventName: 'deposit_ramp_checkout_exit';
 };
 
@@ -350,7 +422,10 @@ export type AnalyticsEventDepositRampEntry = Omit<DepositRampEntrySchema, 'event
     eventName: 'deposit_ramp_entry';
 };
 
-export type AnalyticsEventDepositRampQuoteResult = Omit<DepositRampQuoteResultSchema, 'eventName'> & {
+export type AnalyticsEventDepositRampQuoteResult = Omit<
+    DepositRampQuoteResultSchema,
+    'eventName'
+> & {
     eventName: 'deposit_ramp_quote_result';
 };
 
@@ -362,23 +437,38 @@ export type AnalyticsEventDepositStarted = Omit<DepositStartedSchema, 'eventName
     eventName: 'deposit_started';
 };
 
-export type AnalyticsEventDepositViewBuyTonWithCrypto = Omit<DepositViewBuyTonWithCryptoSchema, 'eventName'> & {
+export type AnalyticsEventDepositViewBuyTonWithCrypto = Omit<
+    DepositViewBuyTonWithCryptoSchema,
+    'eventName'
+> & {
     eventName: 'deposit_view_buy_ton_with_crypto';
 };
 
-export type AnalyticsEventDepositViewChooseNetwork = Omit<DepositViewChooseNetworkSchema, 'eventName'> & {
+export type AnalyticsEventDepositViewChooseNetwork = Omit<
+    DepositViewChooseNetworkSchema,
+    'eventName'
+> & {
     eventName: 'deposit_view_choose_network';
 };
 
-export type AnalyticsEventDepositViewChooseStablecoin = Omit<DepositViewChooseStablecoinSchema, 'eventName'> & {
+export type AnalyticsEventDepositViewChooseStablecoin = Omit<
+    DepositViewChooseStablecoinSchema,
+    'eventName'
+> & {
     eventName: 'deposit_view_choose_stablecoin';
 };
 
-export type AnalyticsEventDepositViewFiatChooseAsset = Omit<DepositViewFiatChooseAssetSchema, 'eventName'> & {
+export type AnalyticsEventDepositViewFiatChooseAsset = Omit<
+    DepositViewFiatChooseAssetSchema,
+    'eventName'
+> & {
     eventName: 'deposit_view_fiat_choose_asset';
 };
 
-export type AnalyticsEventDepositViewFiatPaymentMethod = Omit<DepositViewFiatPaymentMethodSchema, 'eventName'> & {
+export type AnalyticsEventDepositViewFiatPaymentMethod = Omit<
+    DepositViewFiatPaymentMethodSchema,
+    'eventName'
+> & {
     eventName: 'deposit_view_fiat_payment_method';
 };
 
@@ -394,11 +484,17 @@ export type AnalyticsEventDepositViewRampAlert = Omit<DepositViewRampAlertSchema
     eventName: 'deposit_view_ramp_alert';
 };
 
-export type AnalyticsEventDepositViewRampInsertAmount = Omit<DepositViewRampInsertAmountSchema, 'eventName'> & {
+export type AnalyticsEventDepositViewRampInsertAmount = Omit<
+    DepositViewRampInsertAmountSchema,
+    'eventName'
+> & {
     eventName: 'deposit_view_ramp_insert_amount';
 };
 
-export type AnalyticsEventDepositViewReceiveTokens = Omit<DepositViewReceiveTokensSchema, 'eventName'> & {
+export type AnalyticsEventDepositViewReceiveTokens = Omit<
+    DepositViewReceiveTokensSchema,
+    'eventName'
+> & {
     eventName: 'deposit_view_receive_tokens';
 };
 
@@ -406,11 +502,17 @@ export type AnalyticsEventDepositViewSendAsset = Omit<DepositViewSendAssetSchema
     eventName: 'deposit_view_send_asset';
 };
 
-export type AnalyticsEventDepositViewStablecoinPaymentMethod = Omit<DepositViewStablecoinPaymentMethodSchema, 'eventName'> & {
+export type AnalyticsEventDepositViewStablecoinPaymentMethod = Omit<
+    DepositViewStablecoinPaymentMethodSchema,
+    'eventName'
+> & {
     eventName: 'deposit_view_stablecoin_payment_method';
 };
 
-export type AnalyticsEventDomainMigrationCheckAnswer = Omit<DomainMigrationCheckAnswerSchema, 'eventName'> & {
+export type AnalyticsEventDomainMigrationCheckAnswer = Omit<
+    DomainMigrationCheckAnswerSchema,
+    'eventName'
+> & {
     eventName: 'domain_migration_check_answer';
 };
 
@@ -418,31 +520,52 @@ export type AnalyticsEventDomainMigrationCheck = Omit<DomainMigrationCheckSchema
     eventName: 'domain_migration_check';
 };
 
-export type AnalyticsEventDomainMigrationConfirmClick = Omit<DomainMigrationConfirmClickSchema, 'eventName'> & {
+export type AnalyticsEventDomainMigrationConfirmClick = Omit<
+    DomainMigrationConfirmClickSchema,
+    'eventName'
+> & {
     eventName: 'domain_migration_confirm_click';
 };
 
-export type AnalyticsEventDomainMigrationConfirmView = Omit<DomainMigrationConfirmViewSchema, 'eventName'> & {
+export type AnalyticsEventDomainMigrationConfirmView = Omit<
+    DomainMigrationConfirmViewSchema,
+    'eventName'
+> & {
     eventName: 'domain_migration_confirm_view';
 };
 
-export type AnalyticsEventDomainMigrationImportResult = Omit<DomainMigrationImportResultSchema, 'eventName'> & {
+export type AnalyticsEventDomainMigrationImportResult = Omit<
+    DomainMigrationImportResultSchema,
+    'eventName'
+> & {
     eventName: 'domain_migration_import_result';
 };
 
-export type AnalyticsEventDomainMigrationNotMineClick = Omit<DomainMigrationNotMineClickSchema, 'eventName'> & {
+export type AnalyticsEventDomainMigrationNotMineClick = Omit<
+    DomainMigrationNotMineClickSchema,
+    'eventName'
+> & {
     eventName: 'domain_migration_not_mine_click';
 };
 
-export type AnalyticsEventDomainMigrationOfferClick = Omit<DomainMigrationOfferClickSchema, 'eventName'> & {
+export type AnalyticsEventDomainMigrationOfferClick = Omit<
+    DomainMigrationOfferClickSchema,
+    'eventName'
+> & {
     eventName: 'domain_migration_offer_click';
 };
 
-export type AnalyticsEventDomainMigrationOfferView = Omit<DomainMigrationOfferViewSchema, 'eventName'> & {
+export type AnalyticsEventDomainMigrationOfferView = Omit<
+    DomainMigrationOfferViewSchema,
+    'eventName'
+> & {
     eventName: 'domain_migration_offer_view';
 };
 
-export type AnalyticsEventDomainMigrationPopupResult = Omit<DomainMigrationPopupResultSchema, 'eventName'> & {
+export type AnalyticsEventDomainMigrationPopupResult = Omit<
+    DomainMigrationPopupResultSchema,
+    'eventName'
+> & {
     eventName: 'domain_migration_popup_result';
 };
 
@@ -462,11 +585,17 @@ export type AnalyticsEventEarnClose = Omit<EarnCloseSchema, 'eventName'> & {
     eventName: 'earn_close';
 };
 
-export type AnalyticsEventEarnDepositAmountEntered = Omit<EarnDepositAmountEnteredSchema, 'eventName'> & {
+export type AnalyticsEventEarnDepositAmountEntered = Omit<
+    EarnDepositAmountEnteredSchema,
+    'eventName'
+> & {
     eventName: 'earn_deposit_amount_entered';
 };
 
-export type AnalyticsEventEarnDepositConfirmTapped = Omit<EarnDepositConfirmTappedSchema, 'eventName'> & {
+export type AnalyticsEventEarnDepositConfirmTapped = Omit<
+    EarnDepositConfirmTappedSchema,
+    'eventName'
+> & {
     eventName: 'earn_deposit_confirm_tapped';
 };
 
@@ -474,7 +603,10 @@ export type AnalyticsEventEarnDepositFailed = Omit<EarnDepositFailedSchema, 'eve
     eventName: 'earn_deposit_failed';
 };
 
-export type AnalyticsEventEarnDepositReviewShown = Omit<EarnDepositReviewShownSchema, 'eventName'> & {
+export type AnalyticsEventEarnDepositReviewShown = Omit<
+    EarnDepositReviewShownSchema,
+    'eventName'
+> & {
     eventName: 'earn_deposit_review_shown';
 };
 
@@ -490,7 +622,10 @@ export type AnalyticsEventEarnEntryView = Omit<EarnEntryViewSchema, 'eventName'>
     eventName: 'earn_entry_view';
 };
 
-export type AnalyticsEventEarnExternalLinkClicked = Omit<EarnExternalLinkClickedSchema, 'eventName'> & {
+export type AnalyticsEventEarnExternalLinkClicked = Omit<
+    EarnExternalLinkClickedSchema,
+    'eventName'
+> & {
     eventName: 'earn_external_link_clicked';
 };
 
@@ -518,7 +653,10 @@ export type AnalyticsEventEarnSignSuccess = Omit<EarnSignSuccessSchema, 'eventNa
     eventName: 'earn_sign_success';
 };
 
-export type AnalyticsEventEarnVaultFilterApplied = Omit<EarnVaultFilterAppliedSchema, 'eventName'> & {
+export type AnalyticsEventEarnVaultFilterApplied = Omit<
+    EarnVaultFilterAppliedSchema,
+    'eventName'
+> & {
     eventName: 'earn_vault_filter_applied';
 };
 
@@ -542,11 +680,17 @@ export type AnalyticsEventEarnWebviewScreenView = Omit<EarnWebviewScreenViewSche
     eventName: 'earn_webview_screen_view';
 };
 
-export type AnalyticsEventEarnWithdrawAmountEntered = Omit<EarnWithdrawAmountEnteredSchema, 'eventName'> & {
+export type AnalyticsEventEarnWithdrawAmountEntered = Omit<
+    EarnWithdrawAmountEnteredSchema,
+    'eventName'
+> & {
     eventName: 'earn_withdraw_amount_entered';
 };
 
-export type AnalyticsEventEarnWithdrawConfirmTapped = Omit<EarnWithdrawConfirmTappedSchema, 'eventName'> & {
+export type AnalyticsEventEarnWithdrawConfirmTapped = Omit<
+    EarnWithdrawConfirmTappedSchema,
+    'eventName'
+> & {
     eventName: 'earn_withdraw_confirm_tapped';
 };
 
@@ -558,7 +702,10 @@ export type AnalyticsEventEarnWithdrawRequested = Omit<EarnWithdrawRequestedSche
     eventName: 'earn_withdraw_requested';
 };
 
-export type AnalyticsEventEarnWithdrawReviewShown = Omit<EarnWithdrawReviewShownSchema, 'eventName'> & {
+export type AnalyticsEventEarnWithdrawReviewShown = Omit<
+    EarnWithdrawReviewShownSchema,
+    'eventName'
+> & {
     eventName: 'earn_withdraw_review_shown';
 };
 
@@ -568,6 +715,10 @@ export type AnalyticsEventEarnWithdrawStarted = Omit<EarnWithdrawStartedSchema, 
 
 export type AnalyticsEventEarnWithdrawSuccess = Omit<EarnWithdrawSuccessSchema, 'eventName'> & {
     eventName: 'earn_withdraw_success';
+};
+
+export type AnalyticsEventErrorShown = Omit<ErrorShownSchema, 'eventName'> & {
+    eventName: 'error_shown';
 };
 
 export type AnalyticsEventInAppReview = Omit<InAppReviewSchema, 'eventName'> & {
@@ -590,15 +741,24 @@ export type AnalyticsEventLaunchApp = Omit<LaunchAppSchema, 'eventName'> & {
     eventName: 'launch_app';
 };
 
-export type AnalyticsEventLedgerAddNetworksError = Omit<LedgerAddNetworksErrorSchema, 'eventName'> & {
+export type AnalyticsEventLedgerAddNetworksError = Omit<
+    LedgerAddNetworksErrorSchema,
+    'eventName'
+> & {
     eventName: 'ledger_add_networks_error';
 };
 
-export type AnalyticsEventLedgerAddNetworksStart = Omit<LedgerAddNetworksStartSchema, 'eventName'> & {
+export type AnalyticsEventLedgerAddNetworksStart = Omit<
+    LedgerAddNetworksStartSchema,
+    'eventName'
+> & {
     eventName: 'ledger_add_networks_start';
 };
 
-export type AnalyticsEventLedgerAddNetworksSuccess = Omit<LedgerAddNetworksSuccessSchema, 'eventName'> & {
+export type AnalyticsEventLedgerAddNetworksSuccess = Omit<
+    LedgerAddNetworksSuccessSchema,
+    'eventName'
+> & {
     eventName: 'ledger_add_networks_success';
 };
 
@@ -622,11 +782,17 @@ export type AnalyticsEventLedgerMigrationStart = Omit<LedgerMigrationStartSchema
     eventName: 'ledger_migration_start';
 };
 
-export type AnalyticsEventLedgerMigrationSuccess = Omit<LedgerMigrationSuccessSchema, 'eventName'> & {
+export type AnalyticsEventLedgerMigrationSuccess = Omit<
+    LedgerMigrationSuccessSchema,
+    'eventName'
+> & {
     eventName: 'ledger_migration_success';
 };
 
-export type AnalyticsEventLedgerMigrationTooltipView = Omit<LedgerMigrationTooltipViewSchema, 'eventName'> & {
+export type AnalyticsEventLedgerMigrationTooltipView = Omit<
+    LedgerMigrationTooltipViewSchema,
+    'eventName'
+> & {
     eventName: 'ledger_migration_tooltip_view';
 };
 
@@ -650,27 +816,45 @@ export type AnalyticsEventLiveActivityStart = Omit<LiveActivityStartSchema, 'eve
     eventName: 'live_activity_start';
 };
 
-export type AnalyticsEventMigrateTransactionConfirmationView = Omit<MigrateTransactionConfirmationViewSchema, 'eventName'> & {
+export type AnalyticsEventMigrateTransactionConfirmationView = Omit<
+    MigrateTransactionConfirmationViewSchema,
+    'eventName'
+> & {
     eventName: 'migrate_transaction_confirmation_view';
 };
 
-export type AnalyticsEventMigrateTransactionError = Omit<MigrateTransactionErrorSchema, 'eventName'> & {
+export type AnalyticsEventMigrateTransactionError = Omit<
+    MigrateTransactionErrorSchema,
+    'eventName'
+> & {
     eventName: 'migrate_transaction_error';
 };
 
-export type AnalyticsEventMigrateTransactionPrepareError = Omit<MigrateTransactionPrepareErrorSchema, 'eventName'> & {
+export type AnalyticsEventMigrateTransactionPrepareError = Omit<
+    MigrateTransactionPrepareErrorSchema,
+    'eventName'
+> & {
     eventName: 'migrate_transaction_prepare_error';
 };
 
-export type AnalyticsEventMigrateTransactionSuccess = Omit<MigrateTransactionSuccessSchema, 'eventName'> & {
+export type AnalyticsEventMigrateTransactionSuccess = Omit<
+    MigrateTransactionSuccessSchema,
+    'eventName'
+> & {
     eventName: 'migrate_transaction_success';
 };
 
-export type AnalyticsEventMigrateWalletSelectionClick = Omit<MigrateWalletSelectionClickSchema, 'eventName'> & {
+export type AnalyticsEventMigrateWalletSelectionClick = Omit<
+    MigrateWalletSelectionClickSchema,
+    'eventName'
+> & {
     eventName: 'migrate_wallet_selection_click';
 };
 
-export type AnalyticsEventMigrateWalletSelectionView = Omit<MigrateWalletSelectionViewSchema, 'eventName'> & {
+export type AnalyticsEventMigrateWalletSelectionView = Omit<
+    MigrateWalletSelectionViewSchema,
+    'eventName'
+> & {
     eventName: 'migrate_wallet_selection_view';
 };
 
@@ -678,23 +862,38 @@ export type AnalyticsEventMigrationStart = Omit<MigrationStartSchema, 'eventName
     eventName: 'migration_start';
 };
 
-export type AnalyticsEventOnboardingClickCustomizeContinue = Omit<OnboardingClickCustomizeContinueSchema, 'eventName'> & {
+export type AnalyticsEventOnboardingClickCustomizeContinue = Omit<
+    OnboardingClickCustomizeContinueSchema,
+    'eventName'
+> & {
     eventName: 'onboarding_click_customize_continue';
 };
 
-export type AnalyticsEventOnboardingPasscodeCreated = Omit<OnboardingPasscodeCreatedSchema, 'eventName'> & {
+export type AnalyticsEventOnboardingPasscodeCreated = Omit<
+    OnboardingPasscodeCreatedSchema,
+    'eventName'
+> & {
     eventName: 'onboarding_passcode_created';
 };
 
-export type AnalyticsEventOnboardingPasscodeMismatch = Omit<OnboardingPasscodeMismatchSchema, 'eventName'> & {
+export type AnalyticsEventOnboardingPasscodeMismatch = Omit<
+    OnboardingPasscodeMismatchSchema,
+    'eventName'
+> & {
     eventName: 'onboarding_passcode_mismatch';
 };
 
-export type AnalyticsEventOnboardingViewCustomize = Omit<OnboardingViewCustomizeSchema, 'eventName'> & {
+export type AnalyticsEventOnboardingViewCustomize = Omit<
+    OnboardingViewCustomizeSchema,
+    'eventName'
+> & {
     eventName: 'onboarding_view_customize';
 };
 
-export type AnalyticsEventOnboardingViewNotifications = Omit<OnboardingViewNotificationsSchema, 'eventName'> & {
+export type AnalyticsEventOnboardingViewNotifications = Omit<
+    OnboardingViewNotificationsSchema,
+    'eventName'
+> & {
     eventName: 'onboarding_view_notifications';
 };
 
@@ -714,11 +913,39 @@ export type AnalyticsEventPasscodeLockout = Omit<PasscodeLockoutSchema, 'eventNa
     eventName: 'passcode_lockout';
 };
 
+export type AnalyticsEventPerpsAccountBlockedShown = Omit<
+    PerpsAccountBlockedShownSchema,
+    'eventName'
+> & {
+    eventName: 'perps_account_blocked_shown';
+};
+
+export type AnalyticsEventPerpsBlockedWithdrawConfirmed = Omit<
+    PerpsBlockedWithdrawConfirmedSchema,
+    'eventName'
+> & {
+    eventName: 'perps_blocked_withdraw_confirmed';
+};
+
+export type AnalyticsEventPerpsBlockedWithdrawFailed = Omit<
+    PerpsBlockedWithdrawFailedSchema,
+    'eventName'
+> & {
+    eventName: 'perps_blocked_withdraw_failed';
+};
+
+export type AnalyticsEventPerpsDepositClosed = Omit<PerpsDepositClosedSchema, 'eventName'> & {
+    eventName: 'perps_deposit_closed';
+};
+
 export type AnalyticsEventPerpsDepositConfirmed = Omit<PerpsDepositConfirmedSchema, 'eventName'> & {
     eventName: 'perps_deposit_confirmed';
 };
 
-export type AnalyticsEventPerpsDepositContinueClicked = Omit<PerpsDepositContinueClickedSchema, 'eventName'> & {
+export type AnalyticsEventPerpsDepositContinueClicked = Omit<
+    PerpsDepositContinueClickedSchema,
+    'eventName'
+> & {
     eventName: 'perps_deposit_continue_clicked';
 };
 
@@ -726,15 +953,46 @@ export type AnalyticsEventPerpsDepositFailed = Omit<PerpsDepositFailedSchema, 'e
     eventName: 'perps_deposit_failed';
 };
 
+export type AnalyticsEventPerpsDepositFeeAction = Omit<PerpsDepositFeeActionSchema, 'eventName'> & {
+    eventName: 'perps_deposit_fee_action';
+};
+
 export type AnalyticsEventPerpsDepositStarted = Omit<PerpsDepositStartedSchema, 'eventName'> & {
     eventName: 'perps_deposit_started';
+};
+
+export type AnalyticsEventPerpsFavoriteAdd = Omit<PerpsFavoriteAddSchema, 'eventName'> & {
+    eventName: 'perps_favorite_add';
+};
+
+export type AnalyticsEventPerpsFavoriteClick = Omit<PerpsFavoriteClickSchema, 'eventName'> & {
+    eventName: 'perps_favorite_click';
+};
+
+export type AnalyticsEventPerpsFavoriteRemove = Omit<PerpsFavoriteRemoveSchema, 'eventName'> & {
+    eventName: 'perps_favorite_remove';
+};
+
+export type AnalyticsEventPerpsLinkNotOpened = Omit<PerpsLinkNotOpenedSchema, 'eventName'> & {
+    eventName: 'perps_link_not_opened';
+};
+
+export type AnalyticsEventPerpsMarketOpened = Omit<PerpsMarketOpenedSchema, 'eventName'> & {
+    eventName: 'perps_market_opened';
+};
+
+export type AnalyticsEventPerpsOrderFailed = Omit<PerpsOrderFailedSchema, 'eventName'> & {
+    eventName: 'perps_order_failed';
 };
 
 export type AnalyticsEventPerpsOrderSubmitted = Omit<PerpsOrderSubmittedSchema, 'eventName'> & {
     eventName: 'perps_order_submitted';
 };
 
-export type AnalyticsEventPerpsRegionRestrictedShown = Omit<PerpsRegionRestrictedShownSchema, 'eventName'> & {
+export type AnalyticsEventPerpsRegionRestrictedShown = Omit<
+    PerpsRegionRestrictedShownSchema,
+    'eventName'
+> & {
     eventName: 'perps_region_restricted_shown';
 };
 
@@ -742,8 +1000,23 @@ export type AnalyticsEventPerpsSectionOpened = Omit<PerpsSectionOpenedSchema, 'e
     eventName: 'perps_section_opened';
 };
 
+export type AnalyticsEventPerpsSideTapped = Omit<PerpsSideTappedSchema, 'eventName'> & {
+    eventName: 'perps_side_tapped';
+};
+
 export type AnalyticsEventPerpsTradingDataError = Omit<PerpsTradingDataErrorSchema, 'eventName'> & {
     eventName: 'perps_trading_data_error';
+};
+
+export type AnalyticsEventPerpsWalletPickerShown = Omit<
+    PerpsWalletPickerShownSchema,
+    'eventName'
+> & {
+    eventName: 'perps_wallet_picker_shown';
+};
+
+export type AnalyticsEventProcessExit = Omit<ProcessExitSchema, 'eventName'> & {
+    eventName: 'process_exit';
 };
 
 export type AnalyticsEventPushClick = Omit<PushClickSchema, 'eventName'> & {
@@ -934,7 +1207,10 @@ export type AnalyticsEventTransactionSent = Omit<TransactionSentSchema, 'eventNa
     eventName: 'transaction_sent';
 };
 
-export type AnalyticsEventTwaSunsetDownloadClick = Omit<TwaSunsetDownloadClickSchema, 'eventName'> & {
+export type AnalyticsEventTwaSunsetDownloadClick = Omit<
+    TwaSunsetDownloadClickSchema,
+    'eventName'
+> & {
     eventName: 'twa_sunset_download_click';
 };
 
@@ -946,7 +1222,10 @@ export type AnalyticsEventTwaSunsetRevealStart = Omit<TwaSunsetRevealStartSchema
     eventName: 'twa_sunset_reveal_start';
 };
 
-export type AnalyticsEventTwaSunsetRevealSuccess = Omit<TwaSunsetRevealSuccessSchema, 'eventName'> & {
+export type AnalyticsEventTwaSunsetRevealSuccess = Omit<
+    TwaSunsetRevealSuccessSchema,
+    'eventName'
+> & {
     eventName: 'twa_sunset_reveal_success';
 };
 
@@ -986,43 +1265,73 @@ export type AnalyticsEventWalletImportError = Omit<WalletImportErrorSchema, 'eve
     eventName: 'wallet_import_error';
 };
 
-export type AnalyticsEventWalletImportKeystoneScanned = Omit<WalletImportKeystoneScannedSchema, 'eventName'> & {
+export type AnalyticsEventWalletImportKeystoneScanned = Omit<
+    WalletImportKeystoneScannedSchema,
+    'eventName'
+> & {
     eventName: 'wallet_import_keystone_scanned';
 };
 
-export type AnalyticsEventWalletImportLedgerAccountsView = Omit<WalletImportLedgerAccountsViewSchema, 'eventName'> & {
+export type AnalyticsEventWalletImportLedgerAccountsView = Omit<
+    WalletImportLedgerAccountsViewSchema,
+    'eventName'
+> & {
     eventName: 'wallet_import_ledger_accounts_view';
 };
 
-export type AnalyticsEventWalletImportLedgerAppOpened = Omit<WalletImportLedgerAppOpenedSchema, 'eventName'> & {
+export type AnalyticsEventWalletImportLedgerAppOpened = Omit<
+    WalletImportLedgerAppOpenedSchema,
+    'eventName'
+> & {
     eventName: 'wallet_import_ledger_app_opened';
 };
 
-export type AnalyticsEventWalletImportLedgerBluetoothConnected = Omit<WalletImportLedgerBluetoothConnectedSchema, 'eventName'> & {
+export type AnalyticsEventWalletImportLedgerBluetoothConnected = Omit<
+    WalletImportLedgerBluetoothConnectedSchema,
+    'eventName'
+> & {
     eventName: 'wallet_import_ledger_bluetooth_connected';
 };
 
-export type AnalyticsEventWalletImportLedgerDeviceFound = Omit<WalletImportLedgerDeviceFoundSchema, 'eventName'> & {
+export type AnalyticsEventWalletImportLedgerDeviceFound = Omit<
+    WalletImportLedgerDeviceFoundSchema,
+    'eventName'
+> & {
     eventName: 'wallet_import_ledger_device_found';
 };
 
-export type AnalyticsEventWalletImportLedgerUsbConnected = Omit<WalletImportLedgerUsbConnectedSchema, 'eventName'> & {
+export type AnalyticsEventWalletImportLedgerUsbConnected = Omit<
+    WalletImportLedgerUsbConnectedSchema,
+    'eventName'
+> & {
     eventName: 'wallet_import_ledger_usb_connected';
 };
 
-export type AnalyticsEventWalletImportMnemonicAccepted = Omit<WalletImportMnemonicAcceptedSchema, 'eventName'> & {
+export type AnalyticsEventWalletImportMnemonicAccepted = Omit<
+    WalletImportMnemonicAcceptedSchema,
+    'eventName'
+> & {
     eventName: 'wallet_import_mnemonic_accepted';
 };
 
-export type AnalyticsEventWalletImportPairingAction = Omit<WalletImportPairingActionSchema, 'eventName'> & {
+export type AnalyticsEventWalletImportPairingAction = Omit<
+    WalletImportPairingActionSchema,
+    'eventName'
+> & {
     eventName: 'wallet_import_pairing_action';
 };
 
-export type AnalyticsEventWalletImportPairingExit = Omit<WalletImportPairingExitSchema, 'eventName'> & {
+export type AnalyticsEventWalletImportPairingExit = Omit<
+    WalletImportPairingExitSchema,
+    'eventName'
+> & {
     eventName: 'wallet_import_pairing_exit';
 };
 
-export type AnalyticsEventWalletImportSignerScanned = Omit<WalletImportSignerScannedSchema, 'eventName'> & {
+export type AnalyticsEventWalletImportSignerScanned = Omit<
+    WalletImportSignerScannedSchema,
+    'eventName'
+> & {
     eventName: 'wallet_import_signer_scanned';
 };
 
@@ -1046,15 +1355,24 @@ export type AnalyticsEventWithdrawClickAsset = Omit<WithdrawClickAssetSchema, 'e
     eventName: 'withdraw_click_asset';
 };
 
-export type AnalyticsEventWithdrawClickFiatAsset = Omit<WithdrawClickFiatAssetSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawClickFiatAsset = Omit<
+    WithdrawClickFiatAssetSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_click_fiat_asset';
 };
 
-export type AnalyticsEventWithdrawClickFiatPaymentMethod = Omit<WithdrawClickFiatPaymentMethodSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawClickFiatPaymentMethod = Omit<
+    WithdrawClickFiatPaymentMethodSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_click_fiat_payment_method';
 };
 
-export type AnalyticsEventWithdrawClickInsertAmountContinue = Omit<WithdrawClickInsertAmountContinueSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawClickInsertAmountContinue = Omit<
+    WithdrawClickInsertAmountContinueSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_click_insert_amount_continue';
 };
 
@@ -1062,15 +1380,24 @@ export type AnalyticsEventWithdrawClickNetwork = Omit<WithdrawClickNetworkSchema
     eventName: 'withdraw_click_network';
 };
 
-export type AnalyticsEventWithdrawClickRampInsertAmountContinue = Omit<WithdrawClickRampInsertAmountContinueSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawClickRampInsertAmountContinue = Omit<
+    WithdrawClickRampInsertAmountContinueSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_click_ramp_insert_amount_continue';
 };
 
-export type AnalyticsEventWithdrawClickStablecoin = Omit<WithdrawClickStablecoinSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawClickStablecoin = Omit<
+    WithdrawClickStablecoinSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_click_stablecoin';
 };
 
-export type AnalyticsEventWithdrawContinueToRampProvider = Omit<WithdrawContinueToRampProviderSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawContinueToRampProvider = Omit<
+    WithdrawContinueToRampProviderSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_continue_to_ramp_provider';
 };
 
@@ -1090,27 +1417,45 @@ export type AnalyticsEventWithdrawStarted = Omit<WithdrawStartedSchema, 'eventNa
     eventName: 'withdraw_started';
 };
 
-export type AnalyticsEventWithdrawViewChooseAsset = Omit<WithdrawViewChooseAssetSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawViewChooseAsset = Omit<
+    WithdrawViewChooseAssetSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_view_choose_asset';
 };
 
-export type AnalyticsEventWithdrawViewChooseNetwork = Omit<WithdrawViewChooseNetworkSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawViewChooseNetwork = Omit<
+    WithdrawViewChooseNetworkSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_view_choose_network';
 };
 
-export type AnalyticsEventWithdrawViewChooseStablecoin = Omit<WithdrawViewChooseStablecoinSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawViewChooseStablecoin = Omit<
+    WithdrawViewChooseStablecoinSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_view_choose_stablecoin';
 };
 
-export type AnalyticsEventWithdrawViewFiatChooseAsset = Omit<WithdrawViewFiatChooseAssetSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawViewFiatChooseAsset = Omit<
+    WithdrawViewFiatChooseAssetSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_view_fiat_choose_asset';
 };
 
-export type AnalyticsEventWithdrawViewFiatPaymentMethod = Omit<WithdrawViewFiatPaymentMethodSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawViewFiatPaymentMethod = Omit<
+    WithdrawViewFiatPaymentMethodSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_view_fiat_payment_method';
 };
 
-export type AnalyticsEventWithdrawViewInsertAmount = Omit<WithdrawViewInsertAmountSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawViewInsertAmount = Omit<
+    WithdrawViewInsertAmountSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_view_insert_amount';
 };
 
@@ -1118,19 +1463,28 @@ export type AnalyticsEventWithdrawViewRampAlert = Omit<WithdrawViewRampAlertSche
     eventName: 'withdraw_view_ramp_alert';
 };
 
-export type AnalyticsEventWithdrawViewRampInsertAmount = Omit<WithdrawViewRampInsertAmountSchema, 'eventName'> & {
+export type AnalyticsEventWithdrawViewRampInsertAmount = Omit<
+    WithdrawViewRampInsertAmountSchema,
+    'eventName'
+> & {
     eventName: 'withdraw_view_ramp_insert_amount';
 };
 
 export type AnalyticsEvent =
     | AnalyticsEventAddWalletMenuView
+    | AnalyticsEventAppIconPromoClose
+    | AnalyticsEventAppIconPromoView
+    | AnalyticsEventAppIconSet
     | AnalyticsEventAssetButtonClick
     | AnalyticsEventAssetView
     | AnalyticsEventBannerClick
     | AnalyticsEventBannerView
+    | AnalyticsEventBatteryClickPaymentMethod
+    | AnalyticsEventBatteryClickPayWith
     | AnalyticsEventBatteryOpen
     | AnalyticsEventBatterySelect
     | AnalyticsEventBatterySuccess
+    | AnalyticsEventBatteryViewPacks
     | AnalyticsEventCustomError
     | AnalyticsEventDappAppClick
     | AnalyticsEventDappAppLoaded
@@ -1209,6 +1563,7 @@ export type AnalyticsEvent =
     | AnalyticsEventEarnWithdrawReviewShown
     | AnalyticsEventEarnWithdrawStarted
     | AnalyticsEventEarnWithdrawSuccess
+    | AnalyticsEventErrorShown
     | AnalyticsEventInAppReview
     | AnalyticsEventInstallApp
     | AnalyticsEventInstallAttribution
@@ -1245,14 +1600,28 @@ export type AnalyticsEvent =
     | AnalyticsEventOpAttempt
     | AnalyticsEventOpTerminal
     | AnalyticsEventPasscodeLockout
+    | AnalyticsEventPerpsAccountBlockedShown
+    | AnalyticsEventPerpsBlockedWithdrawConfirmed
+    | AnalyticsEventPerpsBlockedWithdrawFailed
+    | AnalyticsEventPerpsDepositClosed
     | AnalyticsEventPerpsDepositConfirmed
     | AnalyticsEventPerpsDepositContinueClicked
     | AnalyticsEventPerpsDepositFailed
+    | AnalyticsEventPerpsDepositFeeAction
     | AnalyticsEventPerpsDepositStarted
+    | AnalyticsEventPerpsFavoriteAdd
+    | AnalyticsEventPerpsFavoriteClick
+    | AnalyticsEventPerpsFavoriteRemove
+    | AnalyticsEventPerpsLinkNotOpened
+    | AnalyticsEventPerpsMarketOpened
+    | AnalyticsEventPerpsOrderFailed
     | AnalyticsEventPerpsOrderSubmitted
     | AnalyticsEventPerpsRegionRestrictedShown
     | AnalyticsEventPerpsSectionOpened
+    | AnalyticsEventPerpsSideTapped
     | AnalyticsEventPerpsTradingDataError
+    | AnalyticsEventPerpsWalletPickerShown
+    | AnalyticsEventProcessExit
     | AnalyticsEventPushClick
     | AnalyticsEventRaffleBannerClick
     | AnalyticsEventRaffleBannerDismiss

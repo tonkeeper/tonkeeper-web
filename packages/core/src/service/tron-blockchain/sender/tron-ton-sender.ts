@@ -5,6 +5,7 @@ import { MultiTransactionsSigner } from '../../../entries/signer';
 import { TronWallet } from '../../../entries/tron/tron-wallet';
 import { TronEstimation } from '../../../entries/send';
 import { errorMessage } from '../../../utils/types';
+import { readHttpErrorBody, withHttpErrorBody, HttpBodyError } from '../../../utils/httpError';
 import { NotEnoughBatteryBalanceError } from '../../../errors/NotEnoughBatteryBalanceError';
 import { BaseTronSender, ITronSender } from './I-tron-sender';
 import {
@@ -107,14 +108,15 @@ export class TronTonSender extends BaseTronSender implements ITronSender {
                 userPublicKey: Buffer.from(this.tonWalletInfo.publicKey, 'hex').toString('base64')
             });
         } catch (e) {
-            if (e && typeof e === 'object' && 'response' in e && e.response instanceof Response) {
-                const message = await e.response.text();
-                if (message.includes('Not enough balance')) {
-                    throw new NotEnoughBatteryBalanceError(errorMessage(e)!);
-                }
+            const http = await readHttpErrorBody(e);
+            if (http?.raw?.includes('Not enough balance')) {
+                throw new NotEnoughBatteryBalanceError(
+                    http.message ?? errorMessage(e)!,
+                    new HttpBodyError(http, e)
+                );
             }
 
-            throw e;
+            throw await withHttpErrorBody(e);
         }
         return signedTronTx.txID;
     }

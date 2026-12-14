@@ -14,7 +14,7 @@ import path from 'path';
 
 import { MakerDebConfigOptions } from '@electron-forge/maker-deb/dist/Config';
 import { spawnSync } from 'child_process';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 import { mainConfig } from './webpack.main.config';
 import { rendererConfig } from './webpack.renderer.config';
 import { mainWindowName } from './src/constants';
@@ -106,6 +106,31 @@ const linuxAppImageMakers = () => {
     ];
 };
 
+// macOS names the app in system prompts (Touch ID, keychain) after CFBundleDisplayName, and the
+// packager always sets it to executableName after applying extendInfo. This hook runs after that and
+// before signing.
+const setMacDisplayName = (
+    buildPath: string,
+    _electronVersion: string,
+    platform: string,
+    _arch: string,
+    done: (err?: Error) => void
+) => {
+    if (platform !== 'darwin' && platform !== 'mas') return done();
+    try {
+        const bundle = readdirSync(buildPath).find(entry => entry.endsWith('.app'));
+        if (!bundle) throw new Error(`No .app bundle in ${buildPath}`);
+        const plistPath = path.join(buildPath, bundle, 'Contents', 'Info.plist');
+        const plist = readFileSync(plistPath, 'utf8');
+        const pattern = /(<key>CFBundleDisplayName<\/key>\s*<string>)[^<]*(<\/string>)/;
+        if (!pattern.test(plist)) throw new Error(`CFBundleDisplayName not found in ${plistPath}`);
+        writeFileSync(plistPath, plist.replace(pattern, `$1${appName}$2`));
+        done();
+    } catch (e) {
+        done(e as Error);
+    }
+};
+
 const config: ForgeConfig = {
     packagerConfig: {
         asar: true,
@@ -134,7 +159,8 @@ const config: ForgeConfig = {
             }
         },
         osxNotarize,
-        extraResource: ['./public']
+        extraResource: ['./public'],
+        afterCopyExtraResources: [setMacDisplayName]
     },
     rebuildConfig: {},
     makers: [

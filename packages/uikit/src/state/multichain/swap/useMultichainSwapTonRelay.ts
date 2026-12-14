@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cell } from '@ton/core';
 import BigNumber from 'bignumber.js';
 
 import type {
     CrossSwapAsset,
-    CrossSwapPrepare,
-    CrossSwapRoute
+    CrossSwapPrepared,
+    CrossSwapQuotedRoute
 } from '@tonkeeper/core/dist/swapsApi';
 import {
     TON_CONNECT_MSG_VARIANTS_ID,
@@ -15,14 +15,16 @@ import {
 import { TonEstimation } from '@tonkeeper/core/dist/entries/send';
 import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBalanceError';
 import { NotEnoughBatteryBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBatteryBalanceError';
+import { swapWalletAddress } from '@tonkeeper/core/dist/service/chainkit/multichainSwapService';
 import {
     isSplitTonSwapRoute,
-    isTokenDepositSwapRoute,
-    MultichainSwapConfirmation,
-    swapWalletAddress,
-    tonSwapPayloadMessages,
-    validateAndOrderMultichainSwapPayloads
-} from '@tonkeeper/core/dist/service/chainkit/multichainSwapService';
+    isTonJettonDepositRoute,
+    tonSwapMessages
+} from '@tonkeeper/core/dist/service/chainkit/multichainSwapOperation';
+import {
+    checkSwapBeforeSigning,
+    MultichainSwapExecutionInput
+} from '@tonkeeper/core/dist/service/chainkit/multichainSwapExecution';
 import { getMaxMessages } from '@tonkeeper/core/dist/service/tonConnect/connectService';
 
 import { useTonConnectTransactionService } from '../../../hooks/blockchain/useBlockchainService';
@@ -47,7 +49,11 @@ import {
 } from '../../battery';
 import { useActiveAccount, useActiveTonWalletConfig } from '../../wallet';
 import { schedulePostBroadcastRefresh } from '../transfer/pendingActivity';
-import { reportPendingSwap, useMultichainSwapAddresses } from './useMultichainSwap';
+import {
+    reportPendingSwap,
+    useMultichainSwapAddresses,
+    useSwapSourcePublicKey
+} from './useMultichainSwap';
 
 /**
  * Fee methods of a relayed swap, in the native apps' order: the chain coin
@@ -75,11 +81,11 @@ const isBatterySwapSource = (source: CrossSwapAsset): boolean =>
  */
 export const isRelayedSwap = (
     source: CrossSwapAsset,
-    prepared: CrossSwapPrepare | undefined
+    prepared: CrossSwapPrepared | undefined
 ): boolean => {
     if (parseAssetIdHead(source.assetId).network !== 'ton') return false;
     if (isNativeRow(source.assetId)) return !!prepared && isSplitTonSwapRoute(prepared);
-    return !prepared || !isTokenDepositSwapRoute(source, prepared.payloads);
+    return !prepared || !isTonJettonDepositRoute(prepared);
 };
 
 /** The relayer and the wallet encoder both want base64 BOCs; some providers ship hex. */
@@ -93,26 +99,23 @@ const toBase64Boc = (value: string): string => {
 };
 
 /**
- * The TON leg of a prepared swap as the wallet-message payload the legacy
- * senders sign. The battery variant carries the same messages: the relayer
- * wraps them and charges the fee off the wallet's battery balance.
+ * A prepared TON swap as the wallet-message payload the legacy senders sign,
+ * once it has passed every check a swap passes before signing. The battery
+ * variant carries the same messages: the relayer wraps them and charges the
+ * fee off the wallet's battery balance.
  */
-export const swapPayloadToTonConnect = (
-    swap: MultichainSwapConfirmation
-): TonConnectTransactionPayload => {
-    const payloads = validateAndOrderMultichainSwapPayloads(swap);
-    const messages = payloads.flatMap(payload =>
-        tonSwapPayloadMessages(payload).map(message => ({
-            address: message.address,
-            amount: message.amount,
-            payload: message.payload ? toBase64Boc(message.payload) : undefined
-        }))
-    );
-    const validUntil = Math.floor(
-        Math.min(...payloads.map(payload => new Date(payload.dateExpire).getTime())) / 1000
-    );
+export const swapPayloadToTonConnect = async (
+    swap: MultichainSwapExecutionInput,
+    publicKeyHex?: string
+): Promise<TonConnectTransactionPayload> => {
+    const messages = tonSwapMessages(swap.prepared).map(message => ({
+        address: message.address,
+        amount: message.amount,
+        payload: message.payload ? toBase64Boc(message.payload) : undefined
+    }));
+    await checkSwapBeforeSigning(swap, publicKeyHex);
     return {
-        valid_until: validUntil,
+        valid_until: Math.floor(new Date(swap.prepared.dateExpire).getTime() / 1000),
         messages,
         messagesVariants: { [TON_CONNECT_MSG_VARIANTS_ID.BATTERY]: { messages } }
     };
@@ -280,7 +283,7 @@ export interface MultichainSwapRelaySendInput {
     routeId: string;
     /** The aggregator's id of the prepared route, when the prepare minted one. */
     providerRouteId: string | undefined;
-    route: CrossSwapRoute | undefined;
+    route: CrossSwapQuotedRoute | undefined;
     payload: TonConnectTransactionPayload;
     method: MultichainSwapFeeMethod;
     estimation: TonEstimation;
@@ -330,46 +333,69 @@ export const useMultichainSwapTonRelay = ({
     route,
     prepared,
     unlimitedApproval,
+    spendLimit,
     tonBalance,
     enabled
 }: {
     source: CrossSwapAsset | undefined;
     destination: CrossSwapAsset | undefined;
-    route: CrossSwapRoute | undefined;
-    prepared: CrossSwapPrepare | undefined;
+    route: CrossSwapQuotedRoute | undefined;
+    prepared: CrossSwapPrepared | undefined;
     unlimitedApproval: boolean;
+    /** The most of the source asset, in base units, the user agreed to pay. */
+    spendLimit: bigint | undefined;
     /** Chain-coin balance of the TON wallet, in nanotons. */
     tonBalance: BigNumber | undefined;
     enabled: boolean;
 }) => {
     const account = useActiveAccount();
     const addresses = useMultichainSwapAddresses();
+    const publicKeyHex = useSwapSourcePublicKey(source);
     const relayed = !!source && isRelayedSwap(source, prepared);
     const active = relayed && enabled;
 
-    // A prepare that can't be signed as confirmed — expired, malformed, or
-    // off the confirmed route — fails the confirm, whose retry refreshes the
-    // quote behind it.
-    const { payload, invalid } = useMemo(() => {
-        if (!active || !source || !destination || !route || !prepared || !addresses) {
-            return { payload: undefined, invalid: false };
+    // A prepare that can't be signed as confirmed — expired, malformed, off
+    // the confirmed route, or refused by chain-kit — fails the confirm, whose
+    // retry refreshes the quote behind it.
+    const built = useQuery<TonConnectTransactionPayload, Error>(
+        [
+            QueryKey.estimate,
+            'multichain-swap-relay-payload',
+            prepared?.routeId,
+            prepared?.operation.payloads.map(p => p.id).join(','),
+            route?.routeId,
+            unlimitedApproval,
+            spendLimit?.toString(),
+            publicKeyHex
+        ],
+        () =>
+            swapPayloadToTonConnect(
+                {
+                    sourceAsset: source!,
+                    destinationAsset: destination!,
+                    sourceAddress: swapWalletAddress(source!.chainId, addresses!),
+                    destinationAddress: swapWalletAddress(destination!.chainId, addresses!),
+                    prepared: prepared!,
+                    route: route!,
+                    unlimitedApproval,
+                    spendLimit: spendLimit!
+                },
+                publicKeyHex
+            ),
+        {
+            enabled:
+                active &&
+                !!source &&
+                !!destination &&
+                !!route &&
+                !!prepared &&
+                !!addresses &&
+                spendLimit !== undefined,
+            retry: false
         }
-        try {
-            return {
-                payload: swapPayloadToTonConnect({
-                    sourceAsset: source,
-                    destinationAsset: destination,
-                    destinationAddress: swapWalletAddress(destination.chainId, addresses),
-                    prepared,
-                    route,
-                    unlimitedApproval
-                }),
-                invalid: false
-            };
-        } catch {
-            return { payload: undefined, invalid: true };
-        }
-    }, [active, source, destination, route, prepared, unlimitedApproval, addresses]);
+    );
+    const payload = active ? built.data : undefined;
+    const invalid = active && built.isError;
     // The wallet contract refuses a transaction with more messages than its
     // version takes, so such a route fails here rather than on-chain.
     const overMessageCap = !!payload && payload.messages.length > getMaxMessages(account);
@@ -441,6 +467,8 @@ export const useMultichainSwapTonRelay = ({
     return {
         relayed,
         payload,
+        /** Why the swap could not be built into wallet messages, when it could not. */
+        payloadError: active ? built.error ?? undefined : undefined,
         estimates,
         usable,
         selected,

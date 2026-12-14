@@ -1142,6 +1142,7 @@
     "send_fee_charges_other": "%{count} ਚਾਰਜ",
     "send_fee_choose_method": "ਤਰੀਕਾ ਚੁਣੋ",
     "send_failed": "ਲੈਣ-ਦੇਣ ਅਸਫ਼ਲ ਰਿਹਾ",
+    "send_pending_previous_transaction": "ਆਪਣੇ ਪਿਛਲੇ ਲੈਣ-ਦੇਣ ਦੇ ਪੂਰਾ ਹੋਣ ਤੱਕ ਉਡੀਕ ਕਰੋ",
     "send_may_have_been_sent": "ਹੋ ਸਕਦਾ ਹੈ ਟ੍ਰਾਂਸਫਰ ਭੇਜਿਆ ਜਾ ਚੁੱਕਾ ਹੋਵੇ। ਦੁਬਾਰਾ ਭੇਜਣ ਤੋਂ ਪਹਿਲਾਂ ਇਤਿਹਾਸ ਵੇਖੋ।",
     "send_fee_changed": "ਫੀਸ ਹੁਣ %{fee} ਹੈ। ਇਸਨੂੰ ਵੇਖੋ ਅਤੇ ਦੁਬਾਰਾ ਪੁਸ਼ਟੀ ਕਰੋ।",
     "send_insufficient_funds_title": "ਨਾਕਾਫ਼ੀ ਫੰਡ",
@@ -1173,6 +1174,7 @@
     "multichain_swap_quote_fetching": "ਦਰ ਲਈ ਜਾ ਰਹੀ ਹੈ",
     "multichain_swap_quote_unavailable": "ਕੋਟੇਸ਼ਨ ਪ੍ਰਾਪਤ ਨਹੀਂ ਹੋ ਸਕੀ। ਰਕਮ ਬਦਲੋ",
     "multichain_swap_quote_refresh_failed": "ਕੋਟੇਸ਼ਨ ਅੱਪਡੇਟ ਨਹੀਂ ਹੋ ਸਕੀ। ਆਪਣਾ ਕਨੈਕਸ਼ਨ ਜਾਂਚੋ ਅਤੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
+    "multichain_swap_operation_refused": "ਇਹ ਲੈਣ-ਦੇਣ ਖ਼ਤਰਨਾਕ ਹੋ ਸਕਦਾ ਹੈ",
     "multichain_swap_provider_error_asset_not_supported": "ਇਹ ਟੋਕਨ ਸਵੈਪ ਲਈ ਉਪਲਬਧ ਨਹੀਂ ਹੈ",
     "multichain_swap_provider_error_country_blocked": "ਤੁਹਾਡੇ ਖੇਤਰ ਵਿੱਚ ਸਵੈਪ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
     "multichain_swap_provider_error_min_amount_not_met": "ਸਵੈਪ ਲਈ ਰਕਮ ਬਹੁਤ ਘੱਟ ਹੈ। ਵੱਧ ਰਕਮ ਅਜ਼ਮਾਓ।",
@@ -1670,5 +1672,14 @@
     "two_fa_security_stale_title": "ਅਣਜਾਣ 2FA ਪਲੱਗਇਨ ਐਂਟਰੀ",
     "two_fa_security_stale_description": "ਵਾਲਿਟ ਸੁਰੱਖਿਅਤ ਰੱਖਣ ਲਈ ਇਸਨੂੰ ਹਟਾਓ।",
     "two_fa_security_remove_entry_button": "ਐਂਟਰੀ ਹਟਾਓ",
-    "two_fa_security_switch_wallet_button": "ਵਾਲਿਟ ਬਦਲੋ"
+    "two_fa_security_switch_wallet_button": "ਵਾਲਿਟ ਬਦਲੋ",
+    "signer_link_title": "Signer ਖਾਤਾ ਸ਼ਾਮਲ ਕਰੋ",
+    "signer_link_name": "ਨਾਮ",
+    "signer_link_address": "ਪਤਾ",
+    "signer_link_note": "ਇਹ ਸਿਰਫ਼ ਵੇਖਣ ਲਈ Signer ਖਾਤਾ ਹੈ। ਤੁਸੀਂ ਲੈਣ-ਦੇਣ Signer ਐਪ ਵਿੱਚ ਦਸਤਖਤ ਕਰਦੇ ਹੋ। ਇਹ ਤੁਹਾਡਾ ਸਰਗਰਮ ਖਾਤਾ ਨਹੀਂ ਬਣੇਗਾ।",
+    "signer_link_already_added": "ਇਹ Signer ਖਾਤਾ ਪਹਿਲਾਂ ਹੀ ਸ਼ਾਮਲ ਹੈ।",
+    "signer_link_invalid": "ਇਹ Signer ਲਿੰਕ ਵੈਧ ਨਹੀਂ ਹੈ।",
+    "signer_link_confirm": "ਖਾਤਾ ਸ਼ਾਮਲ ਕਰੋ",
+    "signer_link_close": "ਬੰਦ ਕਰੋ",
+    "settings_open_in_separate_window": "ਵੱਖਰੀ ਵਿੰਡੋ ਵਿੱਚ ਖੋਲ੍ਹੋ"
 }

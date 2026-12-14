@@ -1120,6 +1120,7 @@
     "multichain_swap_quote_fetching": "Mengambil kuotasi",
     "multichain_swap_quote_unavailable": "Tidak dapat memperoleh kuotasi. Ubah jumlahnya",
     "multichain_swap_quote_refresh_failed": "Tidak dapat memperbarui kuotasi. Periksa koneksi Anda dan coba lagi",
+    "multichain_swap_operation_refused": "Transaksi ini mungkin berbahaya",
     "multichain_swap_provider_error_asset_not_supported": "Token ini tidak tersedia untuk swap",
     "multichain_swap_provider_error_country_blocked": "Swap tidak tersedia di wilayah Anda.",
     "multichain_swap_provider_error_min_amount_not_met": "Jumlah terlalu kecil untuk swap. Coba jumlah yang lebih besar.",
@@ -1183,6 +1184,7 @@
     "wallet_onboarding_card_subtitle": "Pelajari langkah demi langkah",
     "wallet_onboarding_card_title": "Mulai gunakan dompet Anda",
     "send_failed": "Transaksi gagal",
+    "send_pending_previous_transaction": "Tunggu hingga transaksi sebelumnya selesai",
     "send_may_have_been_sent": "Transfer mungkin sudah terkirim. Periksa riwayat sebelum mengirim ulang.",
     "send_fee_changed": "Biaya sekarang %{fee}. Periksa dan konfirmasi lagi.",
     "send_insufficient_funds_title": "Dana tidak mencukupi",
@@ -1676,5 +1678,14 @@
     "two_fa_security_stale_title": "Entri plugin 2FA tidak dikenal",
     "two_fa_security_stale_description": "Hapus entri ini agar dompet tetap aman.",
     "two_fa_security_remove_entry_button": "Hapus entri",
-    "two_fa_security_switch_wallet_button": "Ganti dompet"
+    "two_fa_security_switch_wallet_button": "Ganti dompet",
+    "signer_link_title": "Tambah akun Signer",
+    "signer_link_name": "Nama",
+    "signer_link_address": "Alamat",
+    "signer_link_note": "Ini adalah akun Signer hanya-lihat. Anda menandatangani transaksi di aplikasi Signer. Akun ini tidak akan menjadi akun aktif Anda.",
+    "signer_link_already_added": "Akun Signer ini sudah ditambahkan.",
+    "signer_link_invalid": "Tautan Signer ini tidak valid.",
+    "signer_link_confirm": "Tambah akun",
+    "signer_link_close": "Tutup",
+    "settings_open_in_separate_window": "Buka di jendela terpisah"
 }

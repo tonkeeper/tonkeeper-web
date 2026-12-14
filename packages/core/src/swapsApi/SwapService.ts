@@ -7,14 +7,14 @@ import {
     SwapApi
 } from '../swapsApiGenerated';
 import type {
-    CreateCrossSwapQuoteRequest,
     CrossSwapApprovalMode,
     CrossSwapAsset as CrossSwapAssetApi,
-    CrossSwapPrepare,
+    CrossSwapPrepareV3,
     CrossSwapProviderError,
     CrossSwapProviderErrorCode,
-    CrossSwapQuote,
-    CrossSwapRoute,
+    CrossSwapQuoteRequest,
+    CrossSwapQuoteV3,
+    CrossSwapQuotedRoute,
     OmnistonSwapMessages,
     SwapAsset
 } from '../swapsApiGenerated';
@@ -23,8 +23,11 @@ import { decodeCrossSwapJson, extraQueryMiddleware, swapsApiConfiguration } from
 
 export { decodeCrossSwapJson, encodeCrossSwapJson } from './client';
 
-const crosschainApi = (baseUrl: string, query: Record<string, string> = {}): CrosschainApi =>
-    new CrosschainApi(swapsApiConfiguration(baseUrl, query));
+const crosschainApi = (
+    baseUrl: string,
+    query: Record<string, string> = {},
+    verbatim?: ReadonlySet<string>
+): CrosschainApi => new CrosschainApi(swapsApiConfiguration(baseUrl, query, verbatim));
 
 /**
  * A swap asset as consumers see it. The wire model carries no chain field:
@@ -189,17 +192,15 @@ async function toCrossSwapQuoteError(e: unknown): Promise<CrossSwapQuoteError> {
  * The part of a quote request the native apps hold constant. No aggregator
  * list is sent, as on Android: the backend then runs its own fan-out and
  * fallbacks between partners, and naming aggregators would switch those
- * off. `include_payload` ships the signing payloads with the quote, which
- * lets the confirm screen skip the separate prepare call. A deposit address
- * is requested for every non-TON source: SwapsXYZ then answers with a
- * plain-transfer route that needs no token approval, at a worse rate than a
- * router swap and with a provider minimum; a TON source gets a full payload
- * instead because the deposit variant routes it over a pricier bridge.
+ * off. A deposit address is requested for every non-TON source: SwapsXYZ
+ * then answers with a plain-transfer route that needs no token approval, at
+ * a worse rate than a router swap and with a provider minimum; a TON source
+ * gets a full payload instead because the deposit variant routes it over a
+ * pricier bridge.
  */
 export const crossSwapQuoteRequestOptions = (
     sourceChainId: string
-): Pick<CreateCrossSwapQuoteRequest, 'includePayload' | 'returnDepositAddress'> => ({
-    includePayload: true,
+): Pick<CrossSwapQuoteRequest, 'returnDepositAddress'> => ({
     returnDepositAddress: sourceChainId.split('/')[0] !== 'ton'
 });
 
@@ -222,7 +223,7 @@ export interface CrossSwapQuoteRequestArgs {
  */
 export const buildCrossSwapQuoteRequest = (
     args: CrossSwapQuoteRequestArgs
-): CreateCrossSwapQuoteRequest | undefined => {
+): CrossSwapQuoteRequest | undefined => {
     const exactOutput = args.destinationAmount !== undefined;
     if (!(exactOutput ? args.destinationAmount : args.sourceAmount)) return undefined;
     return {
@@ -255,23 +256,23 @@ export const supportsExactOutput = (source: CrossSwapAsset, destination: CrossSw
  * Route tags are not consulted.
  */
 export const preferredCrossSwapRoute = (
-    routes: CrossSwapRoute[],
+    routes: CrossSwapQuotedRoute[],
     now = Date.now()
-): CrossSwapRoute | undefined => {
+): CrossSwapQuotedRoute | undefined => {
     const live = routes.filter(route => new Date(route.dateExpire).getTime() > now);
     return live.find(route => route.aggregator === CrossSwapAggregator.Swapsxyz) ?? live[0];
 };
 
 export async function createCrossSwapQuote(
     baseUrl: string,
-    request: CreateCrossSwapQuoteRequest,
+    request: CrossSwapQuoteRequest,
     query: Record<string, string> = {},
     walletId?: string,
     userId?: string
-): Promise<CrossSwapQuote> {
+): Promise<CrossSwapQuoteV3> {
     try {
-        return await crosschainApi(baseUrl, query).createCrossSwapQuote({
-            createCrossSwapQuoteRequest: request,
+        return await crosschainApi(baseUrl, query).createCrossSwapQuoteV3({
+            crossSwapQuoteRequest: request,
             xWalletID: walletId,
             f: userId
         });
@@ -280,6 +281,37 @@ export async function createCrossSwapQuote(
     }
 }
 
+/**
+ * One payload of a prepared operation in the backend's own spelling
+ * (`chain_id`, and snake_case keys inside `meta`), which is what chain-kit's
+ * operation parser reads.
+ */
+export interface CrossSwapWirePayload {
+    id: string;
+    type: string;
+    chain_id: string;
+    version: number;
+    fee?: unknown;
+    meta: Record<string, unknown>;
+    amount_editable?: boolean;
+}
+
+export interface CrossSwapWireOperation {
+    id: string;
+    payloads: CrossSwapWirePayload[];
+}
+
+/**
+ * A prepared route. Its `operation` is left as the backend sent it: the
+ * client's camelCase translation of response keys is not reversible for
+ * every key a payload's meta may hold, and chain-kit signs what it parses.
+ */
+export type CrossSwapPrepared = Omit<CrossSwapPrepareV3, 'operation'> & {
+    operation: CrossSwapWireOperation;
+};
+
+const VERBATIM_PREPARE_KEYS: ReadonlySet<string> = new Set(['operation']);
+
 export async function prepareCrossSwapRoute(
     baseUrl: string,
     routeId: string,
@@ -287,14 +319,19 @@ export async function prepareCrossSwapRoute(
     query: Record<string, string> = {},
     walletId?: string,
     userId?: string
-): Promise<CrossSwapPrepare> {
+): Promise<CrossSwapPrepared> {
     try {
-        return await crosschainApi(baseUrl, query).prepareCrossSwapRoute({
+        const prepared = await crosschainApi(
+            baseUrl,
+            query,
+            VERBATIM_PREPARE_KEYS
+        ).prepareCrossSwapRouteV3({
             routeId,
-            prepareCrossSwapRouteRequest: { approvalMode },
+            prepareCrossSwapRouteV3Request: { approvalMode },
             xWalletID: walletId,
             f: userId
         });
+        return prepared as unknown as CrossSwapPrepared;
     } catch (e) {
         throw await toCrossSwapQuoteError(e);
     }

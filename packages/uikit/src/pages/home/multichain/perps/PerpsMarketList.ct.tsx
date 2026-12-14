@@ -35,7 +35,8 @@ const listProps = {
     hasNextPage: false,
     isFetchingNextPage: false,
     fetchNextPage: noop,
-    refetch: noop
+    refetch: noop,
+    from: 'markets' as const
 };
 
 const withLivePrices = async (page: Page) => {

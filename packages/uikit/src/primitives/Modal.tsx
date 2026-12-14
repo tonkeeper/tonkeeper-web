@@ -126,15 +126,20 @@ export type ModalProps = {
      */
     mobileHeight?: 'auto' | 'half' | 'full';
     /**
-     * Desktop card geometry (520px wide, centered, 16px viewport insets):
+     * Desktop card geometry (520px wide, centered, 24px viewport insets):
      *  - `'alert'` (default) — compact card sized to its content. For
      *    confirmations and short notices with a centered heading.
-     *  - `'content'` — fixed-height card: 624px, or the viewport minus insets
-     *    when that is shorter, regardless of how much content there is. For
-     *    lists and multi-step flows with a top-bar title.
+     *  - `'content'` — at least 624px tall (or the viewport minus insets when
+     *    that is shorter), grows with its content up to the viewport minus
+     *    insets, then scrolls inside. For lists and multi-step flows with a
+     *    top-bar title.
+     *  - `'list'` — fixed-height card: 624px, or the viewport minus insets
+     *    when that is shorter. For a pinned search over a list that scrolls on
+     *    its own: the card must not resize while the results filter, or the
+     *    search field jumps under the cursor.
      * Ignored on mobile — see `mobileHeight`.
      */
-    variant?: 'alert' | 'content';
+    variant?: 'alert' | 'content' | 'list';
     /**
      * Reserved for parity with the legacy primitive. The new Modal
      * doesn't animate per-step height changes at all, so this prop is
@@ -283,7 +288,7 @@ export const Modal: FC<ModalProps> = ({
     const useMobileSheet = !isFullWidth;
     const isMobileFull = useMobileSheet && (mobileHeight === 'full' || bare);
     const hasBackdrop = !isMobileFull;
-    const isContentSized = bare || variant === 'content';
+    const isFixedHeight = bare || variant === 'list';
     const isNested = parentRect !== null;
 
     // Stack membership follows `isOpen` so a closing modal stops being anyone's
@@ -503,7 +508,7 @@ export const Modal: FC<ModalProps> = ({
                     className={cn(
                         'fixed inset-0 z-50 flex',
                         isFullWidth
-                            ? 'items-center justify-center p-4'
+                            ? 'items-center justify-center p-6'
                             : isMobileFull
                             ? 'items-stretch justify-stretch'
                             : 'items-end justify-stretch'
@@ -541,9 +546,11 @@ export const Modal: FC<ModalProps> = ({
                                       // body's `overflow-y-auto` engages instead of the card
                                       // running off screen with no way to reach the bottom.
                                       'w-full max-w-[520px] overflow-hidden rounded-large',
-                                      isContentSized
-                                          ? 'h-[min(624px,calc(var(--app-height)-32px))]'
-                                          : 'max-h-[calc(var(--app-height)-32px)]'
+                                      isFixedHeight
+                                          ? 'h-[min(624px,calc(var(--app-height)-48px))]'
+                                          : variant === 'content'
+                                          ? 'max-h-[calc(var(--app-height)-48px)] min-h-[min(624px,calc(var(--app-height)-48px))]'
+                                          : 'max-h-[calc(var(--app-height)-48px)]'
                                   )
                                 : isMobileFull
                                 ? cn(
@@ -630,6 +637,12 @@ export const Modal: FC<ModalProps> = ({
                                         useMobileSheet
                                             ? 'pb-[calc(1rem+env(safe-area-inset-bottom))]'
                                             : 'pb-4',
+                                        // A content-sized card has no definite height, so a child's
+                                        // `h-full` / `min-h-full` cannot fill the space up to the
+                                        // 624px floor; growing the last child does.
+                                        isFullWidth &&
+                                            variant === 'content' &&
+                                            '[&>*:last-child]:grow',
                                         // Reserves the same height the top bar would have taken
                                         // so the heading clears the floating close button.
                                         floatingCloseButton && 'pt-16'

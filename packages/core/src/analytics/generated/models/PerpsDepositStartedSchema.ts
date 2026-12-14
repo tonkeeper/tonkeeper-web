@@ -2,9 +2,12 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { AssetSchema } from './AssetSchema';
+import type { BalanceBucketSchema } from './BalanceBucketSchema';
+import type { PerpsSourceScreenSchema } from './PerpsSourceScreenSchema';
 import type { WalletModeSchema } from './WalletModeSchema';
 /**
- * User opened the screen that tops up the Perps balance (moves funds from the wallet into the perps account). Sent once per opening, as soon as the screen knows how many assets it can pay from: when its list of assets loads or fails to load, or, without eligible_assets_count, when the screen is closed first. Picking another source asset on that screen does not send it again. wallet_mode is the wallet the balance is topped up from: multi for a multichain wallet, single for a TON wallet once Perps supports one.
+ * User opened the screen that tops up the Perps balance (moves funds from the wallet into the perps account). Sent once per opening, as soon as the screen knows how many assets it can pay from: when its list of assets loads or fails to load, or, without eligible_assets_count, when the screen is closed first. Picking another source asset on that screen does not send it again. wallet_mode is the wallet the balance is topped up from. Perps opens only in the multichain interface, so it is multi, also for a TON wallet once Perps supports one: multi says the user works in the multichain interface, not which keys the wallet holds. source_screen is where the screen was opened from, as on perps_deposit_confirmed. asset is the asset the screen has picked when the event is sent: the listed asset with the largest balance in US dollars at the price the picker shows. With nothing above $0 the screen keeps its starting asset (iOS: USDC on Ethereum, or GRAM on TON for a wallet without an Ethereum address; Android: the first listed asset). A later pick of another asset does not send it again: the asset paid with is on perps_deposit_continue_clicked. asset_balance_bucket is the balance of that asset in US dollars at the price the picker shows, as a range rather than the exact amount, which could single out the wallet on chain; 0 when it holds none of it. asset and asset_balance_bucket are absent when the list failed to load or the screen was closed before it loaded, and asset_balance_bucket also when the asset has no price.
  *
  */
 export type PerpsDepositStartedSchema = {
@@ -15,5 +18,8 @@ export type PerpsDepositStartedSchema = {
      *
      */
     eligible_assets_count?: number;
+    source_screen?: PerpsSourceScreenSchema;
+    asset?: AssetSchema;
+    asset_balance_bucket?: BalanceBucketSchema;
 };
 

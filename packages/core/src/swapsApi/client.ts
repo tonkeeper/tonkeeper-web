@@ -23,7 +23,30 @@ const snakeToCamel = (key: string): string =>
 
 export const encodeCrossSwapJson = (value: unknown): unknown => mapJsonKeys(value, camelToSnake);
 
-export const decodeCrossSwapJson = (value: unknown): unknown => mapJsonKeys(value, snakeToCamel);
+/**
+ * `verbatim` names top-level keys whose values are kept exactly as sent. The
+ * translation is not reversible for every key, so a value handed on to a
+ * parser of the backend's own spelling must never go through it.
+ */
+export const decodeCrossSwapJson = (
+    value: unknown,
+    verbatim: ReadonlySet<string> = new Set()
+): unknown => {
+    if (
+        verbatim.size === 0 ||
+        value === null ||
+        typeof value !== 'object' ||
+        Array.isArray(value)
+    ) {
+        return mapJsonKeys(value, snakeToCamel);
+    }
+    return Object.fromEntries(
+        Object.entries(value).map(([key, item]) => [
+            snakeToCamel(key),
+            verbatim.has(key) ? item : mapJsonKeys(item, snakeToCamel)
+        ])
+    );
+};
 
 /**
  * Pre-middleware that merges the shared Tonkeeper identification params
@@ -47,7 +70,7 @@ export const extraQueryMiddleware = (extraQuery: Record<string, string>): Middle
  * models use camelCase. The generated runtime does not install model
  * serializers, so translate once at its HTTP boundary for every endpoint.
  */
-const jsonMiddleware: Middleware = {
+const jsonMiddleware = (verbatim: ReadonlySet<string>): Middleware => ({
     pre: async ({ url, init }) => {
         const contentType = new Headers(init.headers).get('Content-Type');
         if (typeof init.body !== 'string' || !contentType?.includes('application/json')) {
@@ -67,7 +90,7 @@ const jsonMiddleware: Middleware = {
             return response;
         }
 
-        const data = decodeCrossSwapJson(await response.json());
+        const data = decodeCrossSwapJson(await response.json(), verbatim);
         const headers = new Headers(response.headers);
         headers.delete('Content-Length');
         headers.delete('Content-Encoding');
@@ -77,7 +100,7 @@ const jsonMiddleware: Middleware = {
             headers
         });
     }
-};
+});
 
 /**
  * The generated client also emits camelCase query names (`assetId`) while the
@@ -100,13 +123,15 @@ const queryMiddleware: Middleware = {
 /**
  * Configuration for every generated swaps-backend API class (crosschain,
  * onramp, offramp, exchange, p2p): snake_case wire translation plus the
- * shared identification params.
+ * shared identification params. `verbatim` lists top-level response keys
+ * left in the backend's spelling; see {@link decodeCrossSwapJson}.
  */
 export const swapsApiConfiguration = (
     baseUrl: string,
-    query: Record<string, string> = {}
+    query: Record<string, string> = {},
+    verbatim: ReadonlySet<string> = new Set()
 ): Configuration =>
     new Configuration({
         basePath: removeLastSlash(baseUrl),
-        middleware: [queryMiddleware, extraQueryMiddleware(query), jsonMiddleware]
+        middleware: [queryMiddleware, extraQueryMiddleware(query), jsonMiddleware(verbatim)]
     });

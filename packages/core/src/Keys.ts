@@ -172,6 +172,8 @@ export enum AppKey {
 
     EXTENSION_POPUP_ID = 'extension_popup_id',
 
+    EXTENSION_OPEN_IN_WINDOW = 'extension_open_in_window',
+
     PERPS_CLIENT_ORDER_INDEX = 'perps_client_order_index',
 
     PERPS_PENDING_JOURNAL = 'perps_pending_journal',

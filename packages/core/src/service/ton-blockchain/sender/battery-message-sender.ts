@@ -12,6 +12,7 @@ import { AssetAmount } from '../../../entries/crypto/asset/asset-amount';
 import { TON_ASSET } from '../../../entries/crypto/asset/constants';
 import { TonEstimation } from '../../../entries/send';
 import { NotEnoughBatteryBalanceError } from '../../../errors/NotEnoughBatteryBalanceError';
+import { withHttpErrorBody } from '../../../utils/httpError';
 
 export class BatteryMessageSender implements ISender {
     constructor(
@@ -36,12 +37,16 @@ export class BatteryMessageSender implements ISender {
     public async send(outgoing: WalletOutgoingMessage) {
         const external = await this.toExternal(outgoing);
 
-        await new DefaultApi(this.api.batteryApi).sendMessage({
-            xTonConnectAuth: this.batteryConfig.authToken,
-            sendMessageRequest: {
-                boc: external.toBoc().toString('base64')
-            }
-        });
+        try {
+            await new DefaultApi(this.api.batteryApi).sendMessage({
+                xTonConnectAuth: this.batteryConfig.authToken,
+                sendMessageRequest: {
+                    boc: external.toBoc().toString('base64')
+                }
+            });
+        } catch (e) {
+            throw await withHttpErrorBody(e);
+        }
 
         return external;
     }

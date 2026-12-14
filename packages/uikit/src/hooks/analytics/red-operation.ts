@@ -57,15 +57,26 @@ const toMetadataJson = (metadata: RedMetadata | undefined): string | undefined =
     return JSON.stringify(Object.fromEntries(entries.sort(([a], [b]) => a.localeCompare(b))));
 };
 
-const errorCode = (error: unknown): number | undefined => {
+const MAX_CAUSE_DEPTH = 4;
+
+const errorCode = (error: unknown, depth = 0): number | undefined => {
     if (typeof error !== 'object' || error === null) return undefined;
-    const candidate = (error as { status?: unknown }).status ?? (error as { code?: unknown }).code;
-    return typeof candidate === 'number' && Number.isFinite(candidate) ? candidate : undefined;
+    const response = (error as { response?: { status?: unknown } }).response;
+    const candidate =
+        response?.status ??
+        (error as { status?: unknown }).status ??
+        (error as { code?: unknown }).code;
+    if (typeof candidate === 'number' && Number.isFinite(candidate)) return candidate;
+    return depth < MAX_CAUSE_DEPTH
+        ? errorCode((error as { cause?: unknown }).cause, depth + 1)
+        : undefined;
 };
 
 export const toRedError = (error: unknown, fallbackType: RedErrorType): RedError => {
     const message =
-        error instanceof Error
+        error instanceof NotEnoughBalanceError
+            ? 'Insufficient funds'
+            : error instanceof Error
             ? error.message
             : typeof error === 'string'
             ? error

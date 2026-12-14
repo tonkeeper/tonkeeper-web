@@ -164,9 +164,16 @@ export const App = () => (
 
 const ThemeAndContent = () => {
     const { data } = useProBackupState();
+    const { data: activeAccount } = useActiveAccountQuery();
+    // The phone shell of a legacy account is built from Ionic pages, which the
+    // shared screens render only in the full-width layout. The start screen
+    // and the multichain shell are the compact web screens.
+    const isCompact =
+        CAPACITOR_APPLICATION_ID === 'mobile' &&
+        (!activeAccount || activeAccount.type === 'multichain');
     return (
         <UserThemeProvider
-            displayType={CAPACITOR_APPLICATION_ID === 'mobile' ? 'compact' : 'full-width'}
+            displayType={isCompact ? 'compact' : 'full-width'}
             isPro={Boolean(data?.valid)}
             isProSupported
             proDisplayType={CAPACITOR_APPLICATION_ID === 'mobile' ? 'mobile' : 'desktop'}

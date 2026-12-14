@@ -1,7 +1,10 @@
 import { FC, useMemo, useState } from 'react';
 import BigNumber from 'bignumber.js';
 
-import { PerpsDepositSourceScreen } from '@tonkeeper/core/dist/analytics/perps';
+import {
+    perpsAmountClosedState,
+    PerpsDepositSourceScreen
+} from '@tonkeeper/core/dist/analytics/perps';
 import { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
 import { PerpsKeyRegistration } from '@tonkeeper/core/dist/service/perps/funding/perpsKeyRegistration';
 import { PERPS_USDC_DECIMALS } from '@tonkeeper/core/dist/service/perps/funding/perpsFundingAmount';
@@ -12,8 +15,13 @@ import {
 import { formatPerpsUsd } from '@tonkeeper/core/dist/service/perps/perpsFormat';
 
 import { useLeaveForAddFunds } from '../../../../../components/transfer/multichain/SendConfirmShell';
-import { usePerpsDepositAmountReports } from '../../../../../hooks/analytics/perps';
+import {
+    perpsDollarPrice,
+    usePerpsDepositAmountReports,
+    usePerpsDepositClosedReport
+} from '../../../../../hooks/analytics/perps';
 import { useTranslation } from '../../../../../hooks/translation';
+import { useUserFiat } from '../../../../../state/fiat';
 import { useMultichainWalletAssets } from '../../../../../state/multichain/useMultichainWalletAssets';
 import {
     usePerpsDepositKeyRegistration,
@@ -124,6 +132,8 @@ export const PerpsDepositFlow: FC<{
     const quote = usePerpsDepositQuote(asset, amount);
     const maxAmount = usePerpsDepositMaxAmount(asset);
     const regionRestricted = usePerpsRegionRestricted();
+    const fiat = useUserFiat();
+    const dollarPrice = perpsDollarPrice(fiat, assets);
     const reports = usePerpsDepositAmountReports({
         assets,
         listing: depositSources.isFetching
@@ -133,8 +143,10 @@ export const PerpsDepositFlow: FC<{
             : 'failed',
         asset,
         amount,
-        quote
+        quote,
+        source
     });
+    const reportClosed = usePerpsDepositClosedReport('amount', asset?.assetId ?? '');
     useLeaveForPerpsRegionSheet(
         regionRestricted
             ? { source: 'config', flow: 'deposit' }
@@ -148,6 +160,17 @@ export const PerpsDepositFlow: FC<{
     const amountError = (typed: BigNumber) => {
         if (typed.gt(asset.balance)) return t('staking_insufficient_balance');
         return quote.kind === 'refused' ? perpsDepositRefusalText(quote.refusal, t) : undefined;
+    };
+
+    const closeUnpaid = () => {
+        void reportClosed(
+            perpsAmountClosedState(
+                amount.gt(0),
+                amountError(amount) !== undefined,
+                quote.kind === 'ready'
+            )
+        );
+        onClose();
     };
 
     // A first deposit registers the trading key, so the quote has to name it:
@@ -174,7 +197,7 @@ export const PerpsDepositFlow: FC<{
             <PerpsDepositAmountScreen
                 key={asset.assetId}
                 isOpen={isOpen}
-                onClose={onClose}
+                onClose={closeUnpaid}
                 asset={asset}
                 initialAmount={
                     amount.gt(0)
@@ -212,6 +235,7 @@ export const PerpsDepositFlow: FC<{
                     registration={registration}
                     awaitingRegistration={awaitingRegistration}
                     source={source}
+                    dollarPrice={dollarPrice}
                 />
             )}
         </>

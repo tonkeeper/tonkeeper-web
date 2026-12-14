@@ -1,18 +1,24 @@
 import { FC, ReactNode, useEffect, useState } from 'react';
 import BigNumber from 'bignumber.js';
+import { perpsCanOpenWithFunds } from '@tonkeeper/core/dist/analytics/perps';
 
 import { PerpsChartTimeframe } from '@tonkeeper/core/dist/service/perps/perpsCandles';
 import { isPerpsOrderBelowMarketMinimum } from '@tonkeeper/core/dist/service/perps/perpsPositions';
 import { PerpsPortfolioOrder } from '@tonkeeper/core/dist/service/perps/trading/perpsTradingModels';
 
 import { ModalCenterError, ModalCenterState } from '../../../../components/shared/ModalCenterState';
-import { usePerpsTradingDataErrorReport } from '../../../../hooks/analytics/perps';
+import {
+    usePerpsAnalytics,
+    usePerpsTradingDataErrorReport
+} from '../../../../hooks/analytics/perps';
 import { useTranslation } from '../../../../hooks/translation';
 import IcExclamationmarkCircle28 from '../../../../icons/components/IcExclamationmarkCircle28';
 import { cn } from '../../../../libs/css';
 import { MultichainRoute } from '../../../../libs/routes';
 import { SkeletonScope } from '../../../../primitives';
+import { usePerpsMarketOpened } from '../../../../state/perps/perpsEntry';
 import { openPerpsRegionSheet } from '../../../../state/perps/perpsRegionSheet';
+import { perpsAvailableBalance, usePerpsAccount } from '../../../../state/perps/usePerpsAccount';
 import { usePerpsRegionRestricted } from '../../../../state/perps/usePerpsEnabled';
 import { usePerpsMarketDetails } from '../../../../state/perps/usePerpsMarkets';
 import { usePerpsMarkPrices } from '../../../../state/perps/usePerpsMarkPrices';
@@ -58,10 +64,22 @@ export const PerpsMarketScreen: FC<{ compact: boolean; marketId: number }> = ({
     const [chartType, setChartType] = useState<PerpsChartType>('candles');
     const [opening, setOpeningSide] = useState<'long' | 'short'>();
     const regionRestricted = usePerpsRegionRestricted();
-    const setOpening = (side: 'long' | 'short' | undefined) =>
-        side && regionRestricted
-            ? openPerpsRegionSheet({ source: 'config', flow: 'trade' })
-            : setOpeningSide(side);
+    const analytics = usePerpsAnalytics();
+    const { data: account } = usePerpsAccount();
+    const setOpening = (side: 'long' | 'short' | undefined) => {
+        if (side) {
+            void analytics.sideTapped(
+                marketId,
+                side,
+                perpsCanOpenWithFunds(perpsAvailableBalance(account)?.toFixed())
+            );
+        }
+        if (side && regionRestricted) {
+            openPerpsRegionSheet({ source: 'config', flow: 'trade' });
+            return;
+        }
+        setOpeningSide(side);
+    };
     const [positionAction, setPositionAction] = useState<
         'edit' | 'cashOut' | 'margin' | 'autoClose' | 'share'
     >();
@@ -85,7 +103,8 @@ export const PerpsMarketScreen: FC<{ compact: boolean; marketId: number }> = ({
     const [scrub, setScrub] = useState<PerpsChartScrub | null>(null);
     const [chartFullscreen, setChartFullscreen] = useState(false);
     const [basicsOpen, setBasicsOpen] = useState(false);
-    usePerpsTradingDataErrorReport(marketId, !details && !isFetching && isError);
+    usePerpsTradingDataErrorReport('market', !details && !isFetching && isError, marketId);
+    usePerpsMarketOpened(marketId);
     // Read ahead, so the order form opens at the remembered leverage, not at the default first.
     usePerpsOpenLeverage(marketId);
 

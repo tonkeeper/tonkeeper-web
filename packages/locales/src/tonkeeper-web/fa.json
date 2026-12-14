@@ -1086,6 +1086,7 @@
     "multichain_swap_quote_fetching": "در حال دریافت نرخ",
     "multichain_swap_quote_unavailable": "دریافت قیمت ممکن نشد. مبلغ را تغییر دهید",
     "multichain_swap_quote_refresh_failed": "به‌روزرسانی قیمت ممکن نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید",
+    "multichain_swap_operation_refused": "این تراکنش ممکن است خطرناک باشد",
     "multichain_swap_provider_error_asset_not_supported": "این توکن برای تبدیل در دسترس نیست",
     "multichain_swap_provider_error_country_blocked": "تبدیل در منطقه شما در دسترس نیست.",
     "multichain_swap_provider_error_min_amount_not_met": "مبلغ برای تبدیل خیلی کم است. مبلغ بیشتری را امتحان کنید.",
@@ -1183,6 +1184,7 @@
     "wallet_onboarding_card_subtitle": "قدم‌به‌قدم یاد بگیرید",
     "wallet_onboarding_card_title": "کار با کیف پول خود را آغاز کنید",
     "send_failed": "تراکنش ناموفق بود",
+    "send_pending_previous_transaction": "منتظر بمانید تا تراکنش قبلی شما کامل شود",
     "send_may_have_been_sent": "ممکن است انتقال ارسال شده باشد. پیش از ارسال دوباره، تاریخچه را بررسی کنید.",
     "send_fee_changed": "کارمزد اکنون %{fee} است. آن را بررسی کنید و دوباره تأیید کنید.",
     "send_insufficient_funds_title": "موجودی ناکافی",
@@ -1678,5 +1680,14 @@
     "two_fa_security_stale_title": "ورودی ناشناخته افزونه ۲FA",
     "two_fa_security_stale_description": "برای امن ماندن کیف پول، آن را حذف کنید.",
     "two_fa_security_remove_entry_button": "حذف ورودی",
-    "two_fa_security_switch_wallet_button": "تغییر کیف پول"
+    "two_fa_security_switch_wallet_button": "تغییر کیف پول",
+    "signer_link_title": "افزودن حساب Signer",
+    "signer_link_name": "نام",
+    "signer_link_address": "آدرس",
+    "signer_link_note": "این یک حساب Signer فقط‌خواندنی است. تراکنش‌ها را در برنامه Signer امضا می‌کنید. این حساب، حساب فعال شما نخواهد شد.",
+    "signer_link_already_added": "این حساب Signer قبلاً اضافه شده است.",
+    "signer_link_invalid": "این پیوند Signer معتبر نیست.",
+    "signer_link_confirm": "افزودن حساب",
+    "signer_link_close": "بستن",
+    "settings_open_in_separate_window": "باز کردن در پنجره جداگانه"
 }

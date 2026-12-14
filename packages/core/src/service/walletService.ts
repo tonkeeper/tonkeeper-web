@@ -486,6 +486,20 @@ export const parseSignerLink = (link: string): { publicKey: string; name: string
     };
 };
 
+export const SIGNER_NAME_MAX_LENGTH = 32;
+
+export const normalizeSignerPublicKey = (publicKey: string | null): string => {
+    if (publicKey === null || !/^[0-9a-fA-F]{64}$/.test(publicKey)) {
+        throw new Error('Unexpected public key');
+    }
+    return publicKey.toLowerCase();
+};
+
+export const normalizeSignerName = (name: string | null): string | null => {
+    const trimmed = name?.trim().slice(0, SIGNER_NAME_MAX_LENGTH).trim();
+    return trimmed ? trimmed : null;
+};
+
 export const accountBySignerLink = async (
     appContext: CreateWalletContext,
     network: Network,
@@ -494,6 +508,8 @@ export const accountBySignerLink = async (
     name: string | null,
     kind: 'signer-deeplink' | 'signer'
 ): Promise<AccountTonOnly> => {
+    publicKey = normalizeSignerPublicKey(publicKey);
+    name = normalizeSignerName(name);
     const active = await findWalletAddress(appContext, network, publicKey);
 
     const { name: fallbackName, emoji } = await accountsStorage(storage).getNewAccountNameAndEmoji(

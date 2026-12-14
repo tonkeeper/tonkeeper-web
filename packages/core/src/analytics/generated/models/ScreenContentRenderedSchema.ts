@@ -5,12 +5,24 @@
 import type { AppScreenSchema } from './AppScreenSchema';
 import type { WalletModeSchema } from './WalletModeSchema';
 /**
- * How fast a screen shows content after the user action that opened it (first contentful paint). Sent once per opening of a screen, when the opening ends: fresh content is on screen, the load failed, the user left, the app went to the background, or 30 seconds passed. Every time is in milliseconds from that action on a monotonic clock, and a stage counts as shown at the first frame after its data reached the UI. On a cold launch (`trigger = app_launch`) the times count from the process start, and the time the user spent on the passcode screen is left out of all of them and reported in `paused_ms`. Prewarmed launches, launches that open onboarding, and launches whose own work took longer than 60 seconds are not sent. iOS only for now.
+ * How fast a screen shows content after the user action that opened it (first contentful paint). Sent once per opening of a screen, when the opening ends: fresh content is on screen, the load failed, the user left, the app went to the background, or 30 seconds passed. Every time is in milliseconds from that action on a monotonic clock, and a stage counts as shown at the first frame after its data reached the UI. On a cold launch (`trigger = app_launch`) the times count from the process start, and the time the user spent on the passcode screen is left out of all of them and reported in `paused_ms`. Prewarmed launches, launches that open onboarding, and launches whose own work took longer than 60 seconds are not sent. Sent by iOS from 26.10.04 and Android from 26.11.0; `screen = asset` from the releases with TK-7237 (iOS) and TK-7238 (Android).
  *
  */
 export type ScreenContentRenderedSchema = {
     eventName: string;
     screen: AppScreenSchema;
+    /**
+     * The kind of asset on the asset screen, from the `asset_type` the
+     * backend returns with the asset details. Set only for
+     * `screen = asset`, once the kind is known; absent when the load
+     * failed before any details reached the screen.
+     *
+     * - token: a crypto token or coin, including commodities and perpetuals
+     * - stock: a tokenized stock
+     * - etf: a tokenized ETF
+     *
+     */
+    asset_kind?: 'token' | 'stock' | 'etf';
     wallet_mode: WalletModeSchema;
     /**
      * The kind of action the times count from. It names how the screen was

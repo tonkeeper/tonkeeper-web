@@ -3,7 +3,6 @@ import BigNumber from 'bignumber.js';
 
 import {
     CrossSwapApprovalMode,
-    CrossSwapPayloadKind,
     crossSwapErrorCode,
     crossSwapProviderErrorCode,
     isPairNotAllowedError,
@@ -13,7 +12,7 @@ import {
 import type {
     CrossSwapAsset,
     CrossSwapProviderErrorCode,
-    CrossSwapRoute
+    CrossSwapQuotedRoute
 } from '@tonkeeper/core/dist/swapsApi';
 import type { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
 import { FiatCurrencies } from '@tonkeeper/core/dist/entries/fiat';
@@ -22,10 +21,14 @@ import { isSupportedChainKitNetwork } from '@tonkeeper/core/dist/service/chainki
 import {
     canonicalAssetId,
     isSameAssetId,
-    swapAssetWalletId,
-    swapCoinSpend,
-    swapMinimumReceiveAmount
+    swapAssetWalletId
 } from '@tonkeeper/core/dist/service/chainkit/multichainSwapService';
+import {
+    swapCoinSpend,
+    swapHasApproval,
+    swapMinimumReceiveAmount,
+    SwapOperationRefusedError
+} from '@tonkeeper/core/dist/service/chainkit/multichainSwapOperation';
 
 import { assetIdChain } from '@tonkeeper/core/dist/analytics/asset-id';
 import { isUserCancellation } from '@tonkeeper/core/dist/errors/UserCancelledError';
@@ -809,7 +812,7 @@ const QuoteRefreshRing: FC<{ fetching: boolean }> = ({ fetching }) => {
 };
 
 /** "Estimated time: …" under the network fee, as the native apps show it. */
-const formatEstimatedTime = (t: Translation, route: CrossSwapRoute): string | undefined => {
+const formatEstimatedTime = (t: Translation, route: CrossSwapQuotedRoute): string | undefined => {
     const time = route.estimatedTime;
     if (!time) return undefined;
     const seconds =
@@ -1123,8 +1126,24 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         !!sendAmount &&
         new BigNumber(sendAmount).gt(0) &&
         new BigNumber(sendAmount).lt(minimumAmount);
+    // The most of the source the user agrees to pay: the typed amount, or by
+    // output the route's maximum. The prepared operation is held to it.
+    const spendLimit =
+        outputMode && route
+            ? BigInt(route.maximumSourceAmount ?? route.sourceAmount ?? 0)
+            : inputUnits
+            ? BigInt(inputUnits)
+            : undefined;
+    // Gas a route attaches and gets back is stated as its reserve; the coin
+    // has to hold it on top of the amount until the swap settles.
     const routeSpend =
-        source && route && isChainCoin(source) ? swapCoinSpend(source, route.payloads) : undefined;
+        source &&
+        route?.gasReserve &&
+        spendLimit !== undefined &&
+        isChainCoin(source) &&
+        isSameAssetId(route.gasReserve.asset, source.assetId)
+            ? spendLimit + BigInt(route.gasReserve.amount)
+            : undefined;
     const insufficient =
         amountExceedsBalance ||
         (!!source &&
@@ -1208,6 +1227,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         route,
         prepared: prepared.data,
         unlimitedApproval,
+        spendLimit,
         tonBalance: nativeTon ? new BigNumber(nativeTon.balance) : undefined,
         enabled: confirming
     });
@@ -1217,6 +1237,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         route,
         prepared: prepared.data,
         unlimitedApproval,
+        spendLimit,
         isMax,
         enabled: confirming && !relay.relayed
     });
@@ -1226,9 +1247,10 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         route,
         prepared: prepared.data,
         unlimitedApproval,
+        spendLimit,
         coin: estimation,
         coinBalance: sourceNative ? BigInt(new BigNumber(sourceNative.balance).toFixed(0)) : 0n,
-        coinSpend: source ? swapCoinSpend(source, prepared.data?.payloads) : undefined,
+        coinSpend: source ? swapCoinSpend(source, prepared.data) : undefined,
         sourceUnits: units ? BigInt(route?.maximumSourceAmount ?? units) : undefined,
         enabled: confirming && !relay.relayed
     });
@@ -1397,7 +1419,16 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     };
 
     const performSwap = () => {
-        if (!source || !destination || !route || !prepared.data || !analyticsPair) return;
+        if (
+            !source ||
+            !destination ||
+            !route ||
+            !prepared.data ||
+            !analyticsPair ||
+            spendLimit === undefined
+        ) {
+            return;
+        }
         const relaySelected = relay.relayed ? relay.selected : undefined;
         if (relay.relayed && (!relay.payload || !relaySelected?.estimation)) return;
         const analyticsRoute: SwapAnalyticsRoute = {
@@ -1476,6 +1507,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                 prepared: prepared.data,
                 route,
                 unlimitedApproval,
+                spendLimit,
                 isMax
             },
             { onSuccess: onSent, onError: onFailed }
@@ -1495,7 +1527,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // coin the payload attaches is known before the fee: it alone can exceed
     // the balance, and such a swap fails to estimate rather than reporting
     // the shortfall, as does a fee estimate on an empty coin balance.
-    const coinSpend = source ? swapCoinSpend(source, prepared.data?.payloads) : undefined;
+    const coinSpend = source ? swapCoinSpend(source, prepared.data) : undefined;
     const coinShortfall = ((): CoinShortfall | undefined => {
         if (relay.relayed || evmRelayerPays || (evm.relayed && evm.pending) || !source) {
             return undefined;
@@ -1559,10 +1591,16 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         evm.allFailed ||
         evm.send.error
     );
+    // A relayed swap that failed its checks before signing names the refusal
+    // rather than a fee it could not price.
+    const refusedRelay = [relay.payloadError, evm.callsError].find(
+        error => error instanceof SwapOperationRefusedError
+    );
     const sendError =
         execute.error ||
         relay.send.error ||
         evm.send.error ||
+        refusedRelay ||
         (evmRelayerPays ? undefined : estimation.error) ||
         prepared.error;
     const sendErrorKey = prepareErrorMessageKey(sendError);
@@ -1613,10 +1651,8 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         if (screen === 'warning' && (confirmFailed || !route)) setScreen('confirm');
     }, [screen, confirmFailed, route]);
 
-    // The approval mode only matters when the route ships a separate
-    // `approval` payload, the one leg the swap actually broadcasts as an
-    // approve; `requires_token_approval` on a main payload is not acted on
-    // by any client, so it must not surface the toggle. The prepare call is
+    // The approval mode only matters when the prepared swap approves a token
+    // before it runs. The prepare call is
     // re-run when the mode flips and has no previous data in the meantime,
     // so the toggle would blink out on every change unless the last known
     // answer is kept until a new plan arrives.
@@ -1625,9 +1661,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         if (!confirming) {
             setApprovalRequired(false);
         } else if (prepared.data) {
-            setApprovalRequired(
-                prepared.data.payloads.some(p => p.kind === CrossSwapPayloadKind.Approval)
-            );
+            setApprovalRequired(swapHasApproval(prepared.data));
         }
     }, [confirming, prepared.data]);
     const canContinue =
@@ -1791,9 +1825,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                     : undefined
         };
     });
-    const minimumReceived = route
-        ? swapMinimumReceiveAmount(route, prepared.data?.payloads ?? route.payloads)
-        : undefined;
+    const minimumReceived = route ? swapMinimumReceiveAmount(route, prepared.data) : undefined;
     const minimumReceivedLoading = !route || (confirming && prepared.isLoading);
     const minimumReceivedFiat =
         destinationPrice && minimumReceived && destination
@@ -1832,7 +1864,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                     : undefined
             }
             topBarTitle={title}
-            variant="content"
+            variant={screen === 'pick-source' || screen === 'pick-destination' ? 'list' : 'content'}
             mobileHeight="full"
         >
             {screen === 'form' && (

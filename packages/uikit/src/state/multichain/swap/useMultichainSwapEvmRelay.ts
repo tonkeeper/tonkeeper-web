@@ -3,14 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
     CrossSwapAsset,
-    CrossSwapPrepare,
-    CrossSwapRoute
+    CrossSwapPrepared,
+    CrossSwapQuotedRoute
 } from '@tonkeeper/core/dist/swapsApi';
 import {
-    MultichainSwapEstimation,
     swapAssetWalletId,
     swapWalletAddress
 } from '@tonkeeper/core/dist/service/chainkit/multichainSwapService';
+import type { MultichainSwapEstimation } from '@tonkeeper/core/dist/service/chainkit/multichainSwapExecution';
 import type { ChainKitNetwork } from '@tonkeeper/core/dist/service/chainkit/chainKitClient';
 import {
     EvmFeeKey,
@@ -49,7 +49,7 @@ export interface EvmSwapSendInput {
     destinationAsset: CrossSwapAsset;
     routeId: string;
     providerRouteId?: string;
-    route: CrossSwapRoute;
+    route: CrossSwapQuotedRoute;
     calls: EvmSwapCalls['calls'];
     method: EvmFeeMethod;
 }
@@ -113,6 +113,7 @@ export const useMultichainSwapEvmRelay = ({
     route,
     prepared,
     unlimitedApproval,
+    spendLimit,
     coin,
     coinBalance,
     coinSpend,
@@ -121,9 +122,11 @@ export const useMultichainSwapEvmRelay = ({
 }: {
     source: CrossSwapAsset | undefined;
     destination: CrossSwapAsset | undefined;
-    route: CrossSwapRoute | undefined;
-    prepared: CrossSwapPrepare | undefined;
+    route: CrossSwapQuotedRoute | undefined;
+    prepared: CrossSwapPrepared | undefined;
     unlimitedApproval: boolean;
+    /** The most of the source asset, in base units, the user agreed to pay. */
+    spendLimit: bigint | undefined;
     /** The chain-kit estimate that prices the coin method. */
     coin: {
         data: MultichainSwapEstimation | undefined;
@@ -164,23 +167,23 @@ export const useMultichainSwapEvmRelay = ({
             QueryKey.estimate,
             'evm-swap-calls',
             prepared?.routeId,
-            prepared?.payloads.map(p => p.payloadId).join(','),
+            prepared?.operation.payloads.map(p => p.id).join(','),
             unlimitedApproval,
+            spendLimit?.toString(),
             sender,
             destination?.assetId
         ],
         async () =>
-            (await evmSwapCalls(
-                {
-                    sourceAsset: source!,
-                    destinationAsset: destination!,
-                    destinationAddress: swapWalletAddress(destination!.chainId, addresses!),
-                    prepared: prepared!,
-                    route: route!,
-                    unlimitedApproval
-                },
-                sender!
-            )) ?? null,
+            (await evmSwapCalls({
+                sourceAsset: source!,
+                destinationAsset: destination!,
+                sourceAddress: sender!,
+                destinationAddress: swapWalletAddress(destination!.chainId, addresses!),
+                prepared: prepared!,
+                route: route!,
+                unlimitedApproval,
+                spendLimit: spendLimit!
+            })) ?? null,
         {
             enabled:
                 active &&
@@ -190,7 +193,8 @@ export const useMultichainSwapEvmRelay = ({
                 !!route &&
                 !!prepared &&
                 !!addresses &&
-                !!sender,
+                !!sender &&
+                spendLimit !== undefined,
             retry: false
         }
     );
@@ -271,6 +275,8 @@ export const useMultichainSwapEvmRelay = ({
     return {
         relayed,
         calls: calls?.calls,
+        /** Why the swap could not be built into relayed calls, when it failed a check. */
+        callsError: active ? callsQuery.error ?? undefined : undefined,
         usable,
         selected,
         selectedKey,

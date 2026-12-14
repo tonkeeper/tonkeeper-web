@@ -1,3 +1,4 @@
+import { withHttpErrorBody } from '../../../utils/httpError';
 import { APIConfig } from '../../../entries/apis';
 import { walletContractFromState } from '../../wallet/contractService';
 import { externalMessage, getServerTime, getTTL, getWalletSeqNo } from '../utils';
@@ -48,9 +49,13 @@ export class WalletMessageSender implements ISender {
 
         const external = await this.toExternal(outgoing);
 
-        await new BlockchainApi(this.api.tonApiV2).sendBlockchainMessage({
-            sendBlockchainMessageRequest: { boc: external.toBoc().toString('base64') }
-        });
+        try {
+            await new BlockchainApi(this.api.tonApiV2).sendBlockchainMessage({
+                sendBlockchainMessageRequest: { boc: external.toBoc().toString('base64') }
+            });
+        } catch (e) {
+            throw await withHttpErrorBody(e);
+        }
 
         return external;
     }

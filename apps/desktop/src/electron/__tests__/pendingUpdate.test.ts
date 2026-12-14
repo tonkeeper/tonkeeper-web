@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({
+    app: { quit: vi.fn() },
     autoUpdater: { on: vi.fn(), quitAndInstall: vi.fn() },
     BrowserWindow: { getAllWindows: vi.fn(() => []) }
 }));
@@ -8,7 +9,7 @@ vi.mock('electron-log/main', () => ({
     default: { warn: vi.fn(), info: vi.fn() }
 }));
 
-import { autoUpdater, BrowserWindow } from 'electron';
+import { app, autoUpdater, BrowserWindow } from 'electron';
 import {
     _resetForTesting,
     getPendingUpdate,
@@ -108,17 +109,46 @@ describe('installPendingUpdate', () => {
 });
 
 describe('watchDownloadedUpdates', () => {
+    const listenerFor = (name: string) => {
+        const call = vi.mocked(autoUpdater.on).mock.calls.find(([event]) => event === name);
+        return call?.[1] as unknown as (...args: unknown[]) => void;
+    };
+
     it('turns a downloaded update into a pending restart', () => {
-        watchDownloadedUpdates();
-        const [event, listener] = vi.mocked(autoUpdater.on).mock.calls[0] as unknown as [
-            string,
-            (...args: unknown[]) => void
-        ];
+        watchDownloadedUpdates(vi.fn());
 
-        listener({}, 'notes', 'v4.7.0');
+        listenerFor('update-downloaded')({}, 'notes', 'v4.7.0');
 
-        expect(event).toBe('update-downloaded');
         expect(getPendingUpdate()).toEqual(restart('4.7.0'));
+    });
+
+    it('stops the update checks when an update is downloaded', () => {
+        const stopUpdateChecks = vi.fn();
+        watchDownloadedUpdates(stopUpdateChecks);
+
+        expect(stopUpdateChecks).not.toHaveBeenCalled();
+        listenerFor('update-downloaded')({}, 'notes', 'v4.7.0');
+
+        expect(stopUpdateChecks).toHaveBeenCalledTimes(1);
+    });
+
+    it('quits the app when the requested install fails', async () => {
+        watchDownloadedUpdates(vi.fn());
+        setPendingUpdate(restart('4.7.0'));
+        installPendingUpdate();
+        await nextTick();
+
+        listenerFor('error')(new Error("No update available, can't quit and install"));
+
+        expect(app.quit).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the app open on an updater error with no install requested', () => {
+        watchDownloadedUpdates(vi.fn());
+
+        listenerFor('error')(new Error('network'));
+
+        expect(app.quit).not.toHaveBeenCalled();
     });
 });
 

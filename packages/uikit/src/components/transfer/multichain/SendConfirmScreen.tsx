@@ -27,6 +27,7 @@ import {
     isMultichainJettonAsset,
     jettonTransferForwardAmount,
     multichainJettonToTonAsset,
+    jettonAmountToSend,
     pickDefaultJettonFeeMethod,
     useMultichainJettonFeeEstimates,
     useMultichainJettonFeeMethods,
@@ -54,6 +55,7 @@ import {
     fiatOf,
     isSendStarted,
     useFrozenWhileSending,
+    emptyCoinShortfall,
     useNativeAsset
 } from './SendConfirmShell';
 import { FeeMethodBatteryIcon } from './SendFeeMethodSheet';
@@ -154,7 +156,11 @@ const ChainKitSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
     // priced fee and with the amount itself covered there are none that
     // would read as short, so the inline error stays instead.
     const shortfall = useMemo<Shortfall | undefined>(() => {
-        if (!nativeAsset) return undefined;
+        if (!nativeAsset) {
+            return fee && estimateData && fee.gt(0)
+                ? emptyCoinShortfall(asset.assetId, fee, estimateData.feeSymbol)
+                : undefined;
+        }
         const describe = (required: BigNumber, of: MultichainWalletAsset): Shortfall => ({
             required: `${formatAmount(required)} ${of.symbol}`,
             balance: `${formatAmount(new BigNumber(of.balance).shiftedBy(-of.decimals))} ${
@@ -175,7 +181,7 @@ const ChainKitSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
         return sendsCoin && sentAmount.gt(coinBalance)
             ? describe(sentAmount, nativeAsset)
             : undefined;
-    }, [fee, nativeAsset, asset, sentAmount, brokeOnFunds]);
+    }, [fee, estimateData, nativeAsset, asset, sentAmount, brokeOnFunds]);
 
     return (
         <SendConfirmShell
@@ -251,6 +257,7 @@ const JettonSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
         params,
         methods,
         tonBalance,
+        jettonBalance: new BigNumber(asset.balance),
         enabled: isOpen && !!params && !sendStarted
     });
     const byKey = useMemo(() => new Map(raw.map(e => [e.method.type, e] as const)), [raw]);
@@ -322,11 +329,20 @@ const JettonSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
             }
             send={send}
             canSend={() => !!params}
+            amountFor={selected => {
+                const estimation = selected && byKey.get(selected.key)?.estimation;
+                return params && estimation
+                    ? new BigNumber(jettonAmountToSend(params, estimation).toString())
+                          .shiftedBy(-asset.decimals)
+                          .toFixed()
+                    : undefined;
+            }}
             onSend={selected => {
                 const estimate = byKey.get(selected.key);
                 if (!params || !estimate?.estimation) return;
                 send.mutate({
                     ...params,
+                    amount: jettonAmountToSend(params, estimate.estimation),
                     method: estimate.method,
                     estimation: estimate.estimation,
                     assetId: asset.assetId,

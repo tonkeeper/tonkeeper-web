@@ -6,10 +6,14 @@ import {
     balanceBucketOf,
     PerpsDepositErrorType,
     PerpsDepositFailedScreen,
+    perpsDepositFailureFields,
+    PerpsDepositClosedState,
+    PerpsDepositFailureContext,
     perpsDepositRefusalErrorType,
     PerpsDepositSourceScreen,
     PerpsEntryPoint
 } from '@tonkeeper/core/dist/analytics/perps';
+import type { AnalyticsEvent } from '@tonkeeper/core/dist/analytics/events';
 import { FiatCurrencies } from '@tonkeeper/core/dist/entries/fiat';
 import { PERPS_USDC_ETHEREUM_ASSET_ID } from '@tonkeeper/core/dist/service/perps/funding/perpsFundingAssetId';
 import { perpsMarketAssetId } from '@tonkeeper/core/dist/service/perps/perpsMarkets';
@@ -24,18 +28,104 @@ import { useUserFiat } from '../../state/fiat';
 import { PerpsDepositQuoteState } from '../../state/perps/usePerpsDeposit';
 import { useAnalyticsTrack } from './index';
 
+type PerpsEvent<Name extends string> = Extract<AnalyticsEvent, { eventName: Name }>;
+export type PerpsMarketFrom = PerpsEvent<'perps_market_opened'>['from'];
+export type PerpsTradingDataErrorScreen = NonNullable<
+    PerpsEvent<'perps_trading_data_error'>['screen']
+>;
+export type { PerpsDepositClosedState, PerpsDepositFailureContext };
+
+/** What one more screen of the Perps section learns about the wallet's Perps funds. */
+export interface PerpsSectionFacts {
+    hasPerpsBalance?: boolean;
+    balanceBucket?: ReturnType<typeof balanceBucketOf>;
+}
+
+/** The price of one US dollar in the user's fiat, read off the USDC row; NaN when unknown. */
+export const perpsDollarPrice = (
+    fiat: FiatCurrencies,
+    assets: readonly { assetId: string; price?: BigNumber.Value }[]
+): BigNumber =>
+    new BigNumber(
+        fiat === FiatCurrencies.USD
+            ? 1
+            : assets.find(item => item.assetId.toLowerCase() === PERPS_USDC_ETHEREUM_ASSET_ID)
+                  ?.price ?? NaN
+    );
+
+/** A holding in US dollars; undefined without a price for the asset or for the dollar. */
+export const perpsUsdValue = (
+    units: BigNumber,
+    price: BigNumber.Value | undefined,
+    dollarPrice: BigNumber
+): BigNumber | undefined => {
+    const assetPrice = new BigNumber(price ?? NaN);
+    return dollarPrice.gt(0) && assetPrice.gt(0)
+        ? units.multipliedBy(assetPrice).div(dollarPrice)
+        : undefined;
+};
+
 export const usePerpsAnalytics = () => {
     const track = useAnalyticsTrack();
 
     return useMemo(
         () => ({
-            sectionOpened: (entry: PerpsEntryPoint, access: 'available' | 'restricted') =>
-                track({ eventName: 'perps_section_opened', entry_point: entry, access }),
-            depositStarted: (eligibleAssetsCount: number | undefined) =>
+            sectionOpened: (
+                entry: PerpsEntryPoint,
+                access: 'available' | 'restricted',
+                facts: PerpsSectionFacts
+            ) =>
+                track({
+                    eventName: 'perps_section_opened',
+                    entry_point: entry,
+                    access,
+                    has_perps_balance: facts.hasPerpsBalance,
+                    balance_bucket: facts.balanceBucket
+                }),
+            marketOpened: (marketId: number, from: PerpsMarketFrom, entry?: PerpsEntryPoint) =>
+                track({
+                    eventName: 'perps_market_opened',
+                    asset: perpsMarketAssetId(marketId),
+                    from,
+                    entry_point: from === 'entry' ? entry : undefined
+                }),
+            sideTapped: (
+                marketId: number,
+                side: 'long' | 'short',
+                hasPerpsBalance: boolean | undefined
+            ) =>
+                track({
+                    eventName: 'perps_side_tapped',
+                    side,
+                    asset: perpsMarketAssetId(marketId),
+                    has_perps_balance: hasPerpsBalance
+                }),
+            depositClosed: (
+                screen: PerpsDepositFailedScreen & ('amount' | 'confirm'),
+                lastState: PerpsDepositClosedState,
+                assetId: string,
+                durationMs: number
+            ) =>
+                track({
+                    eventName: 'perps_deposit_closed',
+                    screen,
+                    last_state: lastState,
+                    asset: normalizeAnalyticsAssetId(assetId),
+                    duration_ms: Math.max(0, Math.round(durationMs))
+                }),
+            depositStarted: (
+                eligibleAssetsCount: number | undefined,
+                source: PerpsDepositSourceScreen,
+                picked?: { assetId: string; balanceUsd?: BigNumber }
+            ) =>
                 track({
                     eventName: 'perps_deposit_started',
                     wallet_mode: 'multi',
-                    eligible_assets_count: eligibleAssetsCount
+                    eligible_assets_count: eligibleAssetsCount,
+                    source_screen: source,
+                    asset: picked && normalizeAnalyticsAssetId(picked.assetId),
+                    asset_balance_bucket:
+                        picked?.balanceUsd && balanceBucketOf(picked.balanceUsd.toNumber())
                 }),
             depositContinueClicked: (assetId: string, usd: BigNumber | undefined) =>
                 track({
@@ -43,8 +133,17 @@ export const usePerpsAnalytics = () => {
                     asset: normalizeAnalyticsAssetId(assetId),
                     amount_bucket: usd && balanceBucketOf(usd.toNumber())
                 }),
-            depositFailed: (screen: PerpsDepositFailedScreen, errorType: PerpsDepositErrorType) =>
-                track({ eventName: 'perps_deposit_failed', screen, error_type: errorType }),
+            depositFailed: (
+                screen: PerpsDepositFailedScreen,
+                errorType: PerpsDepositErrorType,
+                context: PerpsDepositFailureContext
+            ) =>
+                track({
+                    eventName: 'perps_deposit_failed',
+                    screen,
+                    error_type: errorType,
+                    ...perpsDepositFailureFields(errorType, context)
+                }),
             depositConfirmed: (
                 source: PerpsDepositSourceScreen,
                 assetId: string,
@@ -75,33 +174,56 @@ export const usePerpsAnalytics = () => {
                 }
                 return result;
             },
-            tradingDataError: (marketId: number) =>
+            tradingDataError: (screen: PerpsTradingDataErrorScreen, marketId?: number) =>
                 track({
                     eventName: 'perps_trading_data_error',
-                    asset: perpsMarketAssetId(marketId)
+                    screen,
+                    asset:
+                        screen === 'market' && marketId !== undefined
+                            ? perpsMarketAssetId(marketId)
+                            : undefined
                 })
         }),
         [track]
     );
 };
 
-/** Sends `perps_trading_data_error` each time the market page switches to its load error. */
-export const usePerpsTradingDataErrorReport = (marketId: number, shown: boolean) => {
+/** Sends `perps_trading_data_error` each time the screen switches to its load error. */
+export const usePerpsTradingDataErrorReport = (
+    screen: PerpsTradingDataErrorScreen,
+    shown: boolean,
+    marketId?: number
+) => {
     const analytics = usePerpsAnalytics();
     useEffect(() => {
-        if (shown) void analytics.tradingDataError(marketId);
-    }, [shown, marketId, analytics]);
+        if (shown) void analytics.tradingDataError(screen, marketId);
+    }, [shown, screen, marketId, analytics]);
 };
 
 /** Sends `perps_deposit_failed` each time the error a screen shows turns into another one. */
 export const usePerpsDepositFailedReport = (
     screen: PerpsDepositFailedScreen,
-    errorType: PerpsDepositErrorType | undefined
+    errorType: PerpsDepositErrorType | undefined,
+    context: PerpsDepositFailureContext
 ) => {
     const analytics = usePerpsAnalytics();
+    const contextRef = useRef(context);
+    contextRef.current = context;
     useEffect(() => {
-        if (errorType) void analytics.depositFailed(screen, errorType);
+        if (errorType) void analytics.depositFailed(screen, errorType, contextRef.current);
     }, [screen, errorType, analytics]);
+};
+
+/**
+ * Returns what a screen calls when the user leaves the top-up without paying:
+ * it sends `perps_deposit_closed` with the time since the hook mounted, which
+ * is the screen's opening. Nothing is sent once the payment went out.
+ */
+export const usePerpsDepositClosedReport = (screen: 'amount' | 'confirm', assetId: string) => {
+    const analytics = usePerpsAnalytics();
+    const openedAt = useRef(Date.now());
+    return (lastState: PerpsDepositClosedState) =>
+        analytics.depositClosed(screen, lastState, assetId, Date.now() - openedAt.current);
 };
 
 /** Matches the pause after which the amount screen asks for a quote. */
@@ -129,40 +251,38 @@ export const usePerpsDepositAmountReports = (args: {
     asset: PerpsDepositReportAsset | undefined;
     amount: BigNumber;
     quote: PerpsDepositQuoteState;
+    source: PerpsDepositSourceScreen;
 }) => {
-    const { assets, listing, asset, amount, quote } = args;
+    const { assets, listing, asset, amount, quote, source } = args;
     const analytics = usePerpsAnalytics();
     const fiat = useUserFiat();
-    const dollarPrice = new BigNumber(
-        fiat === FiatCurrencies.USD
-            ? 1
-            : assets.find(item => item.assetId.toLowerCase() === PERPS_USDC_ETHEREUM_ASSET_ID)
-                  ?.price ?? NaN
-    );
+    const dollarPrice = perpsDollarPrice(fiat, assets);
     const hasDollar = dollarPrice.gt(0);
-    const usdOf = (item: PerpsDepositReportAsset, units: BigNumber) => {
-        const price = new BigNumber(item.price ?? NaN);
-        return hasDollar && price.gt(0) ? units.multipliedBy(price).div(dollarPrice) : undefined;
-    };
+    const usdOf = (item: PerpsDepositReportAsset, units: BigNumber) =>
+        perpsUsdValue(units, item.price, dollarPrice);
 
     const started = useRef(false);
-    const sendStarted = (count: number | undefined) => {
+    const sendStarted = (count: number | undefined, picked?: PerpsDepositReportAsset) => {
         if (started.current) return;
         started.current = true;
-        void analytics.depositStarted(count);
+        void analytics.depositStarted(
+            count,
+            source,
+            picked && { assetId: picked.assetId, balanceUsd: usdOf(picked, picked.balance) }
+        );
     };
     const eligible =
         listing === 'loaded' && hasDollar
             ? assets.filter(item => usdOf(item, item.balance)?.gte(MIN_DEPOSIT_USD)).length
             : undefined;
     useEffect(() => {
-        if (listing !== 'loading') sendStarted(eligible);
+        if (listing !== 'loading') sendStarted(eligible, listing === 'loaded' ? asset : undefined);
         // Sent once per opening, with what was known at the first chance.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [listing]);
     const closeRef = useRef(sendStarted);
     closeRef.current = sendStarted;
-    useEffect(() => () => closeRef.current(undefined), []);
+    useEffect(() => () => closeRef.current(undefined, undefined), []);
 
     const typed = amount.toFixed();
     const settled = useDebouncedValue(typed, AMOUNT_SETTLE_MS) === typed;
@@ -179,7 +299,15 @@ export const usePerpsDepositAmountReports = (args: {
     useEffect(() => {
         if (!failure || !errorType || failure === lastFailure.current) return;
         lastFailure.current = failure;
-        void analytics.depositFailed('amount', errorType);
+        if (!asset) return;
+        void analytics.depositFailed('amount', errorType, {
+            assetId: asset.assetId,
+            refusal: quote.kind === 'refused' ? quote.refusal : undefined,
+            balanceUsd: usdOf(asset, asset.balance),
+            amountUsd: usdOf(asset, amount)
+        });
+        // The failure key names the asset, the amount and the error, and is all that decides a new report.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [failure, errorType, analytics]);
 
     return {

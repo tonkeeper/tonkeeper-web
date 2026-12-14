@@ -1219,6 +1219,7 @@
     "send_fee_choose_method": "Choose method",
     "send_done": "Done",
     "send_failed": "Transaction failed",
+    "send_pending_previous_transaction": "Wait for your previous transaction to complete",
     "send_may_have_been_sent": "The transfer may have been sent. Check the history before you send it again.",
     "send_fee_changed": "The fee is now %{fee}. Check it and confirm again.",
     "send_insufficient_funds_title": "Insufficient Funds",
@@ -1250,6 +1251,7 @@
     "multichain_swap_quote_fetching": "Fetching quote",
     "multichain_swap_quote_unavailable": "Couldn't get a quote. Change amount",
     "multichain_swap_quote_refresh_failed": "Couldn't update the quote. Check your connection and try again",
+    "multichain_swap_operation_refused": "This transaction may be dangerous",
     "multichain_swap_provider_error_asset_not_supported": "This token isn't available for swaps",
     "multichain_swap_provider_error_country_blocked": "Swaps aren't available in your region.",
     "multichain_swap_provider_error_min_amount_not_met": "Amount is too small for a swap. Try a larger amount.",
@@ -1752,5 +1754,14 @@
     "two_fa_security_stale_title": "Unknown 2FA plugin entry",
     "two_fa_security_stale_description": "Remove it to keep the wallet safe.",
     "two_fa_security_remove_entry_button": "Remove entry",
-    "two_fa_security_switch_wallet_button": "Switch wallet"
+    "two_fa_security_switch_wallet_button": "Switch wallet",
+    "signer_link_title": "Add Signer account",
+    "signer_link_name": "Name",
+    "signer_link_address": "Address",
+    "signer_link_note": "This is a watch-only Signer account. You sign transactions in the Signer app. It will not become your active account.",
+    "signer_link_already_added": "This Signer account is already added.",
+    "signer_link_invalid": "This Signer link is not valid.",
+    "signer_link_confirm": "Add account",
+    "signer_link_close": "Close",
+    "settings_open_in_separate_window": "Open in a separate window"
 }

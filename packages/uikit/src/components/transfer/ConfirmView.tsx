@@ -16,8 +16,11 @@ import React, {
 import styled from 'styled-components';
 import { useAppContext } from '../../hooks/appContext';
 import { useAppSdk } from '../../hooks/appSdk';
-import { formatFiatCurrency } from '../../hooks/balance';
+import { formatFiatCurrency, formatter } from '../../hooks/balance';
 import { useTranslation } from '../../hooks/translation';
+import { useBuyNotification } from '../modals/BuyNotificationControlled';
+import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBalanceError';
+import { Button } from '../fields/Button';
 import { useAssetAmountFiatEquivalent, useAssetImage } from '../../state/asset';
 import { CheckmarkCircleIcon, ExclamationMarkCircleIcon } from '../Icon';
 import { Gap } from '../Layout';
@@ -379,6 +382,7 @@ export const ConfirmViewButtons: FC<{
         handleSubmit
     } = useConfirmViewContext();
     const { t } = useTranslation();
+    const { onOpen: onBuy } = useBuyNotification();
 
     const isValid = !isLoading && !estimationLoading;
 
@@ -388,6 +392,40 @@ export const ConfirmViewButtons: FC<{
                 <CheckmarkCircleIcon />
                 <Label2>{t('send_screen_steps_done_done_label')}</Label2>
             </ResultButton>
+        );
+    }
+
+    if (error instanceof NotEnoughBalanceError) {
+        const symbol = error.requiredBalance.asset.symbol;
+        return (
+            <div className="flex w-full flex-col items-center">
+                <span className="text-label2 text-accentRed">
+                    {t('send_insufficient_funds_title')}
+                </span>
+                <span className="whitespace-pre-line text-center text-body2 text-textSecondary">
+                    {t('send_insufficient_funds_description', {
+                        required: formatter.formatDisplay(error.requiredBalance.relativeAmount, {
+                            unit: symbol,
+                            exact: true
+                        }),
+                        balance: formatter.formatDisplay(error.balance.relativeAmount, {
+                            unit: symbol,
+                            exact: true
+                        })
+                    })}
+                </span>
+                <Button
+                    primary
+                    fullWidth
+                    marginTop
+                    onClick={() => {
+                        onClose();
+                        onBuy();
+                    }}
+                >
+                    {t('send_insufficient_funds_buy', { symbol })}
+                </Button>
+            </div>
         );
     }
 

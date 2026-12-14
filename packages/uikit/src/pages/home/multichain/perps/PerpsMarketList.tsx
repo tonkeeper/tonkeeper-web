@@ -6,11 +6,11 @@ import {
 } from '@tonkeeper/core/dist/service/perps/perpsMarkets';
 
 import { InlineRetryRow } from '../../../../components/shared/InlineRetryRow';
-import { useNavigate } from '../../../../hooks/router/useNavigate';
+import { PerpsMarketFrom } from '../../../../hooks/analytics/perps';
 import { useFetchNext } from '../../../../hooks/useFetchNext';
 import { useTranslation } from '../../../../hooks/translation';
-import { perpsMarketPath } from '../../../../libs/routes';
 import { Loader, SkeletonScope } from '../../../../primitives';
+import { useOpenPerpsMarket } from '../../../../state/perps/perpsEntry';
 import { usePerpsMarkPrices } from '../../../../state/perps/usePerpsMarkPrices';
 import { PLACEHOLDER_PERPS_MARKETS } from '../multichain-placeholders';
 import { PerpsMarketRow } from './PerpsMarketRow';
@@ -28,9 +28,11 @@ export const PerpsMarketList: FC<{
     isFetchingNextPage: boolean;
     fetchNextPage: () => void;
     refetch: () => void;
-}> = ({ markets, isError, hasNextPage, isFetchingNextPage, fetchNextPage, refetch }) => {
+    /** What the market pages these rows open are reported as opened from. */
+    from: PerpsMarketFrom;
+}> = ({ markets, isError, hasNextPage, isFetchingNextPage, fetchNextPage, refetch, from }) => {
     const { t } = useTranslation();
-    const navigate = useNavigate();
+    const openMarket = useOpenPerpsMarket();
     const isLoading = markets === undefined && !isError;
     const rows = markets ?? PLACEHOLDER_PERPS_MARKETS;
 
@@ -67,7 +69,7 @@ export const PerpsMarketList: FC<{
                         <PerpsMarketRow
                             market={market}
                             markPrice={markPrices[perpsMarketTicker(market.symbol)]}
-                            onClick={() => navigate(perpsMarketPath(market.marketId))}
+                            onClick={() => openMarket(market.marketId, from)}
                         />
                     </div>
                 ))}

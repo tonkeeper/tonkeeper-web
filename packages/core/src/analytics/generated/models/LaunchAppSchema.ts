@@ -36,7 +36,7 @@ export type LaunchAppSchema = {
      */
     live_activities?: 'enabled' | 'disabled' | 'unsupported';
     /**
-     * iOS only. The app's widgets placed on the Home Screen and the Lock Screen at launch, one `<widget>:<family>` item per placed widget (values of `WidgetKind` and `WidgetFamily`); duplicates are meaningful: two identical widgets are two items. Empty when none is placed; absent when the system did not report them in time.
+     * iOS, and Android from TK-7657. The app's widgets placed on the Home Screen and the Lock Screen at launch, one `<widget>:<family>` item per placed widget (values of `WidgetKind` and `WidgetFamily`); duplicates are meaningful: two identical widgets are two items. Empty when none is placed; absent when the system did not report them in time (iOS; Android always sends it). On Android the list also has the widgets on the lock screen (Hub mode), and each one's family comes from its current size, by the same rule as `widget_click`.
      *
      */
     widgets?: Array<string>;

@@ -1,0 +1,390 @@
+/* eslint-disable import/no-extraneous-dependencies */
+import { describe, expect, it, vi } from 'vitest';
+
+import type { Account, ChainMediator, Operation } from '@tonkeeper/chainkit';
+import {
+    CrossSwapAggregator,
+    CrossSwapQuotedRoute,
+    CrossSwapRiskLevel,
+    CrossSwapRouteType,
+    CrossSwapValidationStatus
+} from '../../../swapsApiGenerated';
+import type {
+    CrossSwapAsset,
+    CrossSwapPrepared,
+    CrossSwapWirePayload
+} from '../../../swapsApi/SwapService';
+import {
+    checkPreparedSwap,
+    evmSwapCallFields,
+    isSplitTonSwapRoute,
+    isTonJettonDepositRoute,
+    MultichainSwapConfirmation,
+    parseSwapOperation,
+    swapCoinSpend,
+    swapHasApproval,
+    swapMinimumReceiveAmount,
+    SwapOperationRefusedError,
+    tonSwapMessages,
+    validateSwapOperation
+} from '../multichainSwapOperation';
+
+const kit = vi.hoisted(() => {
+    class Spend {
+        constructor(readonly asset: unknown, readonly amount: bigint) {}
+    }
+    class Intent {
+        static Spend = Spend;
+
+        static Source = { Wallet: 'wallet' };
+
+        constructor(
+            readonly spends: Spend[],
+            readonly receive: unknown,
+            readonly source: unknown
+        ) {}
+    }
+    return { Intent, Operation: { Companion: { parseWith: vi.fn() } } };
+});
+
+vi.mock('../../../chains/chainkitLoader', () => ({
+    chainkit: () => kit,
+    loadChainkit: vi.fn()
+}));
+
+const NOW = Date.parse('2026-12-08T12:00:00.000Z');
+const LATER = '2026-12-08T12:01:00.000Z';
+
+const TON_WALLET = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
+const TON_WALLET_RAW = '0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe';
+const ROUTER = '0x1b6257cae4192e62b629efca21771be3d759183d';
+const USDT_ETH = 'eth/mainnet/erc20/0xdac17f958d2ee523a2206206994597c13d831ec7';
+
+const asset = (assetId: string) =>
+    ({ assetId, chainId: assetId.split('/').slice(0, 2).join('/') } as CrossSwapAsset);
+
+const tonMain = (meta: Record<string, unknown>, id = 'p1'): CrossSwapWirePayload => ({
+    id,
+    type: 'main',
+    chain_id: 'ton/mainnet',
+    version: 1,
+    meta
+});
+
+const evmMain = (meta: Record<string, unknown>, id = 'p1'): CrossSwapWirePayload => ({
+    id,
+    type: 'main',
+    chain_id: 'eth/mainnet',
+    version: 1,
+    meta
+});
+
+const route = (overrides: Partial<CrossSwapQuotedRoute> = {}): CrossSwapQuotedRoute => ({
+    routeId: 'route',
+    aggregator: CrossSwapAggregator.Omniston,
+    routeType: CrossSwapRouteType.SameChainSwap,
+    sourceAmount: '1000',
+    estimatedDestinationAmount: '100',
+    minimumDestinationAmount: '90',
+    legs: [],
+    dateExpire: LATER,
+    riskLevel: CrossSwapRiskLevel.Low,
+    ...overrides
+});
+
+const prepared = (
+    payloads: CrossSwapWirePayload[],
+    overrides: Partial<CrossSwapPrepared> = {}
+): CrossSwapPrepared => ({
+    routeId: 'route',
+    aggregator: CrossSwapAggregator.Omniston,
+    operation: { id: 'route', payloads },
+    humanSummary: {
+        action: 'swap',
+        spendAsset: 'ton/mainnet/coin',
+        spendAmount: '1000',
+        receiveAsset: `ton/mainnet/jetton/${TON_WALLET_RAW}`,
+        recipientAddress: TON_WALLET
+    },
+    validationStatus: CrossSwapValidationStatus.Validated,
+    dateExpire: LATER,
+    ...overrides
+});
+
+const tonSwap = (
+    payloads: CrossSwapWirePayload[] = [tonMain({ to: TON_WALLET, value: '1000' })],
+    overrides: Partial<MultichainSwapConfirmation> = {}
+): MultichainSwapConfirmation => ({
+    sourceAsset: asset('ton/mainnet/coin'),
+    destinationAsset: asset(`ton/mainnet/jetton/${TON_WALLET_RAW}`),
+    destinationAddress: TON_WALLET_RAW,
+    prepared: prepared(payloads),
+    route: route(),
+    unlimitedApproval: false,
+    spendLimit: 1000n,
+    ...overrides
+});
+
+const withPrepared = (
+    swap: MultichainSwapConfirmation,
+    overrides: Partial<CrossSwapPrepared>
+): MultichainSwapConfirmation => ({ ...swap, prepared: { ...swap.prepared, ...overrides } });
+
+const withSummary = (
+    swap: MultichainSwapConfirmation,
+    summary: Partial<CrossSwapPrepared['humanSummary']>
+): MultichainSwapConfirmation =>
+    withPrepared(swap, { humanSummary: { ...swap.prepared.humanSummary, ...summary } });
+
+describe('checkPreparedSwap', () => {
+    it('passes the prepared route the user confirmed', () => {
+        expect(() => checkPreparedSwap(tonSwap(), NOW)).not.toThrow();
+    });
+
+    it('refuses a route the backend did not validate', () => {
+        const swap = withPrepared(tonSwap(), {
+            validationStatus: CrossSwapValidationStatus.Pending
+        });
+        expect(() => checkPreparedSwap(swap, NOW)).toThrow(/not validated/);
+    });
+
+    it('refuses a route at its expiry', () => {
+        const swap = withPrepared(tonSwap(), { dateExpire: '2026-12-08T12:00:01.000Z' });
+        expect(() => checkPreparedSwap(swap, NOW)).toThrow(/expired/);
+    });
+
+    it('refuses an operation prepared for another route', () => {
+        const swap = tonSwap();
+        const other = withPrepared(swap, {
+            operation: { ...swap.prepared.operation, id: 'other' }
+        });
+        expect(() => checkPreparedSwap(other, NOW)).toThrow(SwapOperationRefusedError);
+        expect(() =>
+            checkPreparedSwap({ ...swap, route: route({ routeId: 'other' }) }, NOW)
+        ).toThrow(SwapOperationRefusedError);
+    });
+
+    it('refuses a payload on another chain or of another type', () => {
+        expect(() =>
+            checkPreparedSwap(tonSwap([evmMain({ to: ROUTER, value: '1' })]), NOW)
+        ).toThrow(SwapOperationRefusedError);
+        expect(() =>
+            checkPreparedSwap(
+                tonSwap([{ ...tonMain({ to: TON_WALLET, value: '1' }), type: 'sign_data' }]),
+                NOW
+            )
+        ).toThrow(SwapOperationRefusedError);
+    });
+
+    it('refuses a summary of another pair or recipient', () => {
+        expect(() =>
+            checkPreparedSwap(withSummary(tonSwap(), { spendAsset: USDT_ETH }), NOW)
+        ).toThrow(/spends another asset/);
+        expect(() =>
+            checkPreparedSwap(withSummary(tonSwap(), { receiveAsset: 'ton/mainnet/coin' }), NOW)
+        ).toThrow(/receives another asset/);
+        expect(() =>
+            checkPreparedSwap(
+                withSummary(tonSwap(), {
+                    recipientAddress: `0:${'0'.repeat(64)}`
+                }),
+                NOW
+            )
+        ).toThrow(/another recipient/);
+    });
+
+    it('refuses an approval past the spend limit unless an unlimited one was asked for', () => {
+        const swap = withSummary(tonSwap(), { approvalAmount: '1001', approvalSpender: ROUTER });
+        expect(() => checkPreparedSwap(swap, NOW)).toThrow(/approves more/);
+        expect(() => checkPreparedSwap({ ...swap, unlimitedApproval: true }, NOW)).not.toThrow();
+        expect(() =>
+            checkPreparedSwap(withSummary(swap, { approvalAmount: '1000' }), NOW)
+        ).not.toThrow();
+    });
+});
+
+describe('parseSwapOperation', () => {
+    it('hands chain-kit the operation as the backend sent it, bound to the route', () => {
+        const swap = tonSwap();
+        parseSwapOperation(swap.prepared);
+        expect(kit.Operation.Companion.parseWith).toHaveBeenCalledWith(
+            'route',
+            JSON.stringify(swap.prepared.operation)
+        );
+    });
+});
+
+describe('validateSwapOperation', () => {
+    const operation = {} as Operation;
+    const account = { asset: 'ton-coin' } as unknown as Account;
+    const mediator = (finding: unknown) => {
+        const validate = vi.fn().mockResolvedValue(finding);
+        return {
+            validate,
+            mediator: { operation: { validate } } as unknown as Pick<ChainMediator, 'operation'>
+        };
+    };
+    const limits = { spendLimit: 1000n, unlimitedApproval: false };
+
+    it('states the confirmed spend of the account as the intent', async () => {
+        const { validate, mediator: m } = mediator(null);
+        await validateSwapOperation(m, operation, account, limits);
+        const intent = validate.mock.calls[0][2];
+        expect(intent.spends).toEqual([{ asset: 'ton-coin', amount: 1000n }]);
+        expect(intent.source).toBe('wallet');
+    });
+
+    it('blocks signing on a refused finding', async () => {
+        const { mediator: m } = mediator({
+            type: 'Overspend',
+            refused: true,
+            info: false,
+            message: 'spends more than the intent'
+        });
+        await expect(validateSwapOperation(m, operation, account, limits)).rejects.toMatchObject({
+            name: 'SwapOperationRefusedError',
+            finding: 'Overspend'
+        });
+    });
+
+    it('blocks an unlimited approval the user did not ask for', async () => {
+        const { mediator: m } = mediator({
+            type: 'Approval',
+            refused: false,
+            info: true,
+            message: 'unlimited approval'
+        });
+        await expect(validateSwapOperation(m, operation, account, limits)).rejects.toBeInstanceOf(
+            SwapOperationRefusedError
+        );
+        await expect(
+            validateSwapOperation(m, operation, account, { ...limits, unlimitedApproval: true })
+        ).resolves.toBeUndefined();
+    });
+});
+
+describe('swapMinimumReceiveAmount', () => {
+    it('takes the prepared minimum over the quoted one', () => {
+        const swap = withSummary(tonSwap(), { minimumReceiveAmount: '85' });
+        expect(swapMinimumReceiveAmount(route(), swap.prepared)).toBe('85');
+        expect(swapMinimumReceiveAmount(route(), undefined)).toBe('90');
+        expect(
+            swapMinimumReceiveAmount(
+                route(),
+                withSummary(tonSwap(), { minimumReceiveAmount: '8.5' }).prepared
+            )
+        ).toBe('90');
+    });
+});
+
+describe('swapHasApproval', () => {
+    it('reads the approval off the summary', () => {
+        expect(swapHasApproval(tonSwap().prepared)).toBe(false);
+        expect(swapHasApproval(withSummary(tonSwap(), { approvalSpender: ROUTER }).prepared)).toBe(
+            true
+        );
+    });
+});
+
+describe('TON route readers', () => {
+    const batch: CrossSwapWirePayload = {
+        id: 'b1',
+        type: 'batch',
+        chain_id: 'ton/mainnet',
+        version: 1,
+        meta: {
+            calls: [
+                { type: 'main', meta: { to: TON_WALLET, value: '600', body: 'te6cA' } },
+                { type: 'main', meta: { to: TON_WALLET, value: '400' } }
+            ]
+        }
+    };
+
+    it('reads the messages of a single payload and of a batch', () => {
+        expect(tonSwapMessages(prepared([tonMain({ to: TON_WALLET, value: '1000' })]))).toEqual([
+            { address: TON_WALLET, amount: '1000', payload: undefined }
+        ]);
+        expect(tonSwapMessages(prepared([batch]))).toEqual([
+            { address: TON_WALLET, amount: '600', payload: 'te6cA' },
+            { address: TON_WALLET, amount: '400', payload: undefined }
+        ]);
+    });
+
+    it('refuses to relay a message with a field the senders would drop', () => {
+        expect(() =>
+            tonSwapMessages(
+                prepared([tonMain({ to: TON_WALLET, value: '1000', state_init: 'te6c' })])
+            )
+        ).toThrow(/state_init/);
+    });
+
+    it('refuses a value that is not a decimal string', () => {
+        expect(() => tonSwapMessages(prepared([tonMain({ to: TON_WALLET, value: 1000 })]))).toThrow(
+            /value/
+        );
+    });
+
+    it('tells a split route and a jetton deposit apart', () => {
+        expect(isSplitTonSwapRoute(prepared([batch]))).toBe(true);
+        expect(isSplitTonSwapRoute(prepared([tonMain({ to: TON_WALLET, value: '1' })]))).toBe(
+            false
+        );
+        const jetton = prepared([tonMain({ to: TON_WALLET, value: '5', token: TON_WALLET_RAW })]);
+        expect(isTonJettonDepositRoute(jetton)).toBe(true);
+        expect(isTonJettonDepositRoute(prepared([batch]))).toBe(false);
+    });
+});
+
+describe('evmSwapCallFields', () => {
+    it('reads the calls in signing order', () => {
+        const fields = evmSwapCallFields(
+            prepared([
+                evmMain({ to: USDT_ETH.split('/')[3], value: '0', data: '0x095ea7b3' }, 'approve'),
+                evmMain({ to: ROUTER, value: '7', data: '0xabcdef' }, 'swap')
+            ])
+        );
+        expect(fields).toEqual([
+            { to: USDT_ETH.split('/')[3], value: 0n, data: '0x095ea7b3' },
+            { to: ROUTER, value: 7n, data: '0xabcdef' }
+        ]);
+    });
+
+    it('refuses a call with an authorization or off the EVM chains', () => {
+        expect(() =>
+            evmSwapCallFields(prepared([evmMain({ to: ROUTER, value: '0', authorization: {} })]))
+        ).toThrow(/authorization/);
+        expect(() =>
+            evmSwapCallFields(prepared([tonMain({ to: TON_WALLET, value: '1' })]))
+        ).toThrow(/not an EVM call/);
+    });
+});
+
+describe('swapCoinSpend', () => {
+    it('sums the coin the TON messages carry, gas included', () => {
+        const swap = tonSwap([
+            tonMain({ to: TON_WALLET, value: '1000' }, 'a'),
+            tonMain({ to: TON_WALLET, value: '250' }, 'b')
+        ]);
+        expect(swapCoinSpend(swap.sourceAsset, swap.prepared)).toBe(1250n);
+    });
+
+    it('reads native value an EVM router call asks for on a token swap', () => {
+        const fields = prepared([
+            evmMain({ to: ROUTER, value: '0', data: '0x095ea7b3' }, 'approve'),
+            evmMain({ to: ROUTER, value: '300', data: '0xabcdef' }, 'swap')
+        ]);
+        expect(swapCoinSpend(asset(USDT_ETH), fields)).toBe(300n);
+    });
+
+    it('is unknown for a jetton transfer and a chain whose value is the token', () => {
+        const jetton = prepared([tonMain({ to: TON_WALLET, value: '5', token: TON_WALLET_RAW })]);
+        expect(swapCoinSpend(asset('ton/mainnet/coin'), jetton)).toBeUndefined();
+        expect(
+            swapCoinSpend(
+                asset('tron/mainnet/trc20/TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'),
+                prepared([])
+            )
+        ).toBeUndefined();
+        expect(swapCoinSpend(asset('ton/mainnet/coin'), undefined)).toBeUndefined();
+    });
+});

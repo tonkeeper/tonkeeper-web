@@ -1166,6 +1166,7 @@
     "send_fee_charges_other": "%{count} 次充能",
     "send_fee_choose_method": "選擇方式",
     "send_failed": "交易失敗",
+    "send_pending_previous_transaction": "請等待上一筆交易完成",
     "send_may_have_been_sent": "轉帳可能已送出。再次送出前請先查看紀錄。",
     "send_fee_changed": "手續費現為 %{fee}。請確認後再次送出。",
     "send_insufficient_funds_title": "資金不足",
@@ -1197,6 +1198,7 @@
     "multichain_swap_quote_fetching": "正在取得報價",
     "multichain_swap_quote_unavailable": "無法取得報價。請更改金額",
     "multichain_swap_quote_refresh_failed": "無法更新報價。請檢查網路連線後再試一次",
+    "multichain_swap_operation_refused": "此交易可能存在風險",
     "multichain_swap_provider_error_asset_not_supported": "此代幣不支援兌換",
     "multichain_swap_provider_error_country_blocked": "您所在的地區不支援兌換。",
     "multichain_swap_provider_error_min_amount_not_met": "金額過小，無法兌換，請嘗試更大的金額。",
@@ -1692,5 +1694,14 @@
     "two_fa_security_stale_title": "未知的 2FA 外掛項目",
     "two_fa_security_stale_description": "請移除該項目以確保錢包安全。",
     "two_fa_security_remove_entry_button": "移除項目",
-    "two_fa_security_switch_wallet_button": "切換錢包"
+    "two_fa_security_switch_wallet_button": "切換錢包",
+    "signer_link_title": "新增 Signer 帳戶",
+    "signer_link_name": "名稱",
+    "signer_link_address": "地址",
+    "signer_link_note": "這是僅供觀察的 Signer 帳戶。交易需在 Signer 應用程式中簽署。它不會成為目前使用中的帳戶。",
+    "signer_link_already_added": "此 Signer 帳戶已新增。",
+    "signer_link_invalid": "此 Signer 連結無效。",
+    "signer_link_confirm": "新增帳戶",
+    "signer_link_close": "關閉",
+    "settings_open_in_separate_window": "在獨立視窗中開啟"
 }

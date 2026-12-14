@@ -1142,6 +1142,7 @@
     "send_fee_charges_other": "%{count} charges",
     "send_fee_choose_method": "Choisir la méthode",
     "send_failed": "Transaction échouée",
+    "send_pending_previous_transaction": "Attendez la fin de votre transaction précédente",
     "send_may_have_been_sent": "Le transfert a peut-être été envoyé. Vérifiez l'historique avant de le renvoyer.",
     "send_fee_changed": "Les frais sont maintenant de %{fee}. Vérifiez-les et confirmez à nouveau.",
     "send_insufficient_funds_title": "Fonds insuffisants",
@@ -1173,6 +1174,7 @@
     "multichain_swap_quote_fetching": "Obtention du devis",
     "multichain_swap_quote_unavailable": "Impossible d'obtenir une cotation. Modifiez le montant",
     "multichain_swap_quote_refresh_failed": "Impossible de mettre à jour la cotation. Vérifiez votre connexion et réessayez",
+    "multichain_swap_operation_refused": "Cette transaction peut être dangereuse",
     "multichain_swap_provider_error_asset_not_supported": "Ce jeton n'est pas disponible pour les échanges",
     "multichain_swap_provider_error_country_blocked": "Les échanges ne sont pas disponibles dans votre région.",
     "multichain_swap_provider_error_min_amount_not_met": "Le montant est trop faible pour un échange. Essayez un montant plus élevé.",
@@ -1672,5 +1674,14 @@
     "two_fa_security_stale_title": "Entrée de plugin 2FA inconnue",
     "two_fa_security_stale_description": "Supprimez-la pour garder le portefeuille en sécurité.",
     "two_fa_security_remove_entry_button": "Supprimer l'entrée",
-    "two_fa_security_switch_wallet_button": "Changer de portefeuille"
+    "two_fa_security_switch_wallet_button": "Changer de portefeuille",
+    "signer_link_title": "Ajouter un compte Signer",
+    "signer_link_name": "Nom",
+    "signer_link_address": "Adresse",
+    "signer_link_note": "Ceci est un compte Signer en lecture seule. Vous signez les transactions dans l'app Signer. Il ne deviendra pas votre compte actif.",
+    "signer_link_already_added": "Ce compte Signer est déjà ajouté.",
+    "signer_link_invalid": "Ce lien Signer n'est pas valide.",
+    "signer_link_confirm": "Ajouter le compte",
+    "signer_link_close": "Fermer",
+    "settings_open_in_separate_window": "Ouvrir dans une fenêtre séparée"
 }

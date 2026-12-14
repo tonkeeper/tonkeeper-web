@@ -1125,6 +1125,7 @@
     "multichain_swap_quote_fetching": "Kotirovka olinmoqda",
     "multichain_swap_quote_unavailable": "Kotirovka olinmadi. Miqdorni o‘zgartiring",
     "multichain_swap_quote_refresh_failed": "Kotirovka yangilanmadi. Ulanishni tekshirib, qayta urinib ko‘ring",
+    "multichain_swap_operation_refused": "Bu tranzaksiya xavfli bo‘lishi mumkin",
     "multichain_swap_provider_error_asset_not_supported": "Bu token almashuv uchun mavjud emas",
     "multichain_swap_provider_error_country_blocked": "Almashuv sizning hududingizda mavjud emas.",
     "multichain_swap_provider_error_min_amount_not_met": "Summa almashuv uchun juda kichik. Kattaroq summani kiriting.",
@@ -1188,6 +1189,7 @@
     "wallet_onboarding_card_subtitle": "Qadam-baqadam o'rganing",
     "wallet_onboarding_card_title": "Hamyoningizdan foydalanishni boshlang",
     "send_failed": "Tranzaksiya amalga oshmadi",
+    "send_pending_previous_transaction": "Oldingi tranzaksiyangiz yakunlanishini kuting",
     "send_may_have_been_sent": "O'tkazma yuborilgan bo'lishi mumkin. Qayta yuborishdan oldin tarixni tekshiring.",
     "send_fee_changed": "Komissiya endi %{fee}. Uni tekshiring va qayta tasdiqlang.",
     "send_insufficient_funds_title": "Yetarli mablag' yo'q",
@@ -1683,5 +1685,14 @@
     "two_fa_security_stale_title": "Noma'lum 2FA plagin yozuvi",
     "two_fa_security_stale_description": "Hamyon xavfsiz qolishi uchun yozuvni olib tashlang.",
     "two_fa_security_remove_entry_button": "Yozuvni olib tashlash",
-    "two_fa_security_switch_wallet_button": "Hamyonni almashtirish"
+    "two_fa_security_switch_wallet_button": "Hamyonni almashtirish",
+    "signer_link_title": "Signer hisobini qo'shish",
+    "signer_link_name": "Ism",
+    "signer_link_address": "Manzil",
+    "signer_link_note": "Bu faqat ko'rish uchun Signer hisobi. Tranzaksiyalar Signer ilovasida imzolanadi. U faol hisobingizga aylanmaydi.",
+    "signer_link_already_added": "Bu Signer hisobi allaqachon qo'shilgan.",
+    "signer_link_invalid": "Bu Signer havolasi yaroqsiz.",
+    "signer_link_confirm": "Hisobni qo'shish",
+    "signer_link_close": "Yopish",
+    "settings_open_in_separate_window": "Alohida oynada ochish"
 }

@@ -21,6 +21,12 @@ import { TRON_USDT_ASSET } from '@tonkeeper/core/dist/entries/crypto/asset/const
 import { TronAsset } from '@tonkeeper/core/dist/entries/crypto/asset/tron-asset';
 import { TronSenderType, useTronEstimationSender } from './sender/useTronSender';
 import { AllChainsSenderType } from './sender/sender-type';
+import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBalanceError';
+import { NotEnoughGaslessBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughGaslessBalanceError';
+
+/** A balance the wallet can't cover: the screen shows it, and asking again won't change it. */
+const isShortBalance = (e: unknown) =>
+    e instanceof NotEnoughBalanceError || e instanceof NotEnoughGaslessBalanceError;
 
 export function useEstimateTransfer({
     recipient,
@@ -107,7 +113,9 @@ export function useEstimateTransfer({
                     throw new Error('Unexpected asset');
                 }
             } catch (e) {
-                await notifyError(e);
+                if (!isShortBalance(e)) {
+                    await notifyError(e);
+                }
                 throw e;
             }
         },
@@ -115,7 +123,8 @@ export function useEstimateTransfer({
             refetchInterval: isTronAsset(amount.asset) ? false : DefaultRefetchInterval,
             refetchOnMount: 'always',
             enabled: enabled && !!getSender && senderType !== undefined,
-            retry: isTronAsset(amount.asset) ? false : 2
+            retry: (failureCount, e) =>
+                !isTronAsset(amount.asset) && !isShortBalance(e) && failureCount < 2
         }
     );
 }

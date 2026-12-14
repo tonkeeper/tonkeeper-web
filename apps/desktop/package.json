@@ -93,7 +93,7 @@
         "stream-browserify": "^3.0.0",
         "styled-components": "^6.1.1",
         "tough-cookie": "^4.1.4",
-        "update-electron-app": "^3.0.0"
+        "update-electron-app": "^3.3.0"
     },
     "packageManager": "yarn@4.3.0"
 }

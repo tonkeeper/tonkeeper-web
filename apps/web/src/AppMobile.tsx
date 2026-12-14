@@ -179,12 +179,10 @@ export const MobileContent: FC<{
         return (
             <AppLayout standalone={standalone}>
                 <Switch>
-                    <Route path={AppRoute.signer}>
-                        <Route path={SignerRoute.link}>
-                            <Suspense>
-                                <SignerLinkPage />
-                            </Suspense>
-                        </Route>
+                    <Route path={`${AppRoute.signer}/${SignerRoute.link}`}>
+                        <Suspense>
+                            <SignerLinkPage />
+                        </Suspense>
                     </Route>
                 </Switch>
             </AppLayout>

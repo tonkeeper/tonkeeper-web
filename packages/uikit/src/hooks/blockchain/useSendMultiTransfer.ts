@@ -101,7 +101,7 @@ export function useSendMultiTransfer() {
                 fee_asset: toAnalyticsFeeAsset(senderChoice.type)
             });
         } catch (e) {
-            await notifyError(e);
+            await notifyError(e, { sendFailedFallback: true });
             if (e instanceof ResponseError) {
                 throw e;
             }

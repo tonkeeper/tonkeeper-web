@@ -18,6 +18,11 @@ import {
 } from '../../../../state/wallet';
 import { useToastMutationError } from '../../../../hooks/useNotification';
 import { useGlobalPreferences } from '../../../../state/global-preferences';
+import {
+    useExtensionOpenInWindow,
+    useMutateExtensionOpenInWindow
+} from '../../../../state/extension-window-mode';
+import { Switch } from '../../../../primitives';
 import { useIsOnIosReview } from '../../../../hooks/ios';
 import { useCanSeeBattery } from '../../../../state/battery';
 import IcApps28 from '../../../../icons/components/IcApps28';
@@ -70,6 +75,8 @@ export const MultichainSettingsPage: FC<{ compact?: boolean }> = ({ compact = fa
     const canSeeBattery = useCanSeeBattery();
     const isOnIosReview = useIsOnIosReview();
     const { interceptTonLinks } = useGlobalPreferences();
+    const { data: openInWindow = false } = useExtensionOpenInWindow();
+    const { mutate: setOpenInWindow } = useMutateExtensionOpenInWindow();
 
     const hasMigrationSources = useHasMigrationSourceWallets();
     const { data: migrationOpened } = useIsMigrationOpened();
@@ -183,6 +190,12 @@ export const MultichainSettingsPage: FC<{ compact?: boolean }> = ({ compact = fa
                             title={t('settings_intercept_links')}
                             rightText={t(INTERCEPT_LINKS_OPTION_TITLES[interceptTonLinks])}
                             onClick={() => toSettings(MultichainSettingsRoute.interceptLinks)}
+                        />
+                    )}
+                    {!!sdk.openInSeparateWindowAvailable && (
+                        <SettingsListCell
+                            title={t('settings_open_in_separate_window')}
+                            rightNode={<Switch checked={openInWindow} onChange={setOpenInWindow} />}
                         />
                     )}
                     {canSeeBattery && !isOnIosReview && (

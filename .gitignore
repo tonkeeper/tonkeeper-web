@@ -77,3 +77,6 @@ CLAUDE_LOCAL.md
 /test-results/
 /playwright-report/
 /blob-report/
+
+# Local copy of the swaps spec for generate:swapsApi
+packages/core/resource/swap.local.yaml

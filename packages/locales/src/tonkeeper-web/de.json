@@ -1112,6 +1112,7 @@
     "multichain_swap_quote_fetching": "Angebot wird abgerufen",
     "multichain_swap_quote_unavailable": "Kein Angebot verfügbar. Betrag ändern",
     "multichain_swap_quote_refresh_failed": "Angebot konnte nicht aktualisiert werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut",
+    "multichain_swap_operation_refused": "Diese Transaktion kann gefährlich sein",
     "multichain_swap_provider_error_asset_not_supported": "Dieser Token ist nicht für Swaps verfügbar",
     "multichain_swap_provider_error_country_blocked": "Swaps sind in deiner Region nicht verfügbar.",
     "multichain_swap_provider_error_min_amount_not_met": "Der Betrag ist für einen Swap zu klein. Versuche einen größeren Betrag.",
@@ -1196,6 +1197,7 @@
     "wallet_onboarding_card_subtitle": "Schritt für Schritt lernen",
     "wallet_onboarding_card_title": "Leg mit deiner Brieftasche los",
     "send_failed": "Transaktion fehlgeschlagen",
+    "send_pending_previous_transaction": "Warten Sie, bis Ihre vorherige Transaktion abgeschlossen ist",
     "send_may_have_been_sent": "Die Überweisung wurde möglicherweise gesendet. Prüfen Sie den Verlauf, bevor Sie sie erneut senden.",
     "send_fee_changed": "Die Gebühr beträgt jetzt %{fee}. Prüfen Sie sie und bestätigen Sie erneut.",
     "send_insufficient_funds_title": "Unzureichendes Guthaben",
@@ -1691,5 +1693,14 @@
     "two_fa_security_stale_title": "Unbekannter 2FA-Plugin-Eintrag",
     "two_fa_security_stale_description": "Entfernen Sie ihn, damit das Wallet sicher bleibt.",
     "two_fa_security_remove_entry_button": "Eintrag entfernen",
-    "two_fa_security_switch_wallet_button": "Wallet wechseln"
+    "two_fa_security_switch_wallet_button": "Wallet wechseln",
+    "signer_link_title": "Signer-Konto hinzufügen",
+    "signer_link_name": "Name",
+    "signer_link_address": "Adresse",
+    "signer_link_note": "Dies ist ein Signer-Konto nur zur Ansicht. Transaktionen signieren Sie in der Signer-App. Es wird nicht Ihr aktives Konto.",
+    "signer_link_already_added": "Dieses Signer-Konto ist bereits hinzugefügt.",
+    "signer_link_invalid": "Dieser Signer-Link ist ungültig.",
+    "signer_link_confirm": "Konto hinzufügen",
+    "signer_link_close": "Schließen",
+    "settings_open_in_separate_window": "In separatem Fenster öffnen"
 }

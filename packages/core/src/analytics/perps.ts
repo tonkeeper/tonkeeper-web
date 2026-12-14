@@ -1,3 +1,4 @@
+import BigNumber from 'bignumber.js';
 import { UserCancelledError } from '../errors/UserCancelledError';
 import {
     isPerpsServiceUnavailable,
@@ -7,6 +8,7 @@ import { PerpsDepositRegistrationError } from '../service/perps/funding/perpsDep
 import { PerpsDepositServiceError } from '../service/perps/funding/perpsDepositService';
 import { PerpsOperationError } from '../service/perps/funding/perpsOperationSender';
 import { PerpsApiError } from '../service/perps/perpsApi';
+import { normalizeAnalyticsAssetId } from './asset-id';
 import type { AnalyticsEvent } from './events';
 import type { BalanceBucketSchema } from './generated/models/BalanceBucketSchema';
 import type { PerpsEntryPointSchema } from './generated/models/PerpsEntryPointSchema';
@@ -105,3 +107,85 @@ export const perpsDepositPaymentErrorType = (error: unknown): PerpsDepositErrorT
             return 'failed';
     }
 };
+
+/** The reason the Perps service gave for a failed payment, when it answered. */
+export const perpsPaymentBackendCode = (error: unknown): string | undefined =>
+    error instanceof PerpsApiError ? error.reason ?? error.code : undefined;
+
+/** Whether a Perps account holds funds or positions; undefined while that is not known. */
+export const perpsHoldsFunds = (
+    availableBalance: string | undefined,
+    positionsCount: number | undefined
+): boolean | undefined => {
+    if (availableBalance !== undefined && new BigNumber(availableBalance).gt(0)) return true;
+    if (positionsCount !== undefined && positionsCount > 0) return true;
+    if (availableBalance === undefined || positionsCount === undefined) return undefined;
+    return false;
+};
+
+/** Whether the free funds can open a position; undefined while they are not known. */
+export const perpsCanOpenWithFunds = (availableBalance: string | undefined): boolean | undefined =>
+    availableBalance === undefined ? undefined : new BigNumber(availableBalance).gt(0);
+
+/**
+ * The bucket of the largest holding the top-up can pay from. A wallet with no
+ * such holding is `0`; holdings without a dollar value leave it unknown.
+ */
+export const perpsFundingBalanceBucket = (
+    holdingsCount: number,
+    usdValues: readonly number[]
+): BalanceBucketSchema | undefined => {
+    if (holdingsCount === 0) return '0';
+    if (usdValues.length === 0) return undefined;
+    return balanceBucketOf(Math.max(...usdValues));
+};
+
+export type PerpsDepositClosedState = Extract<
+    AnalyticsEvent,
+    { eventName: 'perps_deposit_closed' }
+>['last_state'];
+
+export const perpsAmountClosedState = (
+    amountPositive: boolean,
+    hasError: boolean,
+    quoteReady: boolean
+): PerpsDepositClosedState => {
+    if (!amountPositive) return 'no_amount';
+    if (hasError) return 'error_shown';
+    return quoteReady ? 'ready' : 'quote_loading';
+};
+
+/** `passcode` is a cancelled password prompt only. */
+export const perpsConfirmClosedState = (
+    passcodeCancelled: boolean,
+    hasError: boolean
+): PerpsDepositClosedState => (passcodeCancelled ? 'passcode' : hasError ? 'error_shown' : 'ready');
+
+export interface PerpsDepositFailureContext {
+    assetId: string;
+    refusal?: PerpsDepositRefusal;
+    backendCode?: string;
+    balanceUsd?: BigNumber;
+    amountUsd?: BigNumber;
+}
+
+/** The fields of `perps_deposit_failed` that depend on the error and on what the screen holds. */
+export const perpsDepositFailureFields = (
+    errorType: PerpsDepositErrorType,
+    { assetId, refusal, backendCode, balanceUsd, amountUsd }: PerpsDepositFailureContext
+) => ({
+    asset: normalizeAnalyticsAssetId(assetId),
+    ...(errorType === 'below_minimum' && {
+        can_reach_minimum:
+            refusal?.kind === 'belowMinimum' && balanceUsd
+                ? balanceUsd.gte(refusal.usd)
+                : undefined,
+        amount_bucket: amountUsd && balanceBucketOf(amountUsd.toNumber())
+    }),
+    // The web deposit pays its fee in the source chain's coin only: no Battery, no relayer.
+    ...(errorType === 'insufficient_network_fee' && {
+        battery_offered: false,
+        gasless_offered: false
+    }),
+    backend_code: backendCode ?? refusal?.backendCode
+});

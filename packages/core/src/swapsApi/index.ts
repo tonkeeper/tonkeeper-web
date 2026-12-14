@@ -19,21 +19,18 @@ export type {
     CrossSwapAsset,
     CrossSwapConfig,
     CrossSwapDefaultPair,
-    CrossSwapSlippageOptions
+    CrossSwapPrepared,
+    CrossSwapSlippageOptions,
+    CrossSwapWireOperation,
+    CrossSwapWirePayload
 } from './SwapService';
 export type {
-    CreateCrossSwapQuoteRequest,
-    CrossSwapPayload,
-    CrossSwapPrepare,
     CrossSwapProviderErrorCode,
-    CrossSwapQuote,
-    CrossSwapRoute,
+    CrossSwapQuoteRequest,
+    CrossSwapQuoteV3,
+    CrossSwapQuotedRoute,
     SwapAsset,
     OmnistonSwapMessages as SwapConfirmation,
     TonMessage as SwapConfirmationMessage
 } from '../swapsApiGenerated';
-export {
-    CrossSwapApprovalMode,
-    CrossSwapExactType,
-    CrossSwapPayloadKind
-} from '../swapsApiGenerated';
+export { CrossSwapApprovalMode, CrossSwapExactType } from '../swapsApiGenerated';

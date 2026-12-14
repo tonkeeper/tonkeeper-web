@@ -129,7 +129,7 @@ export function useSendTransfer<T extends Asset>({
             }
         } catch (e) {
             sendAnalytics.fail(e);
-            await notifyError(e);
+            await notifyError(e, { sendFailedFallback: true });
             if (e instanceof ResponseError) {
                 throw e;
             }

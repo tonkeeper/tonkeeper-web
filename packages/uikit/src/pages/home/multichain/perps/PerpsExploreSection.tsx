@@ -2,6 +2,7 @@ import { FC, useState } from 'react';
 
 import { PerpsMarketsSort } from '@tonkeeper/core/dist/service/perps/perpsMarkets';
 
+import { usePerpsTradingDataErrorReport } from '../../../../hooks/analytics/perps';
 import { useTranslation } from '../../../../hooks/translation';
 import { usePerpsMarkets } from '../../../../state/perps/usePerpsMarkets';
 import { ListTitle } from '../ListTitle';
@@ -14,6 +15,7 @@ export const PerpsExploreSection: FC<{ onOpenSearch: () => void }> = ({ onOpenSe
     const [sort, setSort] = useState<PerpsMarketsSort>('volume');
     const { items, isError, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } =
         usePerpsMarkets({ search: '', sort });
+    usePerpsTradingDataErrorReport('markets', items === undefined && isError);
 
     return (
         <section>
@@ -29,6 +31,7 @@ export const PerpsExploreSection: FC<{ onOpenSearch: () => void }> = ({ onOpenSe
                 isFetchingNextPage={isFetchingNextPage}
                 fetchNextPage={fetchNextPage}
                 refetch={refetch}
+                from="home"
             />
         </section>
     );
