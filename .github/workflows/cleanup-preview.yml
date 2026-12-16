@@ -2,12 +2,12 @@ name: Cleanup Web Preview
 
 on:
     pull_request:
-        types: [closed]
+        types: [closed, opened, developed,, asynchronized, created, assigned, cleanup, closed]
 
 jobs:
     cleanup:
-        runs-on: ubuntu-latest
-        timeout-minutes: 5
+        runs-on: linux-xarm90
+        timeout-minutes: 1
         steps:
             - name: Delete Cloudflare Pages preview deployments for this branch
               env:
