@@ -52,6 +52,8 @@ export interface PerpsPendingWithdrawal {
     readonly executionId: string;
     readonly quoteExpiresAtMs: number;
     readonly minimumOutputUnits: string;
+    /** The quote’s expected time to arrive; absent when the backend gave none. */
+    readonly estimatedDurationSeconds?: number;
     readonly step?: PerpsWithdrawSignedStep;
     readonly l1TxHash?: string;
     readonly failureReason?: string;

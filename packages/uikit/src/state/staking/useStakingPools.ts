@@ -65,3 +65,22 @@ export const useStakingPoolByJetton = (
         );
     }, [pools, jettonMasterAddress]);
 };
+
+export const findListedPool = (
+    verifiedPools: PoolInfo[] | undefined,
+    poolAddress: string
+): PoolInfo | undefined => verifiedPools?.find(p => eqAddresses(p.address, poolAddress));
+
+/**
+ * TonAPI reads `liquidJettonMaster` from the pool contract itself, so a pool
+ * fetched by address keeps it only when the verified list has the same value.
+ */
+export const withListedLiquidJetton = (
+    pool: PoolInfo,
+    verifiedPools: PoolInfo[] | undefined
+): PoolInfo => {
+    if (!pool.liquidJettonMaster) return pool;
+    const listedJetton = findListedPool(verifiedPools, pool.address)?.liquidJettonMaster;
+    if (listedJetton && eqAddresses(listedJetton, pool.liquidJettonMaster)) return pool;
+    return { ...pool, liquidJettonMaster: listedJetton };
+};

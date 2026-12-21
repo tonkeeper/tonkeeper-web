@@ -9,7 +9,7 @@ import { formatAmount } from '@tonkeeper/core/dist/utils/numberFormat';
 
 import { useAppContext } from '../../../hooks/appContext';
 import { useTranslation } from '../../../hooks/translation';
-import IcBatteryFlash44 from '../../../icons/components/IcBatteryFlash44';
+import IcFlash24 from '../../../icons/components/IcFlash24';
 import { useMultichainWalletAssets } from '../../../state/multichain/useMultichainWalletAssets';
 import { parseAssetIdHead } from '../../../pages/home/multichain/multichain-utils';
 import { FeeTextParts, fiatOf, useFeeTextFormatter, useNativeAsset } from './SendConfirmShell';
@@ -67,7 +67,7 @@ export const useEvmFeeMethodView = (network: string) => {
         if (method.kind === 'battery') {
             return (
                 <FeeMethodBatteryIcon>
-                    <IcBatteryFlash44 />
+                    <IcFlash24 />
                 </FeeMethodBatteryIcon>
             );
         }

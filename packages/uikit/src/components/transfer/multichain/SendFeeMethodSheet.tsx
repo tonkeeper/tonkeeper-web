@@ -104,7 +104,7 @@ export const SendFeeMethodSheet = <K extends string>({
 
 /** The battery's picker icon: a flash on a tinted green disc. */
 export const FeeMethodBatteryIcon: FC<{ children: ReactNode }> = ({ children }) => (
-    <div className="flex size-11 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--tk-accent-green)_12%,transparent)] text-accentGreen [&>svg]:h-7 [&>svg]:w-auto">
+    <div className="flex size-11 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--tk-accent-green)_12%,transparent)] text-accentGreen [&>svg]:size-6">
         {children}
     </div>
 );

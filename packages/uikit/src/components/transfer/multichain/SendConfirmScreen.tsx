@@ -9,7 +9,7 @@ import { BRAND_CONFIG } from '@tonkeeper/core/dist/config/brand';
 import { TON_ASSET } from '@tonkeeper/core/dist/entries/crypto/asset/constants';
 import { useTranslation } from '../../../hooks/translation';
 import { useAppContext } from '../../../hooks/appContext';
-import IcBatteryFlash44 from '../../../icons/components/IcBatteryFlash44';
+import IcFlash24 from '../../../icons/components/IcFlash24';
 import { TRON_SENDER_TYPE } from '../../../hooks/blockchain/sender/useTronSender';
 import { useChainKitTransferInput } from '../../../state/multichain/transfer/useChainKitTransferInput';
 import {
@@ -218,7 +218,7 @@ const ChainKitSendConfirmScreen: FC<SendConfirmScreenProps> = props => {
 
 const batteryIcon = (
     <FeeMethodBatteryIcon>
-        <IcBatteryFlash44 />
+        <IcFlash24 />
     </FeeMethodBatteryIcon>
 );
 

@@ -93,7 +93,7 @@ export class CapacitorAppSdk extends BaseApp implements IAppSdk {
 
     biometry = new BiometryServiceCapacitor(this.topMessage.bind(this));
 
-    keychain = new KeychainCapacitor(this.biometry, this.storage);
+    keychain = new KeychainCapacitor(this.storage);
 
     subscriptionService = new SubscriptionService(this.storage, {
         initialStrategyMap: new Map([[SubscriptionSource.IOS, new IosSubscriptionStrategy()]])

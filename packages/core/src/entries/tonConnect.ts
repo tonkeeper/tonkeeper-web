@@ -50,12 +50,12 @@ export type TonConnectTransactionPayloadMessage = z.infer<
 >;
 
 const batteryMessagesVariantSchema = z.object({
-    messages: z.array(TonConnectTransactionPayloadMessageSchema)
+    messages: z.array(TonConnectTransactionPayloadMessageSchema).max(255)
 });
 export type BatteryMessagesVariant = z.infer<typeof batteryMessagesVariantSchema>;
 
 const gaslessMessagesVariantSchema = z.object({
-    messages: z.array(TonConnectTransactionPayloadMessageSchema),
+    messages: z.array(TonConnectTransactionPayloadMessageSchema).max(255),
     options: z.object({
         asset: z.string()
     })
@@ -66,7 +66,7 @@ export const transactionRequestPayloadSchema = z.object({
     network: tonConnectNetworkSchema.optional(),
     from: tonAddressSchema.optional(),
     valid_until: z.number(),
-    messages: z.array(TonConnectTransactionPayloadMessageSchema),
+    messages: z.array(TonConnectTransactionPayloadMessageSchema).max(255),
     messagesVariants: z
         .object({
             battery: batteryMessagesVariantSchema.optional(),

@@ -26,6 +26,7 @@ export class ExtensionAppSdk extends BaseApp implements IAppSdk {
         return new Promise<void>((resolve, reject) => {
             if (!isValidUrlProtocol(url, this.authorizedOpenUrlProtocols)) {
                 reject('Invalid url');
+                return;
             }
             browser.tabs.create({ url }).then(_ => {
                 const error = checkForError();
@@ -37,7 +38,7 @@ export class ExtensionAppSdk extends BaseApp implements IAppSdk {
         });
     };
 
-    authorizedOpenUrlProtocols = ['http:', 'https:', 'tg:', 'mailto:'];
+    authorizedOpenUrlProtocols = ['http:', 'https:', 'tg:', 'mailto:', 'tonsign:'];
 
     disableScroll = () => null;
 

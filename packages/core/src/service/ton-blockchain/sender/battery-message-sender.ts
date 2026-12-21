@@ -13,6 +13,13 @@ import { TON_ASSET } from '../../../entries/crypto/asset/constants';
 import { TonEstimation } from '../../../entries/send';
 import { NotEnoughBatteryBalanceError } from '../../../errors/NotEnoughBatteryBalanceError';
 import { withHttpErrorBody } from '../../../utils/httpError';
+import { rememberRelayerMessageHash } from './sent-message-hash';
+
+const isHeaderFalse = (headers: Headers, name: string) =>
+    headers.get(name)?.toLowerCase() === 'false';
+
+/** Far above any real gas excess; a larger value is a broken header, not a refund to show. */
+const MAX_EXCESS_TON = new BigNumber(10);
 
 export class BatteryMessageSender implements ISender {
     constructor(
@@ -38,12 +45,13 @@ export class BatteryMessageSender implements ISender {
         const external = await this.toExternal(outgoing);
 
         try {
-            await new DefaultApi(this.api.batteryApi).sendMessage({
+            const response = await new DefaultApi(this.api.batteryApi).sendMessageRaw({
                 xTonConnectAuth: this.batteryConfig.authToken,
                 sendMessageRequest: {
                     boc: external.toBoc().toString('base64')
                 }
             });
+            rememberRelayerMessageHash(external, response);
         } catch (e) {
             throw await withHttpErrorBody(e);
         }
@@ -61,7 +69,15 @@ export class BatteryMessageSender implements ISender {
             },
             enableValidation: true
         });
-        if (response.raw.headers.get('Allowed-By-Battery')?.toLowerCase() === 'false') {
+        if (isHeaderFalse(response.raw.headers, 'Allowed-By-Battery')) {
+            throw new NotEnoughBatteryBalanceError('Not enough battery balance');
+        }
+        if (isHeaderFalse(response.raw.headers, 'Supported-By-Battery')) {
+            throw new NotEnoughBatteryBalanceError('Battery does not support this transaction');
+        }
+        // A refused transfer is answered with an empty body. A browser page can't
+        // read the headers of a cross-origin answer, so the empty body is the refusal there.
+        if (!(await response.raw.clone().text()).trim()) {
             throw new NotEnoughBatteryBalanceError('Not enough battery balance');
         }
 
@@ -72,16 +88,33 @@ export class BatteryMessageSender implements ISender {
             weiAmount: Math.abs(result.event.extra)
         });
 
+        const excessCharges = this.excessCharges(response.raw.headers);
+
         return {
             fee: {
                 type: 'battery' as const,
-                charges: extra.relativeAmount
-                    .div(this.batteryConfig.batteryUnitTonRate)
-                    .integerValue(BigNumber.ROUND_UP)
-                    .toNumber()
+                charges: this.toCharges(extra.relativeAmount),
+                ...(excessCharges > 0 && { excessCharges })
             },
             event: result.event
         } as TonEstimation;
+    }
+
+    private toCharges(tonAmount: BigNumber) {
+        return tonAmount
+            .div(this.batteryConfig.batteryUnitTonRate)
+            .integerValue(BigNumber.ROUND_UP)
+            .toNumber();
+    }
+
+    private excessCharges(headers: Headers) {
+        const excessTon = new BigNumber(headers.get('Excess') ?? NaN).shiftedBy(
+            -TON_ASSET.decimals
+        );
+        if (!excessTon.isFinite() || excessTon.lte(0) || excessTon.gt(MAX_EXCESS_TON)) {
+            return 0;
+        }
+        return this.toCharges(excessTon);
     }
 
     private async toWalletV4External({ messages, sendMode }: WalletOutgoingMessage) {

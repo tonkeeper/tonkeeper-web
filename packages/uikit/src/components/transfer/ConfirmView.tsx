@@ -71,6 +71,7 @@ type ConfirmViewContextValue = {
         data: Pick<Estimation, 'fee'> | undefined;
         error?: unknown;
         isLoading: boolean;
+        refetch?: () => unknown;
     };
     formState: {
         done: boolean;
@@ -104,6 +105,7 @@ type ConfirmViewProps<T extends Asset> = PropsWithChildren<
             data: Pick<Estimation<T>, 'fee'> | undefined;
             isLoading: boolean;
             error?: Error | null;
+            refetch?: () => unknown;
         };
     } & MutationProps
 >;
@@ -377,7 +379,12 @@ export const ConfirmViewButtons: FC<{
 }> = ({ MainButton }) => {
     const {
         formState: { done, error, isLoading },
-        estimation: { isLoading: estimationLoading, data: estimation },
+        estimation: {
+            isLoading: estimationLoading,
+            data: estimation,
+            error: estimationError,
+            refetch: refetchEstimation
+        },
         onClose,
         handleSubmit
     } = useConfirmViewContext();
@@ -443,12 +450,25 @@ export const ConfirmViewButtons: FC<{
             defaultError
         });
 
-        return (
+        const errorBlock = (
             <ResultErrorButtonStyled>
                 <ExclamationMarkCircleIconStyled />
                 <ErrorLabelStyled>{errorText}</ErrorLabelStyled>
             </ResultErrorButtonStyled>
         );
+
+        if (estimationError && refetchEstimation) {
+            return (
+                <div className="flex w-full flex-col items-center gap-2">
+                    {errorBlock}
+                    <Button size="large" fullWidth onClick={() => refetchEstimation()}>
+                        {t('retry')}
+                    </Button>
+                </div>
+            );
+        }
+
+        return errorBlock;
     }
 
     return (

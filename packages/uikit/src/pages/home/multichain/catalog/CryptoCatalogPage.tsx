@@ -42,7 +42,7 @@ export const CryptoCatalogPage: FC = () => {
     });
 
     return (
-        <Modal isOpen onClose={navigateBack} bare>
+        <Modal isOpen onClose={navigateBack} bare variant="list">
             <CryptoCatalogHeader onBack={navigateBack} />
             <CryptoCatalogView
                 key={search}

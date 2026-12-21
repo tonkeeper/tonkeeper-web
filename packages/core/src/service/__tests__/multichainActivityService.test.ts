@@ -9,7 +9,8 @@ import {
     MultichainActivity,
     parseTxId,
     reportMultichainPendingTransaction,
-    shortenMultichainAddress
+    shortenMultichainAddress,
+    swapExplorerLinks
 } from '../multichainActivityService';
 
 function makeFetch(status: number, body: unknown): typeof fetch {
@@ -372,5 +373,65 @@ describe('isMultichainChain', () => {
         }
         expect(isMultichainChain('matic')).toBe(false);
         expect(isMultichainChain('placeholder')).toBe(false);
+    });
+});
+
+describe('swapExplorerLinks', () => {
+    const swap = {
+        activityType: 'swap',
+        status: 'confirmed',
+        blockTimeMs: 0,
+        direction: 'self',
+        fromChain: 'ton',
+        toChain: 'tron',
+        txIds: ['ton:aaaa1111', 'tron:bbbb2222'],
+        explorerUrl: 'https://tonviewer.com/transaction/aaaa1111',
+        explorerUrls: [
+            {
+                txId: 'ton:aaaa1111',
+                chain: 'ton',
+                url: 'https://tonviewer.com/transaction/aaaa1111'
+            },
+            {
+                txId: 'tron:bbbb2222',
+                chain: 'tron',
+                url: 'https://tronscan.org/#/transaction/bbbb2222'
+            }
+        ]
+    } as unknown as MultichainActivity;
+
+    it('gives the source and the destination transaction of a cross-chain swap', () => {
+        const links = swapExplorerLinks(swap);
+        expect(links.sent).toMatchObject({ hash: 'aaaa1111' });
+        expect(links.received).toMatchObject({
+            hash: 'bbbb2222',
+            url: 'https://tronscan.org/#/transaction/bbbb2222'
+        });
+    });
+
+    it('has no destination transaction while only the source one is known', () => {
+        const links = swapExplorerLinks({ ...swap, explorerUrls: swap.explorerUrls?.slice(0, 1) });
+        expect(links.sent).toMatchObject({ hash: 'aaaa1111' });
+        expect(links.received).toBeUndefined();
+    });
+
+    it('has no destination transaction for a failed or a same-chain swap', () => {
+        expect(swapExplorerLinks({ ...swap, status: 'failed' }).received).toBeUndefined();
+        expect(swapExplorerLinks({ ...swap, toChain: 'ton' }).received).toBeUndefined();
+    });
+
+    it('falls back to the primary explorer URL when the list is absent', () => {
+        const links = swapExplorerLinks({ ...swap, explorerUrls: undefined });
+        expect(links.sent).toMatchObject({ url: 'https://tonviewer.com/transaction/aaaa1111' });
+        expect(links.received).toBeUndefined();
+    });
+
+    it('drops a link that is not a web URL', () => {
+        const links = swapExplorerLinks({
+            ...swap,
+            explorerUrl: undefined,
+            explorerUrls: [{ txId: 'ton:aaaa1111', chain: 'ton', url: 'javascript:alert(1)' }]
+        });
+        expect(links.sent).toBeUndefined();
     });
 });

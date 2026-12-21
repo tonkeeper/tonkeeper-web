@@ -28,7 +28,7 @@ import {
     useTonConnectAvailableSendersChoices
 } from '../../../../hooks/blockchain/useSender';
 import { useTranslation } from '../../../../hooks/translation';
-import IcBatteryFlash44 from '../../../../icons/components/IcBatteryFlash44';
+import IcFlash24 from '../../../../icons/components/IcFlash24';
 import { Button, Modal, ModalFooter, ModalFooterPortal } from '../../../../primitives';
 import {
     useTonConnectTransactionEstimation,
@@ -181,7 +181,7 @@ const TransactionContent: FC<
             case 'battery':
                 return (
                     <FeeMethodBatteryIcon>
-                        <IcBatteryFlash44 />
+                        <IcFlash24 />
                     </FeeMethodBatteryIcon>
                 );
             case 'external':
@@ -259,7 +259,7 @@ const TransactionContent: FC<
                                 onChange={canPick ? () => setPickerOpen(true) : undefined}
                             />
                         }
-                        sub={canPick ? undefined : priced?.fiatText}
+                        sub={priced?.refund ?? (canPick ? undefined : priced?.fiatText)}
                         valueClassName="break-all"
                     />
                 </DappRequestCard>

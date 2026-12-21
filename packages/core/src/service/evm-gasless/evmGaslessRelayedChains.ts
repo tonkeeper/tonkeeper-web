@@ -1,6 +1,8 @@
 import type { GaslessV2Config } from '../../batteryApi';
 import { EVM_GASLESS_PAYLOAD_TYPE } from './evmGaslessCall';
 
+const PREBUILD_PAYLOAD_TYPE = 'prebuild';
+
 export interface EvmRelayedChain {
     chainId: string;
     /** Relayer ids of the assets that can pay the fee. */
@@ -11,6 +13,16 @@ export interface EvmRelayedChain {
 export const relayedChainsOf = (config: GaslessV2Config): EvmRelayedChain[] =>
     config.chains
         .filter(chain => chain.payloadTypes.includes(EVM_GASLESS_PAYLOAD_TYPE))
+        .map(chain => ({ chainId: chain.chainId, assetIds: chain.assets.map(a => a.id) }));
+
+/** The chains whose swaps the relayer carries as transactions it builds: TRON and Solana. */
+export const prebuildRelayedChainsOf = (config: GaslessV2Config): EvmRelayedChain[] =>
+    config.chains
+        .filter(
+            chain =>
+                chain.payloadTypes.includes(PREBUILD_PAYLOAD_TYPE) ||
+                chain.payloadTypes.includes(EVM_GASLESS_PAYLOAD_TYPE)
+        )
         .map(chain => ({ chainId: chain.chainId, assetIds: chain.assets.map(a => a.id) }));
 
 /**
@@ -25,7 +37,8 @@ export class EvmGaslessRelayedChains {
     constructor(
         private readonly loadConfig: () => Promise<GaslessV2Config>,
         private readonly lifetimeMs = 15 * 60_000,
-        private readonly now: () => number = Date.now
+        private readonly now: () => number = Date.now,
+        private readonly toChains: (config: GaslessV2Config) => EvmRelayedChain[] = relayedChainsOf
     ) {}
 
     async chains(): Promise<EvmRelayedChain[] | undefined> {
@@ -34,7 +47,7 @@ export class EvmGaslessRelayedChains {
         }
         if (!this.loading) {
             this.loading = this.loadConfig()
-                .then(relayedChainsOf)
+                .then(this.toChains)
                 .catch(() => undefined)
                 .finally(() => {
                     this.loading = undefined;

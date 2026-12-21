@@ -23,6 +23,7 @@ import {
     isSecretBearingAccount,
     seeIfMainnnetAccount
 } from '@tonkeeper/core/dist/entries/account';
+import { AppKey } from '@tonkeeper/core/dist/Keys';
 import { Network } from '@tonkeeper/core/dist/entries/network';
 import { AuthKeychain, MnemonicType } from '@tonkeeper/core/dist/entries/password';
 import {
@@ -1243,6 +1244,7 @@ export const useMutateLogOut = () => {
             // reset needs no further check.
             if (newAccounts.length === 0) {
                 await sdk.keychain?.resetSecuritySettings();
+                await sdk.storage.delete(AppKey.LOCK);
             }
             await removeAccountTwoFA(accountId);
             await removeBatteryAuthToken();

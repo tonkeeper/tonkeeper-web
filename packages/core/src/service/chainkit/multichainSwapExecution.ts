@@ -54,13 +54,13 @@ export interface MultichainSwapExecutionInput extends MultichainSwapConfirmation
     isMax?: boolean;
 }
 
-interface SwapChain {
+export interface SwapChain {
     network: ChainKitNetwork;
     mediator: ChainMediator;
     chain: Chain;
 }
 
-const openSwapChain = async (sourceAsset: CrossSwapAsset): Promise<SwapChain> => {
+export const openSwapChain = async (sourceAsset: CrossSwapAsset): Promise<SwapChain> => {
     await loadChainkit();
     const network = swapNetworkOf(sourceAsset.chainId);
     return {
@@ -77,7 +77,7 @@ const isCoinAsset = (asset: CrossSwapAsset): boolean => asset.assetId.split('/')
  * and its main payload bound to. Without a wallet, `publicKeyHex` lets
  * chain-kit emulate a TON payload rather than fall back to a flat fee.
  */
-const ownerAccount = (
+export const ownerAccount = (
     asset: CrossSwapAsset,
     address: string,
     chain: Chain,
@@ -104,7 +104,7 @@ const ownerAccount = (
  * a swap, but the token account for a Solana token, whose transfer goes from
  * the token account itself.
  */
-const signerAccount = (
+export const signerAccount = (
     swap: MultichainSwapExecutionInput,
     { network, chain }: SwapChain,
     owner: Account,
@@ -348,8 +348,31 @@ const rawTransactionOf = (signed: string, payloadId: string, network: ChainKitNe
     return network === 'ton' ? Buffer.from(data, 'base64').toString('hex') : data;
 };
 
+/**
+ * A fee moves with the gas price between the estimate and the signature; one
+ * past this much above the confirmed fee is a new price, not drift.
+ */
+export const SWAP_FEE_REPRICE_TOLERANCE_PERCENT = 50n;
+
+/** The fee priced at signing is above what the confirmed one tolerates; `fee` holds the new price. Nothing was signed. */
+export class SwapFeeRepricedError extends Error {
+    override name = 'SwapFeeRepricedError';
+
+    constructor(public readonly fee: bigint) {
+        super('The fee rose above the one confirmed');
+        Object.setPrototypeOf(this, SwapFeeRepricedError.prototype);
+    }
+}
+
+export const isSwapFeeRepriced = (confirmedFee: bigint, fee: bigint): boolean =>
+    fee > confirmedFee + (confirmedFee * SWAP_FEE_REPRICE_TOLERANCE_PERCENT) / 100n;
+
 export const executeMultichainSwap = async (
-    input: MultichainSwapExecutionInput & { mnemonic: string[] }
+    input: MultichainSwapExecutionInput & {
+        mnemonic: string[];
+        /** The fee the user confirmed, in the fee asset's smallest unit. */
+        confirmedFee: bigint;
+    }
 ): Promise<{ hashes: string[] }> => {
     const swapChain = await openSwapChain(input.sourceAsset);
     const { network, mediator } = swapChain;
@@ -357,6 +380,9 @@ export const executeMultichainSwap = async (
     const plan = await planSwap(input, swapChain, { wallet });
     if (plan.reserveInsufficient) {
         throw new Error('Balance does not cover the swap amount and its fee');
+    }
+    if (isSwapFeeRepriced(input.confirmedFee, plan.feeAmount)) {
+        throw new SwapFeeRepricedError(plan.feeAmount);
     }
     if (isPreparedSwapExpired(plan.swap.prepared)) {
         throw new Error(`Swap route ${plan.swap.prepared.routeId} has expired`);

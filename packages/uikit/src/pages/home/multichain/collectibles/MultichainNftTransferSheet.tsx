@@ -22,7 +22,7 @@ import {
     useLeaveForAddFunds,
     useNativeAsset
 } from '../../../../components/transfer/multichain/SendConfirmShell';
-import IcBatteryFlash44 from '../../../../icons/components/IcBatteryFlash44';
+import IcFlash24 from '../../../../icons/components/IcFlash24';
 import { BatteryModal } from '../battery/BatteryModal';
 import { MultichainDetailCell } from '../MultichainDetailCell';
 import { useTranslation } from '../../../../hooks/translation';
@@ -200,6 +200,8 @@ const NftTransferConfirmSheet: FC<{
                 ? t('multichain_swap_insufficient_fee_token', { symbol: TON_ASSET.symbol })
                 : t('send_screen_steps_amount_insufficient_balance')}
         </span>
+    ) : selectedFee?.refund ? (
+        selectedFee.refund
     ) : fee.canPick ? undefined : (
         selectedFee?.fiatText && `≈ ${selectedFee.fiatText}`
     );
@@ -215,7 +217,7 @@ const NftTransferConfirmSheet: FC<{
             key: estimate.method.type,
             icon: battery ? (
                 <FeeMethodBatteryIcon>
-                    <IcBatteryFlash44 />
+                    <IcFlash24 />
                 </FeeMethodBatteryIcon>
             ) : nativeTon ? (
                 <AssetIcon asset={nativeTon} size={44} withChainBadge={false} />

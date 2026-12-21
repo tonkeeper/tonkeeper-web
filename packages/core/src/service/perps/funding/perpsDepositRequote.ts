@@ -85,3 +85,23 @@ export const perpsRequoteIsAcceptable = (
     }
     return feesNotHigher(confirmed.providerFees, next.providerFees);
 };
+
+/** What a one-tap payment does with a quote that replaced the one on screen. */
+export type PerpsRequoteDecision = 'pay' | 'askPriceChanged' | 'waitForTap';
+
+/**
+ * A new quote that needs another fee method or a top-up, or that costs more
+ * than the one shown, waits for its own tap; one that credits less is shown
+ * first; any other is paid as it is.
+ */
+export const perpsRequoteDecision = (args: {
+    shownCreditUnits: bigint;
+    nextCreditUnits: bigint;
+    feeMethodChanged: boolean;
+    needsTopUp: boolean;
+    /** The route, the provider or a fee is not what the user was shown. */
+    costsMore?: boolean;
+}): PerpsRequoteDecision => {
+    if (args.feeMethodChanged || args.needsTopUp || args.costsMore) return 'waitForTap';
+    return args.nextCreditUnits < args.shownCreditUnits ? 'askPriceChanged' : 'pay';
+};

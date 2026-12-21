@@ -9,19 +9,20 @@ import { Checkbox, Link } from '../../../../primitives';
  * "I have a backup copy…" acknowledgement row used by the destructive
  * confirmation sheets (sign out, delete). The whole row toggles the
  * checkbox; the inline "Back up now" link leaves for the backup screen
- * instead (closing the host sheet first).
+ * instead (closing the host sheet first). A host that cannot reach the
+ * backup screen leaves the link out.
  */
 export const BackupAcknowledgeRow: FC<{
     checked: boolean;
     onChange: (checked: boolean) => void;
     /** Closes the host sheet before navigating to the backup screen. */
-    onLeaveForBackup: () => void;
+    onLeaveForBackup?: () => void;
 }> = ({ checked, onChange, onLeaveForBackup }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
 
     const onBackup = () => {
-        onLeaveForBackup();
+        onLeaveForBackup?.();
         navigate(MultichainRoute.settings + MultichainSettingsRoute.backup);
     };
 
@@ -43,15 +44,17 @@ export const BackupAcknowledgeRow: FC<{
                 <span className="text-body3 text-textPrimary">
                     {t('I_have_a_backup_copy_of_recovery_phrase')}
                 </span>
-                <Link
-                    className="text-body3"
-                    onClick={e => {
-                        e.stopPropagation();
-                        onBackup();
-                    }}
-                >
-                    {t('Back_up_now')}
-                </Link>
+                {onLeaveForBackup && (
+                    <Link
+                        className="text-body3"
+                        onClick={e => {
+                            e.stopPropagation();
+                            onBackup();
+                        }}
+                    >
+                        {t('Back_up_now')}
+                    </Link>
+                )}
             </div>
             <Checkbox checked={checked} />
         </div>

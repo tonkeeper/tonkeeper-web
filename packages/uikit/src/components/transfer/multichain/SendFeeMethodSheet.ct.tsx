@@ -1,5 +1,5 @@
 import { expect, screenshotEachMode, test } from '../../../../playwright/test';
-import IcBatteryFlash44 from '../../../icons/components/IcBatteryFlash44';
+import IcFlash24 from '../../../icons/components/IcFlash24';
 import { FeeMethodBatteryIcon, SendFeeMethodSheet } from './SendFeeMethodSheet';
 
 const noop = () => {};
@@ -17,7 +17,7 @@ const options = [
         key: 'battery',
         icon: (
             <FeeMethodBatteryIcon>
-                <IcBatteryFlash44 />
+                <IcFlash24 />
             </FeeMethodBatteryIcon>
         ),
         title: 'Keeper Battery',

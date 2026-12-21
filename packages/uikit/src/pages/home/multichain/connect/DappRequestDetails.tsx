@@ -254,7 +254,7 @@ const RequestedFeeCell: FC<{ transaction: WalletConnectEvmTransaction; coin: Coi
                     value={
                         coin.price
                             ? formatFiatCurrency(fiat, human.multipliedBy(coin.price))
-                            : `${formatAmount(human)} ${coin.symbol}`
+                            : `${formatAmount(human, { exact: true })} ${coin.symbol}`
                     }
                     unit={coin.price ? coin.symbol : undefined}
                 />
@@ -272,7 +272,7 @@ const DecodedCallRows: FC<{
     const { t } = useTranslation();
     const tokenAmount = (amount: bigint) =>
         token
-            ? formatAmount(toUnits(amount, token.decimals), { unit: token.symbol })
+            ? formatAmount(toUnits(amount, token.decimals), { unit: token.symbol, exact: true })
             : formatCount(amount);
 
     switch (call.method) {
@@ -581,7 +581,7 @@ export const DappRequestDetails: FC<{
                             label={t('send_amount')}
                             value={
                                 amount
-                                    ? `${formatAmount(amount)} ${coin.symbol}`
+                                    ? `${formatAmount(amount, { exact: true })} ${coin.symbol}`
                                     : visible(
                                           (request as { transaction: WalletConnectEvmTransaction })
                                               .transaction.value ?? ''

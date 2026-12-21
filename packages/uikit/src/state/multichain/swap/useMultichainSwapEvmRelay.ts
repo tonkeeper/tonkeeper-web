@@ -23,6 +23,12 @@ import {
     evmSwapCalls
 } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessSwap';
 import { sendRelayedCalls } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessSendService';
+import {
+    PrebuildSwapRequest,
+    prebuildNetworkOf,
+    prebuildSwapRequest,
+    sendPrebuildSwap
+} from '@tonkeeper/core/dist/service/evm-gasless/relayedPrebuildSwap';
 
 import { QueryKey, anyOfKeysParts } from '../../../libs/queryKey';
 import { parseAssetIdHead } from '../../../pages/home/multichain/multichain-utils';
@@ -36,6 +42,8 @@ import {
     useEvmGaslessEstimates,
     useEvmGaslessRelayer,
     useEvmRelayedChain,
+    usePrebuildGaslessEstimates,
+    usePrebuildRelayedChain,
     useRepricedFeeError
 } from '../evm-gasless/useEvmGasless';
 import { useMultichainWalletAssets } from '../useMultichainWalletAssets';
@@ -44,14 +52,24 @@ import { reportPendingSwap, useMultichainSwapAddresses } from './useMultichainSw
 
 const toBigInt = (value: string) => BigInt(value.split('.')[0] || '0');
 
+/** A swap the relayer carries: EVM calls it batches, or the route's payloads on TRON and Solana. */
+export type RelayedSwapRequest =
+    | { kind: 'evm'; calls: EvmSwapCalls['calls'] }
+    | { kind: 'prebuild'; request: PrebuildSwapRequest };
+
+const senderOf = (request: RelayedSwapRequest): string =>
+    request.kind === 'evm' ? request.calls[0].sender : request.request.sender;
+
 export interface EvmSwapSendInput {
     sourceAsset: CrossSwapAsset;
     destinationAsset: CrossSwapAsset;
     routeId: string;
     providerRouteId?: string;
     route: CrossSwapQuotedRoute;
-    calls: EvmSwapCalls['calls'];
+    request: RelayedSwapRequest;
     method: EvmFeeMethod;
+    /** The fee of the coin method priced for the same swap, when it is known. */
+    coinFee?: bigint;
 }
 
 export const useEvmSwapSend = () => {
@@ -70,24 +88,43 @@ export const useEvmSwapSend = () => {
         if (!method.relayerAssetId) throw new Error('The fee method is not a relayed one');
         let hash: string | undefined;
         try {
-            ({ hash } = await sendRelayedCalls({
-                relayer,
-                calls: input.calls,
-                assetId: method.relayerAssetId,
-                feeKind: method.kind === 'battery' ? 'battery' : 'token',
-                confirmedFee: method.fee,
-                network: parseAssetIdHead(input.sourceAsset.assetId).network as ChainKitNetwork,
-                mnemonic: secret.mnemonic
-            }));
+            if (input.request.kind === 'prebuild' && method.kind !== 'battery') {
+                throw new Error('Only Battery pays the fee of a TRON or Solana swap');
+            }
+            ({ hash } =
+                input.request.kind === 'evm'
+                    ? await sendRelayedCalls({
+                          relayer,
+                          calls: input.request.calls,
+                          assetId: method.relayerAssetId,
+                          feeKind: method.kind === 'battery' ? 'battery' : 'token',
+                          confirmedFee: method.fee,
+                          network: parseAssetIdHead(input.sourceAsset.assetId)
+                              .network as ChainKitNetwork,
+                          mnemonic: secret.mnemonic
+                      })
+                    : await sendPrebuildSwap({
+                          relayer,
+                          request: input.request.request,
+                          assetId: method.relayerAssetId,
+                          feeKind: 'battery',
+                          confirmedFee: method.fee,
+                          coinFee: input.coinFee,
+                          mnemonic: secret.mnemonic
+                      }));
         } catch (error) {
-            throw repriced(error, { symbol: method.symbol, decimals: method.decimals });
+            throw repriced(error, {
+                kind: method.kind === 'battery' ? 'battery' : 'token',
+                symbol: method.symbol,
+                decimals: method.decimals
+            });
         }
         const hashes = hash ? [hash] : [];
         if (hash) {
             reportPendingSwap(client, account, {
                 sourceAsset: input.sourceAsset,
                 destinationAsset: input.destinationAsset,
-                sourceAddress: input.calls[0].sender,
+                sourceAddress: senderOf(input.request),
                 routeId: input.routeId,
                 providerRouteId: input.providerRouteId,
                 route: input.route,
@@ -144,8 +181,11 @@ export const useMultichainSwapEvmRelay = ({
 }) => {
     const addresses = useMultichainSwapAddresses();
     const sourceWalletId = source ? swapAssetWalletId(source.assetId) : undefined;
-    const candidate = !!sourceWalletId && isEvmGaslessCandidate(sourceWalletId);
-    const { relayed: chainRelayed } = useEvmRelayedChain(sourceWalletId);
+    const isPrebuild = !!sourceWalletId && !!prebuildNetworkOf(sourceWalletId);
+    const candidate = !!sourceWalletId && (isPrebuild || isEvmGaslessCandidate(sourceWalletId));
+    const evmChain = useEvmRelayedChain(sourceWalletId);
+    const prebuildChain = usePrebuildRelayedChain(sourceWalletId);
+    const { relayed: chainRelayed } = isPrebuild ? prebuildChain : evmChain;
     const relayed = candidate && chainRelayed !== false;
     const active = relayed && enabled;
     const batteryAllowed = useEvmBatteryAllowed('swap');
@@ -162,10 +202,10 @@ export const useMultichainSwapEvmRelay = ({
     }, [source, addresses]);
 
     // A route the relayer cannot carry, or one that fails validation, leaves the coin as the only method.
-    const callsQuery = useQuery<EvmSwapCalls | null, Error>(
+    const requestQuery = useQuery<RelayedSwapRequest | null, Error>(
         [
             QueryKey.estimate,
-            'evm-swap-calls',
+            'relayed-swap-request',
             prepared?.routeId,
             prepared?.operation.payloads.map(p => p.id).join(','),
             unlimitedApproval,
@@ -173,8 +213,8 @@ export const useMultichainSwapEvmRelay = ({
             sender,
             destination?.assetId
         ],
-        async () =>
-            (await evmSwapCalls({
+        async () => {
+            const input = {
                 sourceAsset: source!,
                 destinationAsset: destination!,
                 sourceAddress: sender!,
@@ -183,7 +223,14 @@ export const useMultichainSwapEvmRelay = ({
                 route: route!,
                 unlimitedApproval,
                 spendLimit: spendLimit!
-            })) ?? null,
+            };
+            if (isPrebuild) {
+                const request = await prebuildSwapRequest(input);
+                return request ? { kind: 'prebuild', request } : null;
+            }
+            const calls = await evmSwapCalls(input);
+            return calls ? { kind: 'evm', calls: calls.calls } : null;
+        },
         {
             enabled:
                 active &&
@@ -198,8 +245,16 @@ export const useMultichainSwapEvmRelay = ({
             retry: false
         }
     );
-    const calls = callsQuery.data ?? undefined;
-    const gasless = useEvmGaslessEstimates({ calls: calls?.calls, enabled: active && !!calls });
+    const request = requestQuery.data ?? undefined;
+    const evmEstimates = useEvmGaslessEstimates({
+        calls: request?.kind === 'evm' ? request.calls : undefined,
+        enabled: active && request?.kind === 'evm'
+    });
+    const prebuildEstimates = usePrebuildGaslessEstimates({
+        request: request?.kind === 'prebuild' ? request.request : undefined,
+        enabled: active && request?.kind === 'prebuild'
+    });
+    const gasless = isPrebuild ? prebuildEstimates : evmEstimates;
 
     const held = useMemo(
         () =>
@@ -231,14 +286,16 @@ export const useMultichainSwapEvmRelay = ({
         () =>
             source
                 ? buildTokenAndBatteryMethods({
-                      estimates: (gasless.data ?? []).filter(e => batteryAllowed || !e.isBattery),
+                      estimates: (gasless.data ?? []).filter(e =>
+                          e.isBattery ? batteryAllowed : !isPrebuild
+                      ),
                       held,
                       sentAssetId: swapAssetWalletId(source.assetId),
                       sentAmount: sourceUnits ?? 0n,
                       batteryCharges
                   })
                 : [],
-        [gasless.data, batteryAllowed, held, source, sourceUnits, batteryCharges]
+        [gasless.data, batteryAllowed, isPrebuild, held, source, sourceUnits, batteryCharges]
     );
     const methods = useMemo(
         () => [
@@ -250,7 +307,7 @@ export const useMultichainSwapEvmRelay = ({
     );
 
     const relayedPricing =
-        chainRelayed === undefined || callsQuery.isLoading || (!!calls && gasless.isLoading);
+        chainRelayed === undefined || requestQuery.isLoading || (!!request && gasless.isLoading);
     const pending = active && (relayedPricing || coin.isLoading);
     const usable = active ? methods : [];
     const allFailed = active && !pending && usable.length === 0 && coin.isError;
@@ -274,9 +331,9 @@ export const useMultichainSwapEvmRelay = ({
 
     return {
         relayed,
-        calls: calls?.calls,
-        /** Why the swap could not be built into relayed calls, when it failed a check. */
-        callsError: active ? callsQuery.error ?? undefined : undefined,
+        request,
+        /** Why the swap could not be built into a relayed request, when it failed a check. */
+        callsError: active ? requestQuery.error ?? undefined : undefined,
         usable,
         selected,
         selectedKey,

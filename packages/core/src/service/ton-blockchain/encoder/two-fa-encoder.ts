@@ -14,6 +14,7 @@ import { AccountsApi, BlockchainApi } from '../../../tonApiV2';
 import { OutActionWalletV5 } from '@ton/ton/dist/wallets/v5beta/WalletV5OutActions';
 import { Builder } from '@ton/core';
 import { getServerTime, getTTL } from '../utils';
+import { isTransientApiError } from '../../../utils/rate-limit';
 
 export class TwoFAForeignPluginKeysError extends Error {
     constructor() {
@@ -254,6 +255,9 @@ export class TwoFAEncoder {
 
             return Number(seqno);
         } catch (e) {
+            if (isTransientApiError(e)) {
+                throw e;
+            }
             console.warn(e);
             return 0;
         }

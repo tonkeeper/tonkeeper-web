@@ -45,6 +45,7 @@ import { parseAssetIdHead } from '../../../pages/home/multichain/multichain-util
 import { useActiveAccount, useActiveApi } from '../../wallet';
 import { useBatteryBalance } from '../../battery';
 import { registerPendingActivity, schedulePostBroadcastRefresh } from './pendingActivity';
+import { sentMessageHash } from '@tonkeeper/core/dist/service/ton-blockchain/sender/sent-message-hash';
 
 /**
  * TON jettons are the one asset class a multichain account sends through
@@ -339,7 +340,7 @@ export const useMultichainJettonSend = () => {
                 input.estimation,
                 transferParams(input)
             );
-            const hash = external ? external.hash().toString('hex') : undefined;
+            const hash = external ? sentMessageHash(external) : undefined;
 
             trackTransactionSent({
                 category: 'transfer',

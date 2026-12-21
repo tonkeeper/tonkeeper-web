@@ -32,7 +32,8 @@ export const SendActivityAction: FC<{
     isScam?: boolean;
     comment?: string;
     status?: ActionStatusEnum;
-}> = ({ amount, symbol, recipient, date, isScam = false, comment, status }) => {
+    title?: string;
+}> = ({ amount, symbol, recipient, date, isScam = false, comment, status, title }) => {
     const { t } = useTranslation();
 
     return (
@@ -43,7 +44,7 @@ export const SendActivityAction: FC<{
             <Description>
                 <FirstLine>
                     <FirstLabel>
-                        {isScam ? t('spam_action') : t('transaction_type_sent')}
+                        {isScam ? t('spam_action') : title ?? t('transaction_type_sent')}
                     </FirstLabel>
                     <AmountText isScam={isScam}>
                         -&thinsp;

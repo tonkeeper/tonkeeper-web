@@ -4,6 +4,7 @@ import {
     GaslessV2Config,
     GaslessV2EmulateResponse,
     GaslessV2Estimation,
+    GaslessV2Payload,
     GaslessV2SendResponseStatusEnum
 } from '../../batteryApi';
 import { EvmGaslessCall, evmGaslessPayload } from './evmGaslessCall';
@@ -105,6 +106,23 @@ export const estimatesOf = (estimations: GaslessV2Estimation[]): EvmGaslessEstim
         ];
     });
 
+/** One asset's fee over a list of payloads priced one at a time; an asset not priced for every payload is left out. */
+const sumEstimates = (perPayload: EvmGaslessEstimate[][]): EvmGaslessEstimate[] => {
+    const [first, ...rest] = perPayload;
+    if (!first) return [];
+    return first.flatMap(estimate => {
+        const same = rest.map(list => list.find(e => e.assetId === estimate.assetId));
+        if (same.some(e => !e)) return [];
+        return [
+            {
+                ...estimate,
+                fee: same.reduce((sum, e) => sum + e!.fee, estimate.fee),
+                available: estimate.available && same.every(e => e!.available)
+            }
+        ];
+    });
+};
+
 const readError = async (
     error: unknown
 ): Promise<{ code: string; message: string } | undefined> => {
@@ -147,14 +165,18 @@ export class EvmGaslessRelayer {
         return this.api.gaslessBatteryConfig();
     }
 
-    async estimate(call: EvmGaslessCall): Promise<EvmGaslessEstimate[]> {
+    estimate(call: EvmGaslessCall): Promise<EvmGaslessEstimate[]> {
+        return this.estimatePayload(call.chainId, call.sender, evmGaslessPayload(call));
+    }
+
+    async estimatePayload(
+        chainId: string,
+        sender: string,
+        payload: GaslessV2Payload
+    ): Promise<EvmGaslessEstimate[]> {
         try {
             const response = await this.api.gaslessEstimate({
-                gaslessV2EstimateRequest: {
-                    chainId: call.chainId,
-                    senderAddress: call.sender,
-                    payload: evmGaslessPayload(call)
-                }
+                gaslessV2EstimateRequest: { chainId, senderAddress: sender, payload }
             });
             return estimatesOf(response.estimations);
         } catch (error) {
@@ -163,25 +185,40 @@ export class EvmGaslessRelayer {
     }
 
     /**
-     * The fee of a batch: the relayer prices one call at a time, so each asset's fee is the sum over
-     * the calls, which is never below what the emulation of the whole batch charges. An asset the
-     * relayer does not price for every call is left out.
+     * The fee of a batch, as the native apps price it. The first call lists the assets that can
+     * pay. A later call can depend on the ones before it, as a swap does on its approval, and
+     * reverts when priced alone, so the fee of each asset that can pay comes from emulating the
+     * whole batch. An asset whose emulation fails is left out.
      */
     async estimateBatch(calls: EvmGaslessCall[]): Promise<EvmGaslessEstimate[]> {
-        const perCall = await Promise.all(calls.map(call => this.estimate(call)));
-        const [first, ...rest] = perCall;
+        const [first] = calls;
         if (!first) return [];
-        return first.flatMap(estimate => {
-            const same = rest.map(list => list.find(e => e.assetId === estimate.assetId));
-            if (same.some(e => !e)) return [];
-            return [
-                {
-                    ...estimate,
-                    fee: same.reduce((sum, e) => sum + e!.fee, estimate.fee),
-                    available: estimate.available && same.every(e => e!.available)
+        const listed = await this.estimate(first);
+        if (calls.length === 1) return listed;
+        const priced = await Promise.all(
+            listed.map(async (estimate): Promise<EvmGaslessEstimate | undefined> => {
+                if (!estimate.available) return estimate;
+                try {
+                    return { ...estimate, fee: (await this.emulate(calls, estimate.assetId)).fee };
+                } catch {
+                    return undefined;
                 }
-            ];
-        });
+            })
+        );
+        return priced.filter((e): e is EvmGaslessEstimate => e !== undefined);
+    }
+
+    /** The fee of a swap's payloads on a chain the relayer builds the transactions of: summed as a batch. */
+    async estimatePayloads(
+        chainId: string,
+        sender: string,
+        payloads: GaslessV2Payload[]
+    ): Promise<EvmGaslessEstimate[]> {
+        return sumEstimates(
+            await Promise.all(
+                payloads.map(payload => this.estimatePayload(chainId, sender, payload))
+            )
+        );
     }
 
     async emulate(calls: EvmGaslessCall[], assetId: string): Promise<EvmGaslessEmulation> {
@@ -200,17 +237,34 @@ export class EvmGaslessRelayer {
                 `${calls.length} calls are not one sender's batch`
             );
         }
+        return this.emulatePayloads({
+            chainId: first.chainId,
+            sender: first.sender,
+            type: first.kind,
+            payloads: calls.map((call, i) =>
+                evmGaslessPayload(call, `p_${String(i + 1).padStart(2, '0')}`)
+            ),
+            assetId
+        });
+    }
+
+    async emulatePayloads(args: {
+        chainId: string;
+        sender: string;
+        type: string;
+        payloads: GaslessV2Payload[];
+        assetId: string;
+    }): Promise<EvmGaslessEmulation> {
+        const { assetId } = args;
         let response;
         try {
             response = await this.api.gaslessEmulate({
                 gaslessV2EmulateRequest: {
-                    chainId: first.chainId,
-                    senderAddress: first.sender,
-                    type: first.kind,
+                    chainId: args.chainId,
+                    senderAddress: args.sender,
+                    type: args.type,
                     gaslessAsset: assetId,
-                    payloads: calls.map((call, i) =>
-                        evmGaslessPayload(call, `p_${String(i + 1).padStart(2, '0')}`)
-                    )
+                    payloads: args.payloads
                 }
             });
         } catch (error) {

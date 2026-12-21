@@ -3,7 +3,17 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import { anyOfKeysParts, QueryKey } from '../libs/queryKey';
 import { useAppContext } from './appContext';
+import { createCappedDebounce } from '@tonkeeper/core/dist/utils/debounce-with-cap';
 import { Network } from '@tonkeeper/core/dist/entries/network';
+
+const SSE_DEBOUNCE_MS = 1000;
+const SSE_MAX_WAIT_MS = 5000;
+
+// These poll on their own. The security guard is not listed: it re-reads the wallet's extensions
+// on a message to catch a plugin added from another app.
+const TWO_FA_KEYS: unknown[] = [QueryKey.twoFAWalletConfig, QueryKey.twoFASecurityState];
+
+const isTwoFAQuery = (queryKey: readonly unknown[]) => TWO_FA_KEYS.includes(queryKey[0]);
 
 export const useRealtimeUpdatesInvalidation = () => {
     const { data: activeAccount } = useActiveAccountQuery();
@@ -39,16 +49,21 @@ export const useRealtimeUpdatesInvalidation = () => {
 
         const sse = new EventSource(url.toString());
 
-        const invalidator = () => {
-            /**
-             * small-time gap to make sure tonapi refreshed the balances
-             */
-            setTimeout(() => {
-                client.invalidateQueries(
-                    anyOfKeysParts(QueryKey.wallet, QueryKey.account, activeTonWalletAddress)
-                );
-            }, 500);
-        };
+        // The gap lets tonapi refresh the balances; messages inside it share one refetch.
+        // The cap keeps a steady stream from postponing the refetch forever.
+        const debounced = createCappedDebounce(
+            () => {
+                client.invalidateQueries({
+                    predicate: query =>
+                        !isTwoFAQuery(query.queryKey) &&
+                        anyOfKeysParts(QueryKey.wallet, QueryKey.account, activeTonWalletAddress)
+                            .predicate!(query)
+                });
+            },
+            SSE_DEBOUNCE_MS,
+            SSE_MAX_WAIT_MS
+        );
+        const invalidator = debounced.schedule;
 
         sse.onopen = () => {
             invalidator();
@@ -61,6 +76,7 @@ export const useRealtimeUpdatesInvalidation = () => {
         };
 
         return () => {
+            debounced.cancel();
             sse.close();
         };
     }, [activeAccount?.type, activeTonWalletAddress, apiPath, apiKey, client]);

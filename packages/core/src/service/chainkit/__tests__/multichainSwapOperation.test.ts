@@ -24,6 +24,9 @@ import {
     swapCoinSpend,
     swapHasApproval,
     swapMinimumReceiveAmount,
+    acceptedSwapTerms,
+    routeAsPrepared,
+    swapPriceChange,
     SwapOperationRefusedError,
     tonSwapMessages,
     validateSwapOperation
@@ -247,6 +250,19 @@ describe('validateSwapOperation', () => {
         });
     });
 
+    it('blocks a change that shares the account with other keys, though it is only a warning', async () => {
+        const { mediator: m } = mediator({
+            type: 'PermissionShared',
+            refused: false,
+            info: false,
+            message: 'shares the account'
+        });
+        await expect(validateSwapOperation(m, operation, account, limits)).rejects.toMatchObject({
+            name: 'SwapOperationRefusedError',
+            finding: 'PermissionShared'
+        });
+    });
+
     it('blocks an unlimited approval the user did not ask for', async () => {
         const { mediator: m } = mediator({
             type: 'Approval',
@@ -274,6 +290,56 @@ describe('swapMinimumReceiveAmount', () => {
                 withSummary(tonSwap(), { minimumReceiveAmount: '8.5' }).prepared
             )
         ).toBe('90');
+    });
+});
+
+describe('routeAsPrepared', () => {
+    it('keeps the quote when the operation states nothing', () => {
+        expect(routeAsPrepared(route(), undefined)).toEqual(route());
+        const same = routeAsPrepared(route(), tonSwap().prepared);
+        expect(same.estimatedDestinationAmount).toBe(route().estimatedDestinationAmount);
+        expect(same.minimumDestinationAmount).toBe(route().minimumDestinationAmount);
+    });
+
+    it('takes what the operation receives, and never a minimum above it', () => {
+        const swap = withSummary(tonSwap(), { receiveAmount: '80', minimumReceiveAmount: '85' });
+        const repriced = routeAsPrepared(route(), swap.prepared);
+        expect(repriced.estimatedDestinationAmount).toBe('80');
+        expect(repriced.minimumDestinationAmount).toBe('80');
+    });
+});
+
+describe('swapPriceChange', () => {
+    const tapped = { receive: 10000n, minimum: 9900n, spend: 500n };
+
+    it('passes drift and a better price', () => {
+        expect(swapPriceChange(tapped, { ...tapped, receive: 9990n }, false)).toBeUndefined();
+        expect(swapPriceChange(tapped, { ...tapped, receive: 12000n }, false)).toBeUndefined();
+    });
+
+    it('asks about a notable drop in what is received', () => {
+        expect(swapPriceChange(tapped, { ...tapped, receive: 9989n }, false)).toBe('receive');
+        expect(swapPriceChange(tapped, { ...tapped, receive: 9999n }, true)).toBe('receive');
+    });
+
+    it('asks about more to pay for an exact amount to receive', () => {
+        expect(swapPriceChange(tapped, { ...tapped, spend: 501n }, true)).toBe('pay');
+        expect(swapPriceChange(tapped, { ...tapped, spend: 501n }, false)).toBeUndefined();
+    });
+
+    it('asks about a minimum that fell by more than the received amount did', () => {
+        expect(swapPriceChange(tapped, { ...tapped, minimum: 9000n }, false)).toBe('minimum');
+        expect(swapPriceChange(tapped, { ...tapped, minimum: 9895n }, false)).toBeUndefined();
+    });
+
+    it('holds the minimum to the quote after another change was accepted', () => {
+        const current = { receive: 9000n, minimum: 5000n, spend: 500n };
+        const accepted = acceptedSwapTerms(tapped, current, 'receive');
+        expect(accepted).toEqual({ receive: 9000n, minimum: 8910n, spend: 500n });
+        expect(swapPriceChange(accepted, current, false)).toBe('minimum');
+        expect(
+            swapPriceChange(acceptedSwapTerms(accepted, current, 'minimum'), current, false)
+        ).toBeUndefined();
     });
 });
 

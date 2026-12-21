@@ -390,6 +390,29 @@ export const usePerpsDepositReview = (
 };
 
 /**
+ * Asks for a fresh review of an amount at once, for a payment that finds its
+ * quote lapsed or refused and quotes again in the same tap.
+ */
+export const usePerpsDepositReviewer = (source: PerpsDepositSource) => {
+    const parties = usePerpsDepositParties(source.assetId);
+    return (
+        amount: BigNumber,
+        registration?: PerpsKeyRegistration
+    ): Promise<PerpsDepositReview> => {
+        if (!parties) return Promise.reject(new Error('A multichain wallet is required'));
+        return reviewPerpsDeposit(createPerpsApi(parties.credentials), {
+            sourceAssetId: parties.sourceAsset.raw,
+            sourceAmountUnits: BigInt(unitsOf(amount, source.decimals)),
+            senderAddress: parties.source.address,
+            beneficiary: parties.beneficiary,
+            security: parties.security,
+            source: parties.source,
+            registration
+        });
+    };
+};
+
+/**
  * Sends a reviewed deposit: unlocks the seed, binds the wallet's Ethereum
  * address when the service does not hold it yet, then signs and broadcasts.
  */

@@ -127,7 +127,7 @@ export const ManageCryptoModal: FC<{ onClose: () => void }> = ({ onClose }) => {
     };
 
     return (
-        <Modal isOpen onClose={onClose} bare>
+        <Modal isOpen onClose={onClose} bare variant="list">
             <ManageCryptoHeader onClose={onClose} onOpenFilters={() => setFiltersOpen(true)} />
             <SkeletonScope loading={isLoading && !hasLoaded}>
                 <div className="px-4 pb-3">

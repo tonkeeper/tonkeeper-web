@@ -1,8 +1,12 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { NFT } from '@tonkeeper/core/dist/entries/nft';
 import { getActiveWalletConfig } from '@tonkeeper/core/dist/service/wallet/configService';
 import {
-    AccountsApi,
+    fetchAccountNftPage,
+    loadNftPagesAfterFirst
+} from '@tonkeeper/core/dist/service/nftListService';
+import {
+    Configuration,
     DNSApi,
     DnsRecord,
     NFTApi,
@@ -10,6 +14,7 @@ import {
     NftItem
 } from '@tonkeeper/core/dist/tonApiV2';
 import { isTONDNSDomain } from '@tonkeeper/core/dist/utils/nft';
+import { delay } from '@tonkeeper/core/dist/utils/common';
 import { useMemo } from 'react';
 import { isSpamNft, isUnverifiedNft } from './nft-classification';
 import { useAppSdk } from '../hooks/appSdk';
@@ -135,19 +140,63 @@ export function useIsUnverifiedNft(
 
 export { isSpamNft, isUnverifiedNft } from './nft-classification';
 
+const BACKGROUND_PAGE_RETRY_DELAYS_MS = [1000, 3000];
+
+const withRetries = async <T>(load: () => Promise<T>, delaysMs: number[]): Promise<T> => {
+    for (const ms of delaysMs) {
+        try {
+            return await load();
+        } catch {
+            await delay(ms);
+        }
+    }
+    return load();
+};
+
+/** The latest load of each wallet's list; an older load stops writing once a newer one starts. */
+const latestNftListLoad = new Map<string, symbol>();
+
+const loadWalletNftList = async (
+    client: QueryClient,
+    api: Configuration,
+    accountId: string
+): Promise<NFT[]> => {
+    const queryKey = [accountId, QueryKey.nft];
+    const load = Symbol();
+    latestNftListLoad.set(accountId, load);
+    const isCancelled = () => latestNftListLoad.get(accountId) !== load;
+    const fetchPage = (offset: number) => fetchAccountNftPage(api, accountId, offset);
+
+    const firstPage = await fetchPage(0);
+
+    // A refresh of a list that already holds more than this page waits for
+    // every page, so the shown list does not drop to one page and grow back.
+    const shown = client.getQueryData<NFT[]>(queryKey);
+    if (shown && shown.length > firstPage.length) {
+        return loadNftPagesAfterFirst({ firstPage, fetchPage, isCancelled });
+    }
+
+    loadNftPagesAfterFirst({
+        firstPage,
+        fetchPage: offset => withRetries(() => fetchPage(offset), BACKGROUND_PAGE_RETRY_DELAYS_MS),
+        isCancelled,
+        onList: list => client.setQueryData(queryKey, list)
+    }).catch(e => console.warn('NFT list: a later page failed to load', e));
+    return firstPage;
+};
+
+/**
+ * Every NFT of the wallet. The first page resolves the query; the pages after
+ * it load in the background and extend the cached list as they arrive.
+ */
 export const useWalletNftList = () => {
     const wallet = useActiveWallet();
     const { tonApiV2 } = useActiveApi();
+    const client = useQueryClient();
 
-    return useQuery<NFT[], Error>([wallet.rawAddress, QueryKey.nft], async () => {
-        const { nftItems } = await new AccountsApi(tonApiV2).getAccountNftItems({
-            accountId: wallet.rawAddress,
-            offset: 0,
-            limit: 1000,
-            indirectOwnership: true
-        });
-        return nftItems;
-    });
+    return useQuery<NFT[], Error>([wallet.rawAddress, QueryKey.nft], () =>
+        loadWalletNftList(client, tonApiV2, wallet.rawAddress)
+    );
 };
 export const useWalletFilteredNftList = () => {
     const { data: nfts, ...rest } = useWalletNftList();

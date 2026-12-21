@@ -121,7 +121,8 @@ export const WideContent: FC<{
         await Promise.all([promise1, promise2]);
     }, [queryClient]);
 
-    if (lock) {
+    // With no wallet there is no password to check and nothing to guard.
+    if (lock && activeAccount) {
         return <Unlock />;
     }
 

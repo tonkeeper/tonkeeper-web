@@ -3,6 +3,7 @@ import { TonConnectTransactionPayload } from '@tonkeeper/core/dist/entries/tonCo
 import { StakingEncoder } from '@tonkeeper/core/dist/service/ton-blockchain/encoder/staking-encoder';
 import { PoolImplementationType, PoolInfo } from '@tonkeeper/core/dist/tonApiV2';
 import { useActiveApi, useActiveWallet } from '../wallet';
+import { findListedPool, useStakingPools } from './useStakingPools';
 
 interface EncodeStakingParams {
     pool: PoolInfo;
@@ -16,6 +17,9 @@ export const useEncodeStakingDeposit = () => {
 
     return useMutation<TonConnectTransactionPayload, Error, EncodeStakingParams>(
         async ({ pool, amount }) => {
+            if (!pool.verified) {
+                throw new Error('Staking pool is not verified');
+            }
             const encoder = new StakingEncoder(api, wallet.rawAddress);
             return encoder.encodeDeposit({
                 poolAddress: pool.address,
@@ -29,6 +33,7 @@ export const useEncodeStakingDeposit = () => {
 export const useEncodeStakingUnstake = () => {
     const wallet = useActiveWallet();
     const api = useActiveApi();
+    const { data: verifiedPools } = useStakingPools();
 
     return useMutation<TonConnectTransactionPayload, Error, EncodeStakingParams>(
         async ({ pool, amount, isSendAll }) => {
@@ -44,16 +49,25 @@ export const useEncodeStakingUnstake = () => {
                     return encoder.encodeTfWithdraw({
                         poolAddress: pool.address
                     });
-                case PoolImplementationType.LiquidTf:
-                default:
-                    if (!pool.liquidJettonMaster) {
+                case PoolImplementationType.LiquidTf: {
+                    if (!verifiedPools) {
+                        throw new Error('Staking pool list is not loaded');
+                    }
+                    const liquidJettonMaster = findListedPool(
+                        verifiedPools,
+                        pool.address
+                    )?.liquidJettonMaster;
+                    if (!liquidJettonMaster) {
                         throw new Error('Pool does not have a liquid jetton master');
                     }
                     return encoder.encodeUnstake({
-                        tsTonMasterAddress: pool.liquidJettonMaster,
+                        tsTonMasterAddress: liquidJettonMaster,
                         amount,
                         isSendAll
                     });
+                }
+                default:
+                    throw new Error('Unsupported pool implementation');
             }
         }
     );

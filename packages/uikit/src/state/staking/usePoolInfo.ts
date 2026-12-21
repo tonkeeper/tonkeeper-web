@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { AccountStakingInfo, PoolInfo, StakingApi } from '@tonkeeper/core/dist/tonApiV2';
 import { eqAddresses } from '@tonkeeper/core/dist/utils/address';
 import { QueryKey } from '../../libs/queryKey';
 import { useActiveApi, useActiveWallet, useActiveTonNetwork } from '../wallet';
 import { FLAGGED_FEATURE, useIsFeatureEnabled } from '../tonendpoint';
-import { useStakingPools } from './useStakingPools';
+import { useStakingPools, withListedLiquidJetton } from './useStakingPools';
 import { useStakingPositions } from './useStakingPosition';
 
 export const usePoolInfo = (poolAddress: string | undefined) => {
@@ -13,6 +13,11 @@ export const usePoolInfo = (poolAddress: string | undefined) => {
     const api = useActiveApi();
     const network = useActiveTonNetwork();
     const isEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.STAKING);
+    const { data: verifiedPools, isError: isPoolsError } = useStakingPools();
+    const select = useCallback(
+        (pool: PoolInfo) => withListedLiquidJetton(pool, verifiedPools),
+        [verifiedPools]
+    );
 
     return useQuery<PoolInfo, Error>(
         [wallet.rawAddress, QueryKey.staking, 'pool-info', poolAddress, network],
@@ -24,7 +29,8 @@ export const usePoolInfo = (poolAddress: string | undefined) => {
         },
         {
             staleTime: 60_000,
-            enabled: isEnabled && !!poolAddress
+            enabled: isEnabled && !!poolAddress && (verifiedPools !== undefined || isPoolsError),
+            select
         }
     );
 };
@@ -50,7 +56,7 @@ export const useStakedPoolsWithInfo = () => {
                     const response = await new StakingApi(api.tonApiV2).getStakingPoolInfo({
                         accountId: position.pool
                     });
-                    return { position, pool: response.pool };
+                    return { position, pool: withListedLiquidJetton(response.pool, pools) };
                 })
             );
 

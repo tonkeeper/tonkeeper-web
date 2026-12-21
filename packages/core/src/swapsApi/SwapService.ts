@@ -318,7 +318,8 @@ export async function prepareCrossSwapRoute(
     approvalMode: CrossSwapApprovalMode,
     query: Record<string, string> = {},
     walletId?: string,
-    userId?: string
+    userId?: string,
+    batteryPaysGas = false
 ): Promise<CrossSwapPrepared> {
     try {
         const prepared = await crosschainApi(
@@ -327,11 +328,18 @@ export async function prepareCrossSwapRoute(
             VERBATIM_PREPARE_KEYS
         ).prepareCrossSwapRouteV3({
             routeId,
-            prepareCrossSwapRouteV3Request: { approvalMode },
+            prepareCrossSwapRouteV3Request: batteryPaysGas
+                ? { approvalMode, batteryPaysGas }
+                : { approvalMode },
             xWalletID: walletId,
             f: userId
         });
-        return prepared as unknown as CrossSwapPrepared;
+        const result = prepared as unknown as Partial<CrossSwapPrepared> | undefined;
+        // The summary and the payloads are read unguarded by everything that shows or signs the swap.
+        if (!result?.humanSummary || !Array.isArray(result.operation?.payloads)) {
+            throw new Error('Malformed prepare response');
+        }
+        return result as CrossSwapPrepared;
     } catch (e) {
         throw await toCrossSwapQuoteError(e);
     }

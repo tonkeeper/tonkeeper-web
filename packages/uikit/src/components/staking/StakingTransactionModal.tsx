@@ -7,6 +7,9 @@ import {
     TransactionFee
 } from '@tonkeeper/core/dist/entries/crypto/transaction-fee';
 import { assertUnreachableSoft } from '@tonkeeper/core/dist/utils/types';
+import { formatAddress, toShortValue } from '@tonkeeper/core/dist/utils/common';
+import { formatAmount } from '@tonkeeper/core/dist/utils/numberFormat';
+import { liquidUnstakeJettonAmount } from '@tonkeeper/core/dist/service/ton-blockchain/encoder/staking-encoder';
 import BigNumber from 'bignumber.js';
 import React, {
     FC,
@@ -30,7 +33,8 @@ import {
     useTonConnectAvailableSendersChoices
 } from '../../hooks/blockchain/useSender';
 import { useAssetAmountFiatEquivalent } from '../../state/asset';
-import { useActiveAccount } from '../../state/wallet';
+import { useActiveAccount, useActiveTonNetwork } from '../../state/wallet';
+import { useJettonInfo } from '../../state/jetton';
 import { useIsActiveAccountMultisig } from '../../state/multisig';
 import { MultisigOrderLifetimeMinutes } from '../../libs/multisig';
 import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBalanceError';
@@ -57,6 +61,7 @@ import { MultisigOrderFormView } from '../transfer/MultisigOrderFormView';
 import { CheckmarkCircleIcon, ErrorIcon, ExclamationMarkCircleIcon } from '../Icon';
 import { WalletEmoji } from '../shared/emoji/WalletEmoji';
 import { StakingPoolIcon } from './StakingPoolIcon';
+import { StakingPoolNotice } from './StakingPoolNotice';
 
 const ButtonGap = styled.div`
     height: 1rem;
@@ -264,6 +269,28 @@ const StakingFeeTokenValue: FC<{
     );
 };
 
+const LiquidJettonSentRow: FC<{ jettonMaster: string; amount: bigint }> = ({
+    jettonMaster,
+    amount
+}) => {
+    const { t } = useTranslation();
+    const { data: jettonInfo } = useJettonInfo(jettonMaster);
+    const decimals = jettonInfo ? Number(jettonInfo.metadata.decimals) : undefined;
+    return (
+        <Cell>
+            <LabelCell>{t('staking_unstake_you_send')}</LabelCell>
+            <CellValue>
+                {decimals !== undefined && Number.isFinite(decimals)
+                    ? formatAmount(new BigNumber(amount.toString()).shiftedBy(-decimals), {
+                          unit: jettonInfo?.metadata.symbol,
+                          exact: true
+                      })
+                    : '…'}
+            </CellValue>
+        </Cell>
+    );
+};
+
 const useActiveWalletLabel = () => {
     const account = useActiveAccount();
     let name = account.name;
@@ -378,6 +405,13 @@ const StakingModalContent: FC<{
     const assetId = useAnalyticsAssetId();
     const trackTransactionSent = useTrackTransactionSent();
     const sendOperation = useStakingSendOperation(pool, variant);
+    const network = useActiveTonNetwork();
+    const isLiquidWithdraw =
+        variant === 'unstake' && pool.implementation === PoolImplementationType.LiquidTf;
+    const liquidJettonSent = useMemo(
+        () => (variant === 'unstake' ? liquidUnstakeJettonAmount(params) : undefined),
+        [variant, params]
+    );
 
     const { data: availableSendersChoices, isLoading: isChoicesLoading } =
         useTonConnectAvailableSendersChoices(params);
@@ -523,6 +557,9 @@ const StakingModalContent: FC<{
                         {stakeFiatFormatted && <HeroFiat>{stakeFiatFormatted}</HeroFiat>}
                     </TextPart>
 
+                    {variant === 'unstake' && !pool.verified && (
+                        <StakingPoolNotice kind="withdraw-unverified" className="mb-2" />
+                    )}
                     <ListCard>
                         <Cell>
                             <LabelCell>{t('staking_confirm_modal_wallet')}</LabelCell>
@@ -541,12 +578,26 @@ const StakingModalContent: FC<{
                             <LabelCell>{t('staking_confirm_modal_provider')}</LabelCell>
                             <CellValue>{pool.name}</CellValue>
                         </Cell>
+                        {!isLiquidWithdraw && (
+                            <Cell>
+                                <LabelCell>{t('transaction_recipient_address')}</LabelCell>
+                                <CellValue>
+                                    {toShortValue(formatAddress(pool.address, network, true))}
+                                </CellValue>
+                            </Cell>
+                        )}
                         <Cell>
                             <LabelCell>{t('staking_confirm_modal_amount')}</LabelCell>
                             <CellValue secondary={stakeFiatFormatted}>
                                 {stakeAssetAmount.stringAssetRelativeAmount}
                             </CellValue>
                         </Cell>
+                        {liquidJettonSent !== undefined && pool.liquidJettonMaster && (
+                            <LiquidJettonSentRow
+                                jettonMaster={pool.liquidJettonMaster}
+                                amount={liquidJettonSent}
+                            />
+                        )}
                         {showApyRow && (
                             <Cell>
                                 <LabelCell>{t('staking_confirm_modal_apy')}</LabelCell>

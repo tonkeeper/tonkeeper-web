@@ -26,6 +26,9 @@ import {
     useStakingPools
 } from '../../../../state/staking/useStakingPools';
 import { useEncodeStakingUnstake } from '../../../../state/staking/useEncodeStaking';
+import { useStakingPoolAccess } from '../../../../state/staking/stakingPoolAccess';
+import { StakingPoolNotice } from '../../../../components/staking/StakingPoolNotice';
+import { InlineRetryRow } from '../../../../components/shared/InlineRetryRow';
 import { isSignificantPendingWithdraw } from '../../../../state/staking/pendingWithdraw';
 import { useMultichainWalletAssets } from '../../../../state/multichain/useMultichainWalletAssets';
 import { BackButton } from '../../../../primitives/BackButton';
@@ -197,8 +200,11 @@ const PositionActionBar: FC<{
     compact: boolean;
     onStake?: () => void;
     onUnstake?: () => void;
-}> = ({ compact, onStake, onUnstake }) => {
+    hideStake?: boolean;
+    hideUnstake?: boolean;
+}> = ({ compact, onStake, onUnstake, hideStake = false, hideUnstake = false }) => {
     const { t } = useTranslation();
+    if (hideStake && hideUnstake) return null;
     return (
         <div
             className={cn(
@@ -207,24 +213,28 @@ const PositionActionBar: FC<{
             )}
         >
             <div className={cn('flex gap-3 pt-4', compact ? 'px-4 pb-4' : 'px-4')}>
-                <Button
-                    variant="primaryBlue"
-                    size="large"
-                    onClick={onStake}
-                    disabled={!onStake}
-                    className="min-w-0 flex-1"
-                >
-                    {t('staking_action_stake')}
-                </Button>
-                <Button
-                    variant="primaryBlue"
-                    size="large"
-                    onClick={onUnstake}
-                    disabled={!onUnstake}
-                    className="min-w-0 flex-1"
-                >
-                    {t('staking_action_unstake')}
-                </Button>
+                {!hideStake && (
+                    <Button
+                        variant="primaryBlue"
+                        size="large"
+                        onClick={onStake}
+                        disabled={!onStake}
+                        className="min-w-0 flex-1"
+                    >
+                        {t('staking_action_stake')}
+                    </Button>
+                )}
+                {!hideUnstake && (
+                    <Button
+                        variant="primaryBlue"
+                        size="large"
+                        onClick={onUnstake}
+                        disabled={!onUnstake}
+                        className="min-w-0 flex-1"
+                    >
+                        {t('staking_action_unstake')}
+                    </Button>
+                )}
             </div>
             {!compact && <div className="h-[21px]" />}
         </div>
@@ -268,6 +278,7 @@ export const MultichainStakingPositionPage: FC<{ poolAddress: string; compact?: 
     );
 
     const { pendingWithdraw = 0, pendingDeposit = 0, readyWithdraw = 0 } = position ?? {};
+    const access = useStakingPoolAccess(pool);
     const canClaim = readyWithdraw > 0 && !isLiquid && !!pool;
 
     const onClaim = async () => {
@@ -316,6 +327,14 @@ export const MultichainStakingPositionPage: FC<{ poolAddress: string; compact?: 
                 fiatAmount={fiatAmount}
             />
             <div className="flex flex-col gap-4 px-4">
+                {access.notice && <StakingPoolNotice kind={access.notice} />}
+                {access.withdraw === 'pools-error' && (
+                    <InlineRetryRow
+                        text={t('staking_pools_load_error')}
+                        onRetry={access.retryPools}
+                        className="rounded-medium bg-backgroundContent"
+                    />
+                )}
                 {isSignificantPendingWithdraw(pendingWithdraw) && (
                     <PendingCard
                         title={t('staking_pending_unstake_title')}
@@ -338,7 +357,7 @@ export const MultichainStakingPositionPage: FC<{ poolAddress: string; compact?: 
                         subtitle={t('staking_claim')}
                         amountRaw={readyWithdraw}
                         tonFiatPrice={tonFiatPrice}
-                        onClick={encodeClaim.isLoading ? undefined : onClaim}
+                        onClick={access.canWithdraw && !encodeClaim.isLoading ? onClaim : undefined}
                     />
                 )}
 
@@ -371,7 +390,9 @@ export const MultichainStakingPositionPage: FC<{ poolAddress: string; compact?: 
             <PositionActionBar
                 compact={compact}
                 onStake={() => setStakeOpen(true)}
-                onUnstake={() => setUnstakeOpen(true)}
+                onUnstake={access.canWithdraw ? () => setUnstakeOpen(true) : undefined}
+                hideStake={!access.canDeposit}
+                hideUnstake={access.withdraw === 'external'}
             />
 
             <MultichainStakeFlow

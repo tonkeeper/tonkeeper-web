@@ -8,13 +8,13 @@ import {
     seeIfValidTronAddress
 } from '@tonkeeper/core/dist/utils/common';
 import React, { FC, useEffect, useMemo, useRef, useState } from 'react';
-import styled from 'styled-components';
 import { useAppContext } from '../../hooks/appContext';
 import { useAppSdk } from '../../hooks/appSdk';
 import { openIosKeyboard } from '../../hooks/ios';
 import { useTranslation } from '../../hooks/translation';
 import { useIsFullWidthMode } from '../../hooks/useIsFullWidthMode';
 import { scrollToTop } from '../../libs/common';
+import { cn } from '../../libs/css';
 import { QueryKey } from '../../libs/queryKey';
 import { useIsActiveWalletLedger } from '../../state/ledger';
 import { useActiveApi, useActiveTonNetwork } from '../../state/wallet';
@@ -33,14 +33,9 @@ import { ShowAddress, useShowAddress } from './ShowAddress';
 import { useResolveDns } from '../../state/dns';
 import { Network } from '@tonkeeper/core/dist/entries/network';
 import { isTonAddressForNetwork } from '@tonkeeper/core/dist/utils/addressNetwork';
+import { isRateLimitError } from '@tonkeeper/core/dist/utils/rate-limit';
 
-const Warning = styled(Body2)`
-    user-select: none;
-    display: block;
-    width: 100%;
-    margin-top: -4px;
-    color: ${props => props.theme.accentOrange};
-`;
+const hintClassName = '-mt-1 block w-full select-none';
 
 export const useGetToAccount = () => {
     const api = useActiveApi();
@@ -186,12 +181,18 @@ export const RecipientView: FC<{
         }
     }, [acceptBlockchains, recipient, network]);
 
-    const { data: toAccount, isFetching: isAccountFetching } = useToAccount(
+    const {
+        data: toAccount,
+        isFetching: isAccountFetching,
+        error: accountError,
+        refetch: refetchAccount
+    } = useToAccount(
         isValidForBlockchain === BLOCKCHAIN_NAME.TON && seeIfValidTonRecipient(recipient, network),
         recipient
     );
 
     const isFetching = isAccountFetching || isExternalLoading;
+    const accountLookupFailed = !!accountError && !toAccount && !isAccountFetching;
 
     const isLedger = useIsActiveWalletLedger();
 
@@ -258,6 +259,9 @@ export const RecipientView: FC<{
             }
         } else {
             sdk.hapticNotification('error');
+            if (accountLookupFailed) {
+                refetchAccount();
+            }
         }
     };
 
@@ -307,7 +311,18 @@ export const RecipientView: FC<{
                 />
             )}
             {toAccount && toAccount.memoRequired && (
-                <Warning>{t('send_screen_steps_comfirm_comment_required_text')}</Warning>
+                <Body2 className={cn(hintClassName, 'text-accentOrange')}>
+                    {t('send_screen_steps_comfirm_comment_required_text')}
+                </Body2>
+            )}
+            {accountLookupFailed && (
+                <Body2 className={cn(hintClassName, 'text-accentRed')}>
+                    {t(
+                        isRateLimitError(accountError)
+                            ? 'error_rate_limited'
+                            : 'please_try_again_later'
+                    )}
+                </Body2>
             )}
 
             <Gap />

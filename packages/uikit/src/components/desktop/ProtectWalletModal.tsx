@@ -2,15 +2,19 @@ import { useMutation } from '@tanstack/react-query';
 import { FC, useEffect, useMemo, useState } from 'react';
 
 import { KeychainSecurity } from '@tonkeeper/core/dist/AppSdk';
+import { isPaidActiveSubscription } from '@tonkeeper/core/dist/entries/pro';
 import { Account, AccountSecret } from '@tonkeeper/core/dist/entries/account';
 import { atom } from '@tonkeeper/core/dist/entries/atom';
 import { UserCancelledError } from '@tonkeeper/core/dist/errors/UserCancelledError';
 
-import { useAppSdk } from '../../hooks/appSdk';
+import { useAppSdk, useAppTargetEnv } from '../../hooks/appSdk';
 import { useToastMutationError } from '../../hooks/useNotification';
 import { useTranslation } from '../../hooks/translation';
 import IcLock128 from '../../icons/components/IcLock128';
+import IcTrashBin28 from '../../icons/components/IcTrashBin28';
 import { useAtomValue } from '../../libs/useAtom';
+import { BackupAcknowledgeRow } from '../../pages/home/multichain/settings/BackupAcknowledgeRow';
+import { ProSubscriptionWarning } from '../../pages/home/multichain/settings/ProSubscriptionWarning';
 import { SettingsBackupView } from '../../pages/home/multichain/settings/SettingsBackupPage';
 import { Button } from '../../primitives';
 import { Modal } from '../../primitives/Modal';
@@ -20,7 +24,8 @@ import {
 } from '../../state/keychainPasswordModal';
 import { getAccountSecret } from '../../state/mnemonic';
 import { useCanPromptTouchId } from '../../state/password';
-import { keychainStoreKeyOf, useAccountsStateQuery } from '../../state/wallet';
+import { useProState } from '../../state/pro';
+import { keychainStoreKeyOf, useAccountsStateQuery, useMutateDeleteAll } from '../../state/wallet';
 import { CreateForm } from '../create/PasswordStep';
 
 interface PasswordRequest {
@@ -163,6 +168,12 @@ type Step = 'password' | 'backup' | 'finish';
  * left work behind lets the user go on: that is a keychain that refuses, which
  * another password entry does not fix. The modal then returns on every start
  * until nothing is left.
+ *
+ * A tablet user may not know the password that an earlier version made
+ * optional, and the modal keeps the settings out of reach. So the tablet
+ * offers to sign out of all wallets from here; they come back with their
+ * recovery phrases. A user who can replace the password after a biometry
+ * check gets only that way.
  */
 export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false }) => {
     const { t } = useTranslation();
@@ -173,6 +184,9 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
     const requests = useAtomValue(requests$);
     const { data: accounts } = useAccountsStateQuery();
     const { data: canPromptTouchId } = useCanPromptTouchId();
+    // Only desktop forgets the biometry key on restart, which its texts explain.
+    const isDesktop = useAppTargetEnv() === 'desktop';
+    const showTouchIdNote = !!canPromptTouchId && isDesktop;
     const backupAccounts = useMemo(() => accountsToBackUp(accounts), [accounts]);
 
     const encryptionPending = !!security?.encryptionPending;
@@ -188,6 +202,12 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
     const [revealed, setRevealed] = useState<AccountSecret>();
     const [finishPostponed, setFinishPostponed] = useState(false);
     const [finishTried, setFinishTried] = useState(false);
+    const canPostponeFinish = finishTried;
+    const canSignOutAll = !isDesktop;
+    const [signingOut, setSigningOut] = useState(false);
+    const [backupConfirmed, setBackupConfirmed] = useState(false);
+    const { mutate: signOutAll, isLoading: isSigningOut } = useMutateDeleteAll();
+    const { data: subscription } = useProState();
     const [isFinishing, setIsFinishing] = useState(false);
     const [resetting, setResetting] = useState(false);
     const [confirmingReset, setConfirmingReset] = useState(false);
@@ -287,7 +307,9 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
 
     const onClose = () => {
         if (step === 'finish') {
-            if (finishTried && !isFinishing && !resetting) setFinishPostponed(true);
+            if (canPostponeFinish && !isFinishing && !resetting && !signingOut) {
+                setFinishPostponed(true);
+            }
             return;
         }
         if (step === 'backup' || hasStoredSecrets || isLoading) return;
@@ -299,6 +321,8 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
         setRevealed(undefined);
         setFinishTried(false);
         setResetting(false);
+        setSigningOut(false);
+        setBackupConfirmed(false);
     };
 
     if (step === 'backup') {
@@ -335,8 +359,57 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
                 <CreateForm
                     onSubmit={resetWithBiometry}
                     isLoading={isResetting}
-                    note={t('protect_wallet_new_password_note')}
+                    note={t(
+                        isDesktop
+                            ? 'protect_wallet_new_password_note'
+                            : 'protect_wallet_new_password_note_biometry'
+                    )}
                 />
+            </Modal>
+        );
+    }
+
+    if (step === 'finish' && signingOut) {
+        return (
+            <Modal
+                isOpen={isOpen}
+                onClose={onClose}
+                afterClose={afterClose}
+                hideCloseButton
+                onBack={
+                    isSigningOut
+                        ? undefined
+                        : () => {
+                              setSigningOut(false);
+                              setBackupConfirmed(false);
+                          }
+                }
+            >
+                <div className="flex flex-col items-center pb-6 text-center">
+                    <IcTrashBin28 className="size-[84px] text-accentRed" />
+                    <h2 className="px-4 pt-3 text-balance text-h2 text-textPrimary">
+                        {t('protect_wallet_forgot_sign_out_title')}
+                    </h2>
+                    <p className="px-4 pt-1 text-balance text-body1 text-textSecondary">
+                        {t('protect_wallet_forgot_sign_out_description')}
+                    </p>
+                </div>
+                {isPaidActiveSubscription(subscription) && (
+                    <ProSubscriptionWarning text={t('deleting_wallets_warning')} />
+                )}
+                <BackupAcknowledgeRow checked={backupConfirmed} onChange={setBackupConfirmed} />
+                <div className="flex flex-col gap-4 pt-4">
+                    <Button
+                        variant="destructive"
+                        size="large"
+                        fullWidth
+                        disabled={!backupConfirmed}
+                        loading={isSigningOut}
+                        onClick={() => signOutAll()}
+                    >
+                        {t('preferences_aside_sign_out_all')}
+                    </Button>
+                </div>
             </Modal>
         );
     }
@@ -368,7 +441,7 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
                     >
                         {t('enter_password')}
                     </Button>
-                    {finishTried && (
+                    {canPostponeFinish && (
                         <Button
                             variant="secondary"
                             size="large"
@@ -388,7 +461,22 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
                             loading={confirmingReset}
                             onClick={startReset}
                         >
-                            {t('protect_wallet_forgot_password')}
+                            {t(
+                                isDesktop
+                                    ? 'protect_wallet_forgot_password'
+                                    : 'protect_wallet_forgot_password_biometry'
+                            )}
+                        </Button>
+                    )}
+                    {canSignOutAll && !canResetWithBiometry && (
+                        <Button
+                            variant="tertiary"
+                            size="large"
+                            fullWidth
+                            disabled={isFinishing || confirmingReset}
+                            onClick={() => setSigningOut(true)}
+                        >
+                            {t('protect_wallet_forgot_sign_out')}
                         </Button>
                     )}
                 </div>
@@ -415,7 +503,7 @@ export const ProtectWalletModal: FC<{ locked?: boolean }> = ({ locked = false })
                             <p className="text-body1 text-textSecondary">
                                 {t('protect_wallet_description')}
                             </p>
-                            {canPromptTouchId && (
+                            {showTouchIdNote && (
                                 <p className="pt-2 text-body2 text-textSecondary">
                                     {t('protect_wallet_touch_id_note')}
                                 </p>

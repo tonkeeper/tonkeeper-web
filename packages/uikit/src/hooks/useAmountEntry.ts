@@ -57,6 +57,15 @@ export const useAmountEntry = (options: {
         setInput(maxAmount.decimalPlaces(decimals, BigNumber.ROUND_DOWN).toFixed());
     };
 
+    /** Fills the field with a token amount, as a share of the balance does. */
+    const onSetAmount = (value: BigNumber) => {
+        if (readOnly) return;
+        setInFiat(false);
+        setIsMax(false);
+        setInputBeforeFlip(undefined);
+        setInput(value.decimalPlaces(decimals, BigNumber.ROUND_DOWN).toFixed());
+    };
+
     const onToggleFiat = () => {
         if (!canFlip) return;
         const n = new BigNumber(input || '0');
@@ -84,6 +93,7 @@ export const useAmountEntry = (options: {
         converted,
         onInputChange,
         onToggleMax,
+        onSetAmount,
         onToggleFiat
     };
 };

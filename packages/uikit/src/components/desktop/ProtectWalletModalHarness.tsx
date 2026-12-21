@@ -1,6 +1,11 @@
 import { FC, ReactNode, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { IKeychainService, KeychainSecurity, MockAppSdk } from '@tonkeeper/core/dist/AppSdk';
+import {
+    IKeychainService,
+    KeychainSecurity,
+    MockAppSdk,
+    TargetEnv
+} from '@tonkeeper/core/dist/AppSdk';
 import { atom } from '@tonkeeper/core/dist/entries/atom';
 import { AppKey } from '@tonkeeper/core/dist/Keys';
 import { MemoryStorage } from '@tonkeeper/core/dist/Storage';
@@ -31,6 +36,8 @@ export const KeychainProfileHarness: FC<{
     /** What the Touch ID check for a reset does: pass (default) or fail. */
     resetCheck?: 'pass' | 'fail';
     onResetCheck?: () => void;
+    /** The modal words and gates its steps for desktop unless told otherwise. */
+    targetEnv?: TargetEnv;
     children: ReactNode;
 }> = ({
     security,
@@ -42,11 +49,13 @@ export const KeychainProfileHarness: FC<{
     onReset,
     resetCheck = 'pass',
     onResetCheck,
+    targetEnv = 'desktop',
     children
 }) => {
     const queryClient = useQueryClient();
     const [sdk] = useState(() => {
         const nextSdk = new MockAppSdk();
+        (nextSdk as { targetEnv: TargetEnv }).targetEnv = targetEnv;
         const security$ = atom<KeychainSecurity | undefined>(security);
         nextSdk.keychain = {
             security: security$,

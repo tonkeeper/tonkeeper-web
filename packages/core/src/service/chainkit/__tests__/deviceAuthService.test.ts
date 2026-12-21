@@ -126,6 +126,15 @@ const enqueueTokens = (jwt: string, refreshToken: string, deviceId = 'device-1')
     });
 };
 
+const enqueueRefreshedTokens = () => {
+    enqueue(REFRESH_URL, 200, {
+        device_id: 'device-1',
+        device_jwt: 'jwt-2',
+        refresh_token: 'refresh-2',
+        expires_in: 900
+    });
+};
+
 const callsTo = (url: string) => calls.filter(c => c.url === url);
 
 beforeEach(() => {
@@ -240,7 +249,8 @@ describe('DeviceAuthService', () => {
         const [refresh] = callsTo(REFRESH_URL);
         expect(refresh.body).toMatchObject({
             device_id: 'device-1',
-            refresh_token: 'refresh-1'
+            refresh_token: 'refresh-1',
+            client_version: CLIENT_VERSION
         });
         const message = concat(
             lp(utf8('keeper.device.refresh.v1')),
@@ -254,6 +264,42 @@ describe('DeviceAuthService', () => {
             refreshToken: 'refresh-2'
         });
     });
+
+    it.each([
+        ['26.12.2-rc.1', '26.12.2'],
+        ['926.12.1', '926.12.1']
+    ])('reports the plain version of build %s on refresh', async (build, expected) => {
+        const storage = new MemoryStorage();
+        await registerFirstSession(storage);
+
+        enqueueRefreshedTokens();
+        const service = new DeviceAuthService(storage, {
+            platform: PLATFORM,
+            appId: APP_ID,
+            clientVersion: build
+        });
+        await expect(service.getAccessToken()).resolves.toBe('jwt-2');
+
+        expect(callsTo(REFRESH_URL)[0].body!.client_version).toBe(expected);
+    });
+
+    it.each([[''], ['1'.repeat(33)]])(
+        'leaves client_version out of the refresh when it is %j',
+        async build => {
+            const storage = new MemoryStorage();
+            await registerFirstSession(storage);
+
+            enqueueRefreshedTokens();
+            const service = new DeviceAuthService(storage, {
+                platform: PLATFORM,
+                appId: APP_ID,
+                clientVersion: build
+            });
+            await expect(service.getAccessToken()).resolves.toBe('jwt-2');
+
+            expect(callsTo(REFRESH_URL)[0].body).not.toHaveProperty('client_version');
+        }
+    );
 
     it('re-registers with the same keypair when the device is unknown', async () => {
         const storage = new MemoryStorage();

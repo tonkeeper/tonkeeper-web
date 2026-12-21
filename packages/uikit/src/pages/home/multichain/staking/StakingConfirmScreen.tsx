@@ -14,10 +14,12 @@ import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBala
 import { UserCancelledError } from '@tonkeeper/core/dist/errors/UserCancelledError';
 import { getErrorText } from '@tonkeeper/core/dist/errors/TranslatableError';
 import {
+    liquidUnstakeJettonAmount,
     stakeTemporaryReserveTon,
     unstakeRequiredBalanceTon,
     unstakeTemporaryReserveTon
 } from '@tonkeeper/core/dist/service/ton-blockchain/encoder/staking-encoder';
+import { formatAddress, toShortValue } from '@tonkeeper/core/dist/utils/common';
 
 import { Button } from '../../../../primitives';
 import { ConfirmActionResult } from '../../../../components/shared/ConfirmActionResult';
@@ -45,7 +47,9 @@ import {
 import { useStakingSendOperation } from '../../../../hooks/analytics/staking';
 import { WalletEmoji } from '../../../../components/shared/emoji/WalletEmoji';
 import { useAssetAmountFiatEquivalent } from '../../../../state/asset';
-import { useActiveAccount, useTonBalance } from '../../../../state/wallet';
+import { useActiveAccount, useActiveTonNetwork, useTonBalance } from '../../../../state/wallet';
+import { useJettonInfo } from '../../../../state/jetton';
+import { StakingPoolNotice } from '../../../../components/staking/StakingPoolNotice';
 import { Network } from '@tonkeeper/core/dist/entries/network';
 import { tonCoinAssetId } from '@tonkeeper/core/dist/analytics/asset-id';
 import {
@@ -74,6 +78,29 @@ type TokenFee = Extract<TransactionFee, { type: 'ton-asset' | 'tron-asset' | 'to
 
 const isTokenFee = (fee: TransactionFee): fee is TokenFee =>
     fee.type !== 'battery' && fee.type !== 'free-transfer';
+
+const LiquidJettonSentCell: FC<{ jettonMaster: string; amount: bigint }> = ({
+    jettonMaster,
+    amount
+}) => {
+    const { t } = useTranslation();
+    const { data: jettonInfo } = useJettonInfo(jettonMaster);
+    const decimals = jettonInfo ? Number(jettonInfo.metadata.decimals) : undefined;
+    return (
+        <MultichainDetailCell
+            label={t('staking_unstake_you_send')}
+            value={
+                decimals !== undefined && Number.isFinite(decimals)
+                    ? formatAmount(new BigNumber(amount.toString()).shiftedBy(-decimals), {
+                          unit: jettonInfo?.metadata.symbol,
+                          exact: true
+                      })
+                    : '…'
+            }
+            valueClassName="break-all"
+        />
+    );
+};
 
 const FeeFiatSub: FC<{ fee: TokenFee }> = ({ fee }) => {
     const { fiat } = useAppContext();
@@ -123,6 +150,14 @@ export const StakingConfirmScreen: FC<StakingConfirmScreenProps> = ({
     const trackTransactionSent = useTrackTransactionSent();
     const sendOperation = useStakingSendOperation(pool, operation ?? variant);
     const navigate = useNavigate();
+    const network = useActiveTonNetwork();
+
+    const isLiquidWithdraw =
+        variant === 'unstake' && pool.implementation === PoolImplementationType.LiquidTf;
+    const liquidJettonSent = useMemo(
+        () => (variant === 'unstake' ? liquidUnstakeJettonAmount(payload) : undefined),
+        [variant, payload]
+    );
 
     const { data: availableSendersChoices, isLoading: isChoicesLoading } =
         useTonConnectAvailableSendersChoices(payload);
@@ -262,6 +297,10 @@ export const StakingConfirmScreen: FC<StakingConfirmScreenProps> = ({
                     </p>
                 </div>
 
+                {variant === 'unstake' && !pool.verified && (
+                    <StakingPoolNotice kind="withdraw-unverified" className="mb-4" />
+                )}
+
                 <div className="rounded-medium bg-backgroundContent">
                     <MultichainDetailCell
                         label={t('staking_confirm_modal_wallet')}
@@ -276,16 +315,36 @@ export const StakingConfirmScreen: FC<StakingConfirmScreenProps> = ({
                             </span>
                         }
                     />
-                    <MultichainDetailCell label={t('send_confirm_recipient')} value={pool.name} />
+                    {isLiquidWithdraw ? (
+                        <MultichainDetailCell
+                            label={t('staking_confirm_modal_provider')}
+                            value={pool.name}
+                        />
+                    ) : (
+                        <MultichainDetailCell
+                            label={t('transaction_recipient_address')}
+                            value={toShortValue(formatAddress(pool.address, network, true))}
+                            sub={pool.name}
+                        />
+                    )}
                     <MultichainDetailCell
                         label={
                             variant === 'stake'
                                 ? t('staking_confirm_modal_amount')
                                 : t('staking_unstake_amount_label')
                         }
-                        value={`${formatAmount(amount)} ${BRAND_CONFIG.coinSymbol}`}
+                        value={`${formatAmount(amount, { exact: true })} ${
+                            BRAND_CONFIG.coinSymbol
+                        }`}
                         sub={amountFiat}
+                        valueClassName="break-all"
                     />
+                    {liquidJettonSent !== undefined && pool.liquidJettonMaster && (
+                        <LiquidJettonSentCell
+                            jettonMaster={pool.liquidJettonMaster}
+                            amount={liquidJettonSent}
+                        />
+                    )}
                     {variant === 'stake' && (
                         <MultichainDetailCell
                             label={t('staking_confirm_modal_apy')}

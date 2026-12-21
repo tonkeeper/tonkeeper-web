@@ -150,3 +150,25 @@ describe('classifyTwoFASecurity', () => {
         );
     });
 });
+
+describe('getPluginSeqno', () => {
+    const rejectWith = (error: unknown) =>
+        vi
+            .spyOn(BlockchainApi.prototype, 'execGetMethodForBlockchainAccount')
+            .mockRejectedValue(error);
+
+    it('rethrows a 429', async () => {
+        rejectWith(Object.assign(new Error('limit'), { response: { status: 429 } }));
+        await expect(encoder().getPluginSeqno()).rejects.toThrow('limit');
+    });
+
+    it('rethrows a network error', async () => {
+        rejectWith(Object.assign(new Error('offline'), { name: 'FetchError' }));
+        await expect(encoder().getPluginSeqno()).rejects.toThrow('offline');
+    });
+
+    it('reads a missing contract as seqno 0', async () => {
+        rejectWith(Object.assign(new Error('not found'), { response: { status: 404 } }));
+        expect(await encoder().getPluginSeqno()).toBe(0);
+    });
+});

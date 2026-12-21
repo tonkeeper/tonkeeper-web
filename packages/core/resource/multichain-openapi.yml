@@ -1899,6 +1899,13 @@ components:
                                 description:
                                     'raw r‖s over `LP("keeper.device.refresh.v1") ‖ LP(device_id) ‖
                                     LP(blake2b256(refresh_token))`.'
+                            client_version:
+                                type: string
+                                maxLength: 32
+                                description: >-
+                                    Build version, same format as in register. Not part of the
+                                    proof. Updates the version stored for the device; an empty or
+                                    non-version value is ignored.
         WalletRegisterBatch:
             description: >-
                 Bind wallets to the calling device. One challenge covers the whole array and is

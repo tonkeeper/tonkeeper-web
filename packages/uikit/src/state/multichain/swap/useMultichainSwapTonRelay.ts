@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cell } from '@ton/core';
 import BigNumber from 'bignumber.js';
@@ -13,6 +13,7 @@ import {
     TonConnectTransactionPayload
 } from '@tonkeeper/core/dist/entries/tonConnect';
 import { TonEstimation } from '@tonkeeper/core/dist/entries/send';
+import { isStandardTonWallet, isW5Version } from '@tonkeeper/core/dist/entries/wallet';
 import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBalanceError';
 import { NotEnoughBatteryBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBatteryBalanceError';
 import { swapWalletAddress } from '@tonkeeper/core/dist/service/chainkit/multichainSwapService';
@@ -54,6 +55,7 @@ import {
     useMultichainSwapAddresses,
     useSwapSourcePublicKey
 } from './useMultichainSwap';
+import { sentMessageHash } from '@tonkeeper/core/dist/service/ton-blockchain/sender/sent-message-hash';
 
 /**
  * Fee methods of a relayed swap, in the native apps' order: the chain coin
@@ -301,17 +303,27 @@ const useMultichainSwapRelaySend = () => {
             input.estimation,
             input.payload
         );
-        const hash = Cell.fromBase64(boc).hash().toString('hex');
+        const hash = sentMessageHash(Cell.fromBase64(boc));
 
-        reportPendingSwap(client, account, {
-            sourceAsset: input.sourceAsset,
-            destinationAsset: input.destinationAsset,
-            sourceAddress: account.activeTonWallet.rawAddress,
-            routeId: input.routeId,
-            providerRouteId: input.providerRouteId,
-            route: input.route,
-            hashes: [hash]
-        });
+        // Battery carries a W5 swap on chain inside the relayer's own message, so
+        // the message signed here never appears there: a pending record under
+        // its hash would never settle.
+        const wallet = account.activeTonWallet;
+        const relayedInside =
+            input.method.type === 'battery' &&
+            isStandardTonWallet(wallet) &&
+            isW5Version(wallet.version);
+        if (!relayedInside) {
+            reportPendingSwap(client, account, {
+                sourceAsset: input.sourceAsset,
+                destinationAsset: input.destinationAsset,
+                sourceAddress: account.activeTonWallet.rawAddress,
+                routeId: input.routeId,
+                providerRouteId: input.providerRouteId,
+                route: input.route,
+                hashes: [hash]
+            });
+        }
 
         await client.invalidateQueries(anyOfKeysParts(QueryKey.multichainWalletAssets));
         if (input.method.type === 'battery') {
@@ -335,6 +347,9 @@ export const useMultichainSwapTonRelay = ({
     unlimitedApproval,
     spendLimit,
     tonBalance,
+    authoriseBattery,
+    selectedType,
+    setSelectedType,
     enabled
 }: {
     source: CrossSwapAsset | undefined;
@@ -346,6 +361,14 @@ export const useMultichainSwapTonRelay = ({
     spendLimit: bigint | undefined;
     /** Chain-coin balance of the TON wallet, in nanotons. */
     tonBalance: BigNumber | undefined;
+    /** The user is looking at the fee methods: only then may the wallet be asked to sign the battery proof. */
+    authoriseBattery: boolean;
+    /**
+     * The picked fee method. The caller owns it because the route is prepared
+     * for it: a Battery-paid swap sends its unspent gas back to the battery.
+     */
+    selectedType: MultichainSwapFeeMethodType | undefined;
+    setSelectedType: (type: MultichainSwapFeeMethodType | undefined) => void;
     enabled: boolean;
 }) => {
     const account = useActiveAccount();
@@ -366,7 +389,8 @@ export const useMultichainSwapTonRelay = ({
             route?.routeId,
             unlimitedApproval,
             spendLimit?.toString(),
-            publicKeyHex
+            publicKeyHex,
+            selectedType === 'battery'
         ],
         () =>
             swapPayloadToTonConnect(
@@ -406,16 +430,19 @@ export const useMultichainSwapTonRelay = ({
     );
 
     // iOS authorises with the battery service silently; on web the proof is
-    // signed by the TON wallet, so the confirm requests it once when Battery
-    // is on the list and the wallet has not authorised yet, as the Battery
-    // screen does on open. Declining leaves Battery unpayable with Recharge.
+    // signed by the TON wallet, which asks to unlock it. That is requested
+    // once the user opens the fee methods, never while an amount is typed,
+    // when Battery is on the list and the wallet has not authorised yet.
+    // Declining leaves Battery unpayable with Recharge.
     const { data: batteryAuthToken } = useBatteryAuthToken();
     const batteryAuth = useRequestBatteryAuthToken();
     const requestBatteryAuth = batteryAuth.mutate;
     const batteryListed = !!methods?.some(m => m.type === 'battery');
     useEffect(() => {
-        if (active && batteryListed && batteryAuthToken === null) requestBatteryAuth();
-    }, [active, batteryListed, batteryAuthToken, requestBatteryAuth]);
+        if (active && authoriseBattery && batteryListed && batteryAuthToken === null) {
+            requestBatteryAuth();
+        }
+    }, [active, authoriseBattery, batteryListed, batteryAuthToken, requestBatteryAuth]);
 
     const estimates = useMultichainSwapFeeEstimates({
         payload,
@@ -449,7 +476,6 @@ export const useMultichainSwapTonRelay = ({
     // The default is chosen once every method is priced, so the row doesn't
     // hop between methods as estimates land. A manual pick sticks; the
     // default is re-chosen only if the current method drops out.
-    const [selectedType, setSelectedType] = useState<MultichainSwapFeeMethodType>();
     const usableSignature = usable.map(e => `${e.method.type}:${e.insufficient}`).join('|');
     useEffect(() => {
         if (!active || pending) return;
@@ -459,7 +485,7 @@ export const useMultichainSwapTonRelay = ({
     }, [active, pending, usableSignature, selectedType]);
     useEffect(() => {
         if (!active) setSelectedType(undefined);
-    }, [active]);
+    }, [active, setSelectedType]);
 
     const selected = pending ? undefined : usable.find(e => e.method.type === selectedType);
     const send = useMultichainSwapRelaySend();

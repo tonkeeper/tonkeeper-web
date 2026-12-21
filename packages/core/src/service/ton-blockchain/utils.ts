@@ -1,4 +1,5 @@
 import { Address, beginCell, Cell, external, loadStateInit, storeMessage } from '@ton/core';
+import { isRateLimitError } from '../../utils/rate-limit';
 import { sign } from '@ton/crypto';
 import { WalletVersion } from '../../entries/wallet';
 import { AssetAmount } from '../../entries/crypto/asset/asset-amount';
@@ -179,7 +180,7 @@ export async function userInputAddressIsBounceable(
                 });
             }
         } catch (error) {
-            if (retries > 0) {
+            if (retries > 0 && !isRateLimitError(error)) {
                 await new Promise(resolve => setTimeout(resolve, 5000));
                 return fetchAccount(retries - 1);
             } else {

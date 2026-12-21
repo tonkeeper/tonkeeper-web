@@ -1,43 +1,85 @@
-import { FC, useMemo, useState } from 'react';
+import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import BigNumber from 'bignumber.js';
 
 import {
     perpsAmountClosedState,
+    perpsDepositPaymentErrorType,
+    perpsPaymentBackendCode,
     PerpsDepositSourceScreen
 } from '@tonkeeper/core/dist/analytics/perps';
+import { FiatCurrencies } from '@tonkeeper/core/dist/entries/fiat';
+import { UserCancelledError } from '@tonkeeper/core/dist/errors/UserCancelledError';
 import { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
+import { PerpsDepositRegistrationError } from '@tonkeeper/core/dist/service/perps/funding/perpsDepositRegistrar';
+import {
+    PerpsConfirmedTerms,
+    perpsRequoteDecision,
+    perpsRequoteIsAcceptable
+} from '@tonkeeper/core/dist/service/perps/funding/perpsDepositRequote';
+import {
+    PerpsDepositRequote,
+    PerpsDepositReview,
+    PerpsDepositServiceError
+} from '@tonkeeper/core/dist/service/perps/funding/perpsDepositService';
+import { runPerpsOneTapPayment } from '@tonkeeper/core/dist/service/perps/funding/perpsOneTapPayment';
 import { PerpsKeyRegistration } from '@tonkeeper/core/dist/service/perps/funding/perpsKeyRegistration';
 import { PERPS_USDC_DECIMALS } from '@tonkeeper/core/dist/service/perps/funding/perpsFundingAmount';
 import {
+    fundingCoinSymbol,
     parsePerpsFundingAssetId,
     PERPS_USDC_ETHEREUM_ASSET_ID
 } from '@tonkeeper/core/dist/service/perps/funding/perpsFundingAssetId';
+import { PerpsOperationError } from '@tonkeeper/core/dist/service/perps/funding/perpsOperationSender';
+import { PerpsApiError } from '@tonkeeper/core/dist/service/perps/perpsApi';
 import { formatPerpsUsd } from '@tonkeeper/core/dist/service/perps/perpsFormat';
 
-import { useLeaveForAddFunds } from '../../../../../components/transfer/multichain/SendConfirmShell';
+import { ConfirmActionResult } from '../../../../../components/shared/ConfirmActionResult';
+import {
+    useLeaveForAddFunds,
+    useNativeAsset
+} from '../../../../../components/transfer/multichain/SendConfirmShell';
 import {
     perpsDollarPrice,
+    perpsUsdValue,
+    usePerpsAnalytics,
     usePerpsDepositAmountReports,
-    usePerpsDepositClosedReport
+    usePerpsDepositClosedReport,
+    usePerpsDepositFailedReport
 } from '../../../../../hooks/analytics/perps';
+import { useAppContext } from '../../../../../hooks/appContext';
+import { useAppSdk } from '../../../../../hooks/appSdk';
 import { useTranslation } from '../../../../../hooks/translation';
+import { useDebouncedValue } from '../../../../../hooks/useDebouncedValue';
+import { useIsOnline } from '../../../../../hooks/useIsOnline';
 import { useUserFiat } from '../../../../../state/fiat';
 import { useMultichainWalletAssets } from '../../../../../state/multichain/useMultichainWalletAssets';
+import { perpsAvailableBalance, usePerpsAccount } from '../../../../../state/perps/usePerpsAccount';
 import {
-    usePerpsDepositKeyRegistration,
     PerpsDepositQuoteState,
-    usePerpsDepositSources,
+    usePayPerpsDeposit,
+    usePerpsDepositKeyRegistration,
     usePerpsDepositMaxAmount,
-    usePerpsDepositQuote
+    usePerpsDepositReview,
+    usePerpsDepositReviewer,
+    usePerpsDepositSources
 } from '../../../../../state/perps/usePerpsDeposit';
 import { usePerpsRegionRestricted } from '../../../../../state/perps/usePerpsEnabled';
 import { useLeaveForPerpsRegionSheet } from '../../../../../state/perps/perpsRegionSheet';
-import { PerpsDepositAmountScreen } from './PerpsDepositAmountScreen';
+import { PerpsFundingDetailsSheet } from '../PerpsFundingDetailsSheet';
+import { PerpsFundingFeeLine } from '../PerpsFundingForm';
+import { PerpsUnknownFeeAlert } from '../PerpsUnknownFeeAlert';
+import { PerpsPriceChangedAlert } from '../PerpsPriceChangedAlert';
 import { PerpsDepositAsset } from './PerpsDepositAssetCell';
 import { PerpsDepositAssetSheet } from './PerpsDepositAssetSheet';
-import { PerpsDepositConfirmScreen } from './PerpsDepositConfirmScreen';
-import { PerpsDepositQuoteView } from './PerpsDepositQuoteSummary';
+import { PerpsDepositForm } from './PerpsDepositForm';
+import { perpsDepositFeeText, withRequote } from './perpsDepositFee';
 import { perpsDepositRefusalText } from './perpsDepositText';
+
+const CLOSE_AFTER_DONE_MS = 1800;
+const QUOTE_DEBOUNCE_MS = 400;
+const MAX_REQUOTES_PER_TAP = 2;
+
+type Translate = ReturnType<typeof useTranslation>['t'];
 
 const depositAsset = (asset: MultichainWalletAsset): PerpsDepositAsset => ({
     assetId: asset.assetId,
@@ -65,31 +107,83 @@ const isListable = (asset: MultichainWalletAsset): boolean => {
     return !asset.price || balance.times(asset.price).gt(DUST_VALUE);
 };
 
-const quoteView = (state: PerpsDepositQuoteState): PerpsDepositQuoteView => {
-    if (state.kind === 'loading') return { kind: 'loading' };
-    if (state.kind === 'ready') {
-        const { depositAmountUnits, providerFees } = state.quote;
-        const fees = providerFees?.destinationGasUsd.plus(providerFees.providerUsd);
-        return {
-            kind: 'ready',
-            toAccount: formatPerpsUsd(
-                new BigNumber(depositAmountUnits.toString()).shiftedBy(-PERPS_USDC_DECIMALS)
-            ),
-            fees: fees?.gt(0) ? formatPerpsUsd(fees) : undefined
-        };
+const usdOfUnits = (units: bigint) =>
+    new BigNumber(units.toString()).shiftedBy(-PERPS_USDC_DECIMALS);
+
+const isCancelled = (error: unknown) =>
+    error instanceof UserCancelledError || (error as Error)?.message === 'Cancel auth request';
+
+const paymentErrorText = (error: unknown, feeSymbol: string, t: Translate): string => {
+    if (isCancelled(error)) return t('transaction_cancelled');
+    const kind =
+        error instanceof PerpsDepositServiceError ||
+        error instanceof PerpsOperationError ||
+        error instanceof PerpsDepositRegistrationError
+            ? error.kind
+            : undefined;
+    if (kind === 'insufficientNetworkFee' || kind === 'insufficientFunds') {
+        return t('multichain_swap_insufficient_fee_token', { symbol: feeSymbol });
     }
-    // A refusal the balance line names needs no second message under the asset.
-    const unnamed =
-        state.kind === 'refused' &&
-        (state.refusal.kind === 'failed' || state.refusal.kind === 'expired');
-    return { kind: unnamed ? 'unavailable' : 'idle' };
+    if (
+        kind === 'accountCreationPending' ||
+        (error instanceof PerpsApiError && error.isAccountCreationPending)
+    ) {
+        return t('perps_deposit_account_creation_pending');
+    }
+    return t('perps_form_deposit_send_failed');
 };
 
+/** A quote on screen, or one that replaced it and waits for its own tap. */
+interface Candidate {
+    /** The review the payment is bound to. */
+    review: PerpsDepositReview;
+    /** The quote that replaced the review's own, when the payment answered with one. */
+    requote?: PerpsDepositRequote;
+}
+
+/** What a payment carries besides the quote: the trading key and the user's agreement to an unpriced fee. */
+interface PayContext {
+    registration?: PerpsKeyRegistration;
+    feeAccepted: boolean;
+}
+
+const shownOf = ({ review, requote }: Candidate) =>
+    requote ? withRequote(review, requote) : review;
+
+const termsOf = (review: PerpsDepositReview): PerpsConfirmedTerms => ({
+    route: review.quote.route,
+    provider: review.quote.provider,
+    sourceAssetId: review.quote.sourceAsset.raw,
+    sourceAmountUnits: review.quote.sourceAmountUnits,
+    creditedUnits: review.creditedUnits,
+    networkFeeUnits: review.networkFeeUnits,
+    providerFees: review.providerFees
+});
+
 /**
- * Deposit to the perps account: the amount and the asset to pay with, then
- * the confirmation. The assets are the ones the backend lists for a deposit
- * that the wallet holds above dust, hidden ones too, as the apps show them;
- * the largest holding comes first and is the one the flow opens on.
+ * Whether a new quote may not be paid unseen: another route or provider, or
+ * a fee above the one shown. An unknown fee passes only when the shown one
+ * was unknown too and the user accepted that. The credit is left out: a
+ * lower one is asked about as a price change.
+ */
+const costsMore = (
+    shown: PerpsDepositReview,
+    next: PerpsDepositReview,
+    feeAccepted: boolean
+): boolean =>
+    !perpsRequoteIsAcceptable(
+        termsOf(shown),
+        { ...termsOf(next), creditedUnits: shown.creditedUnits },
+        feeAccepted && shown.feeUnknownUntilApproved && next.feeUnknownUntilApproved
+    );
+
+/**
+ * Deposit to the perps account on one screen: the amount, the asset to pay
+ * with and the quote it gets. Tapping Deposit pays the quote on screen; a
+ * quote that lapsed or was refused is asked for again and paid in the same
+ * tap, unless the new one credits less or needs a top-up. The assets are the
+ * ones the backend lists for a deposit that the wallet holds above dust, the
+ * largest holding first.
  */
 export const PerpsDepositFlow: FC<{
     isOpen: boolean;
@@ -98,7 +192,11 @@ export const PerpsDepositFlow: FC<{
     source: PerpsDepositSourceScreen;
 }> = ({ isOpen, onClose, source }) => {
     const { t } = useTranslation();
+    const sdk = useAppSdk();
+    const { fiat: fiatCode } = useAppContext();
+    const online = useIsOnline();
     const { data } = useMultichainWalletAssets();
+    const { data: perpsAccount } = usePerpsAccount();
     const depositSources = usePerpsDepositSources();
     const assets = useMemo(() => {
         const walletAssets = data?.assets ?? [];
@@ -119,21 +217,71 @@ export const PerpsDepositFlow: FC<{
     }, [data?.assets, depositSources.assets]);
     const [selectedId, setSelectedId] = useState<string>();
     const [choosing, setChoosing] = useState(false);
+    const [detailsOpen, setDetailsOpen] = useState(false);
     const [amount, setAmount] = useState(() => new BigNumber(0));
-    const [confirming, setConfirming] = useState<BigNumber>();
     const [registration, setRegistration] = useState<PerpsKeyRegistration>();
-    const [awaitingRegistration, setAwaitingRegistration] = useState(false);
+    const [sending, setSending] = useState(false);
+    const sendingRef = useRef(false);
+    const [payError, setPayError] = useState<string>();
+    const [paid, setPaid] = useState(false);
+    const [replaced, setReplaced] = useState<{ supersedes: PerpsDepositReview; next: Candidate }>();
+    const [payRegionRefused, setPayRegionRefused] = useState(false);
+    const [askingFee, setAskingFee] = useState(false);
+    const [priceChange, setPriceChange] = useState<{ next: Candidate; shown: bigint }>();
     const keyRegistration = usePerpsDepositKeyRegistration();
     const leaveForAddFunds = useLeaveForAddFunds(onClose);
 
     const asset = depositSources.isLoading
         ? undefined
         : assets.find(a => a.assetId === selectedId) ?? assets[0];
-    const quote = usePerpsDepositQuote(asset, amount);
+    // Without an asset the hooks below read a placeholder and stay idle.
+    const idleAsset: PerpsDepositAsset = asset ?? {
+        assetId: PERPS_USDC_ETHEREUM_ASSET_ID,
+        symbol: '',
+        decimals: PERPS_USDC_DECIMALS,
+        balance: new BigNumber(0)
+    };
+    const quotable = asset !== undefined && amount.gt(0) && amount.lte(asset.balance);
+    const typedKey = quotable ? amount.toFixed() : '0';
+    const settledKey = useDebouncedValue(typedKey, QUOTE_DEBOUNCE_MS);
+    const quoteAmount = new BigNumber(settledKey);
+    const reviewState = usePerpsDepositReview(
+        idleAsset,
+        quoteAmount,
+        sending,
+        registration,
+        !quotable || !online
+    );
+    const reviewer = usePerpsDepositReviewer(idleAsset);
+    const pay = usePayPerpsDeposit(idleAsset);
     const maxAmount = usePerpsDepositMaxAmount(asset);
     const regionRestricted = usePerpsRegionRestricted();
     const fiat = useUserFiat();
     const dollarPrice = perpsDollarPrice(fiat, assets);
+    const analytics = usePerpsAnalytics();
+
+    const hookReview = reviewState.kind === 'ready' ? reviewState.review : undefined;
+    const candidate: Candidate | undefined =
+        replaced && replaced.supersedes === hookReview
+            ? replaced.next
+            : hookReview
+            ? { review: hookReview }
+            : undefined;
+    const review = candidate && shownOf(candidate);
+    const network = review?.quote.sourceAsset.network ?? '';
+    const feeCoin = useNativeAsset(network);
+    const feeSymbol = network ? fundingCoinSymbol(network) : idleAsset.symbol;
+    const settling = typedKey !== settledKey;
+    const quote: PerpsDepositQuoteState = !quotable
+        ? { kind: 'idle' }
+        : settling || (reviewState.kind === 'loading' && online)
+        ? { kind: 'loading' }
+        : reviewState.kind === 'refused'
+        ? { kind: 'refused', refusal: reviewState.refusal }
+        : review
+        ? { kind: 'ready', quote: review.quote }
+        : { kind: 'loading' };
+
     const reports = usePerpsDepositAmountReports({
         assets,
         listing: depositSources.isFetching
@@ -150,19 +298,57 @@ export const PerpsDepositFlow: FC<{
     useLeaveForPerpsRegionSheet(
         regionRestricted
             ? { source: 'config', flow: 'deposit' }
+            : payRegionRefused
+            ? { source: 'backend', flow: 'deposit' }
             : quote.kind === 'refused' && quote.refusal.kind === 'regionRestricted'
             ? { source: 'backend', flow: 'deposit' }
             : undefined,
         onClose
     );
+
+    // The chain's coin pays the fee, and the amount too when it is the
+    // source: a payment the balance does not cover would be signed and then
+    // fail on chain.
+    const coversFee = (target: PerpsDepositReview, feeUnits: bigint | undefined): boolean => {
+        if (feeUnits === undefined) return true;
+        const spendsCoin = target.quote.sourceAsset.tokenAddress === undefined;
+        const required = feeUnits + (spendsCoin ? target.quote.sourceAmountUnits : 0n);
+        return new BigNumber(feeCoin?.balance ?? 0).gte(required.toString());
+    };
+    const feeShortage = review !== undefined && !coversFee(review, review.networkFeeUnits);
+    const feeUnknown = review !== undefined && review.networkFeeUnits === undefined;
+    const feeBlocked = feeUnknown && !review.feeUnknownUntilApproved;
+    usePerpsDepositFailedReport('amount', feeShortage ? 'insufficient_network_fee' : undefined, {
+        assetId: idleAsset.assetId,
+        balanceUsd: perpsUsdValue(
+            idleAsset.balance,
+            idleAsset.price,
+            dollarPrice ?? new BigNumber(NaN)
+        ),
+        amountUsd: perpsUsdValue(amount, idleAsset.price, dollarPrice ?? new BigNumber(NaN))
+    });
+
+    useEffect(() => {
+        if (!paid) return undefined;
+        const handle = window.setTimeout(onClose, CLOSE_AFTER_DONE_MS);
+        return () => window.clearTimeout(handle);
+        // The flow closes once; `onClose` is the caller's own and need not be stable.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [paid]);
+
     if (!asset) return null;
 
     const amountError = (typed: BigNumber) => {
-        if (typed.gt(asset.balance)) return t('staking_insufficient_balance');
+        if (typed.gt(asset.balance)) return t('perps_form_insufficient_balance');
         return quote.kind === 'refused' ? perpsDepositRefusalText(quote.refusal, t) : undefined;
     };
 
     const closeUnpaid = () => {
+        if (sendingRef.current) return;
+        if (paid) {
+            onClose();
+            return;
+        }
         void reportClosed(
             perpsAmountClosedState(
                 amount.gt(0),
@@ -173,44 +359,254 @@ export const PerpsDepositFlow: FC<{
         onClose();
     };
 
-    // A first deposit registers the trading key, so the quote has to name it:
-    // the password is asked when this session has not derived the key. The
-    // confirmation opens at once and waits under the prompt, so deriving the
-    // key after the password shows its loading state. Closing the prompt goes
-    // back to the amount screen.
-    const onReview = async (reviewed: BigNumber) => {
-        void reports.continueClicked(asset, reviewed);
-        setConfirming(reviewed);
-        if (!keyRegistration.needed || registration) return;
-        setAwaitingRegistration(true);
-        try {
-            setRegistration(await keyRegistration.ensure());
-        } catch {
-            setConfirming(undefined);
-        } finally {
-            setAwaitingRegistration(false);
+    const finish = (outcomeId: string) => {
+        void analytics.depositConfirmed(source, asset.assetId, outcomeId);
+        sdk.hapticNotification('success');
+        setPaid(true);
+    };
+
+    const fail = (error: unknown) => {
+        sdk.hapticNotification('error');
+        const errorType = perpsDepositPaymentErrorType(error);
+        if (errorType) {
+            void analytics.depositFailed('confirm', errorType, {
+                assetId: asset.assetId,
+                backendCode: perpsPaymentBackendCode(error)
+            });
+        }
+        setPayError(paymentErrorText(error, feeSymbol, t));
+    };
+
+    const quoteFailed = (error: unknown) => {
+        sdk.hapticNotification('error');
+        if (error instanceof PerpsApiError && error.code === 'region_restricted') {
+            setPayRegionRefused(true);
+            return;
+        }
+        setPayError(t('perps_form_no_quote'));
+    };
+
+    /**
+     * Pays `target`. A quote that lapsed or was refused is replaced by a new
+     * one, and that one is paid at once when it is no worse than what the
+     * user was shown; otherwise it is put on screen and waits for a tap.
+     */
+    const payCandidate = async (
+        target: Candidate,
+        baseline: PerpsDepositReview,
+        supersedes: PerpsDepositReview,
+        context: PayContext
+    ): Promise<void> => {
+        const result = await runPerpsOneTapPayment<Candidate, { operationId: string }>({
+            target,
+            shownCreditUnits: baseline.creditedUnits,
+            feeAccepted: context.feeAccepted,
+            maxRequotes: MAX_REQUOTES_PER_TAP,
+            pay: current =>
+                pay.mutateAsync({
+                    review: current.review,
+                    acceptUnknownFee: context.feeAccepted && current.review.feeUnknownUntilApproved,
+                    shownRequote: current.requote?.quote,
+                    validateNetworkFee: feeUnits => {
+                        if (!coversFee(shownOf(current), feeUnits)) {
+                            throw new PerpsDepositServiceError('insufficientNetworkFee');
+                        }
+                    }
+                }),
+            errorKind: e =>
+                e instanceof PerpsDepositServiceError || e instanceof PerpsOperationError
+                    ? e.kind
+                    : undefined,
+            requotedFrom: (e, current) =>
+                e instanceof PerpsDepositServiceError && e.requote
+                    ? { review: current.review, requote: e.requote }
+                    : undefined,
+            fetchFresh: async () => ({ review: await reviewer(amount, context.registration) }),
+            creditedUnits: next => shownOf(next).creditedUnits,
+            needsTopUp: next => {
+                const nextShown = shownOf(next);
+                return !coversFee(nextShown, nextShown.networkFeeUnits);
+            },
+            feeUnknown: next => shownOf(next).feeUnknownUntilApproved,
+            costsMore: next => costsMore(baseline, shownOf(next), context.feeAccepted)
+        });
+        switch (result.kind) {
+            case 'paid':
+                finish(result.outcome.operationId);
+                return;
+            case 'askPriceChanged':
+                setPriceChange({ next: result.next, shown: baseline.creditedUnits });
+                return;
+            case 'waitForTap':
+                setReplaced({ supersedes, next: result.next });
+                return;
+            case 'quoteFailed':
+                quoteFailed(result.error);
+                return;
+            case 'failed':
+                if (
+                    result.error instanceof PerpsApiError &&
+                    result.error.code === 'region_restricted'
+                ) {
+                    setPayRegionRefused(true);
+                    return;
+                }
+                fail(result.error);
         }
     };
 
+    const tap = async (typed: BigNumber, feeAccepted = false) => {
+        if (!candidate || sendingRef.current) return;
+        if (!feeAccepted && shownOf(candidate).feeUnknownUntilApproved) {
+            setAskingFee(true);
+            return;
+        }
+        sendingRef.current = true;
+        setSending(true);
+        setPayError(undefined);
+        setPriceChange(undefined);
+        const baseline = shownOf(candidate);
+        void reports.continueClicked(asset, typed);
+        try {
+            let target = candidate;
+            const context: PayContext = { registration, feeAccepted };
+            // A first deposit registers the trading key, so the quote has to name it.
+            if (keyRegistration.needed && !registration) {
+                let registered: PerpsKeyRegistration;
+                try {
+                    registered = await keyRegistration.ensure();
+                } catch {
+                    return;
+                }
+                setRegistration(registered);
+                context.registration = registered;
+                let fresh: PerpsDepositReview;
+                try {
+                    fresh = await reviewer(typed, registered);
+                } catch (refused) {
+                    quoteFailed(refused);
+                    return;
+                }
+                target = { review: fresh };
+                const next = shownOf(target);
+                const decision = perpsRequoteDecision({
+                    shownCreditUnits: baseline.creditedUnits,
+                    nextCreditUnits: next.creditedUnits,
+                    feeMethodChanged: false,
+                    needsTopUp: !coversFee(next, next.networkFeeUnits),
+                    costsMore: costsMore(baseline, next, feeAccepted)
+                });
+                if (decision === 'askPriceChanged') {
+                    setPriceChange({ next: target, shown: baseline.creditedUnits });
+                    return;
+                }
+                if (decision === 'waitForTap' || (!feeAccepted && next.feeUnknownUntilApproved)) {
+                    setReplaced({ supersedes: candidate.review, next: target });
+                    return;
+                }
+            }
+            await payCandidate(target, baseline, candidate.review, context);
+        } finally {
+            sendingRef.current = false;
+            setSending(false);
+        }
+    };
+
+    const acceptPriceChange = async () => {
+        if (!priceChange || !candidate || sendingRef.current) return;
+        const { next } = priceChange;
+        setPriceChange(undefined);
+        if (shownOf(next).feeUnknownUntilApproved) {
+            setReplaced({ supersedes: candidate.review, next });
+            return;
+        }
+        sendingRef.current = true;
+        setSending(true);
+        try {
+            await payCandidate(next, shownOf(next), candidate.review, {
+                registration,
+                feeAccepted: false
+            });
+        } finally {
+            sendingRef.current = false;
+            setSending(false);
+        }
+    };
+
+    const dollars = (units: bigint) => formatPerpsUsd(usdOfUnits(units));
+    const feeText =
+        review &&
+        perpsDepositFeeText(
+            review,
+            fiatCode === FiatCurrencies.USD ? feeCoin?.price : undefined,
+            t
+        );
+    const credited = review ? usdOfUnits(review.creditedUnits) : undefined;
+    const rate =
+        credited && quoteAmount.gt(0)
+            ? `1 ${asset.symbol} ≈ ${formatPerpsUsd(credited.div(quoteAmount))}`
+            : undefined;
+
+    const noQuoteText = t('perps_form_no_quote');
+    const fee: PerpsFundingFeeLine = !online
+        ? { kind: 'message', text: t('perps_error_offline'), tone: 'error' }
+        : quote.kind === 'loading'
+        ? { kind: 'loading' }
+        : quote.kind === 'refused' && perpsDepositRefusalText(quote.refusal, t) === undefined
+        ? { kind: 'message', text: noQuoteText, tone: 'error' }
+        : feeBlocked
+        ? { kind: 'message', text: noQuoteText, tone: 'error' }
+        : feeShortage
+        ? {
+              kind: 'message',
+              text: t('multichain_swap_insufficient_fee_token', { symbol: feeSymbol }),
+              tone: 'error'
+          }
+        : feeUnknown
+        ? { kind: 'message', text: t('perps_deposit_fee_unknown_warning') }
+        : feeText && quote.kind === 'ready'
+        ? {
+              kind: 'ready',
+              text: t('perps_form_fee_approx', { fee: feeText.value.replace(/^≈ /, '') })
+          }
+        : { kind: 'hidden' };
+
+    const payable =
+        online &&
+        quote.kind === 'ready' &&
+        !sending &&
+        !feeShortage &&
+        !feeBlocked &&
+        candidate !== undefined;
+
     return (
         <>
-            <PerpsDepositAmountScreen
+            <PerpsDepositForm
                 key={asset.assetId}
                 isOpen={isOpen}
                 onClose={closeUnpaid}
                 asset={asset}
-                initialAmount={
-                    amount.gt(0)
-                        ? amount.decimalPlaces(asset.decimals, BigNumber.ROUND_DOWN).toFixed()
-                        : undefined
-                }
                 maxAmount={maxAmount}
-                getAmountError={amountError}
-                quote={quoteView(quote)}
-                onAmountChange={setAmount}
+                amountError={amountError}
+                onAmountChange={next => {
+                    setAmount(next);
+                    setPayError(undefined);
+                    setReplaced(undefined);
+                }}
                 onChooseAsset={() => setChoosing(true)}
                 onAddFunds={() => leaveForAddFunds(asset.assetId)}
-                onReview={onReview}
+                toAmount={credited && `≈ ${formatPerpsUsd(credited)}`}
+                rate={rate}
+                perpsBalance={formatPerpsUsd(perpsAvailableBalance(perpsAccount) ?? 0)}
+                fee={fee}
+                onFeeClick={() => setDetailsOpen(true)}
+                payable={payable}
+                sending={sending}
+                sendError={payError}
+                done={
+                    paid ? <ConfirmActionResult variant="done" label={t('send_done')} /> : undefined
+                }
+                onDeposit={typed => void tap(typed)}
             />
             <PerpsDepositAssetSheet
                 isOpen={isOpen && choosing}
@@ -223,21 +619,63 @@ export const PerpsDepositFlow: FC<{
                     setChoosing(false);
                 }}
             />
-            {/* Over the amount screen, which stays put: Review and Back move one card, not two. */}
-            {confirming && (
-                <PerpsDepositConfirmScreen
-                    isOpen={isOpen}
-                    onClose={onClose}
-                    onBack={() => setConfirming(undefined)}
-                    onDone={onClose}
-                    asset={asset}
-                    amount={confirming}
-                    registration={registration}
-                    awaitingRegistration={awaitingRegistration}
-                    source={source}
-                    dollarPrice={dollarPrice}
-                />
-            )}
+            <PerpsFundingDetailsSheet
+                isOpen={isOpen && detailsOpen && review !== undefined}
+                onClose={() => setDetailsOpen(false)}
+                title={t('perps_form_deposit_details')}
+                rows={[
+                    {
+                        label: t('perps_deposit_to_account'),
+                        value: credited ? `≈ ${formatPerpsUsd(credited)}` : '—'
+                    },
+                    {
+                        label: t('perps_deposit_fees'),
+                        value: feeText?.value ?? '—',
+                        sub: feeText?.sub,
+                        hint: feeText?.hint
+                    },
+                    {
+                        label: t('perps_funding_arrival_time'),
+                        value:
+                            review?.estimatedDurationSeconds === undefined
+                                ? '—'
+                                : t('perps_deposit_up_to_minutes', {
+                                      minutes: Math.max(
+                                          1,
+                                          Math.ceil(review.estimatedDurationSeconds / 60)
+                                      )
+                                  })
+                    }
+                ]}
+                notes={[
+                    ...(review?.createsAccount ? [t('perps_funding_account_activation_note')] : []),
+                    t('perps_deposit_arrival_hint')
+                ]}
+                action={{
+                    label: t('perps_deposit'),
+                    disabled: !payable,
+                    onClick: () => {
+                        setDetailsOpen(false);
+                        void tap(amount);
+                    }
+                }}
+            />
+            <PerpsUnknownFeeAlert
+                isOpen={isOpen && askingFee}
+                onAccept={() => {
+                    setAskingFee(false);
+                    void tap(amount, true);
+                }}
+                onClose={() => setAskingFee(false)}
+            />
+            <PerpsPriceChangedAlert
+                isOpen={isOpen && priceChange !== undefined}
+                kind="deposit"
+                next={priceChange ? dollars(shownOf(priceChange.next).creditedUnits) : ''}
+                shown={priceChange ? dollars(priceChange.shown) : ''}
+                onAccept={() => void acceptPriceChange()}
+                onClose={() => setPriceChange(undefined)}
+            />
         </>
     );
 };

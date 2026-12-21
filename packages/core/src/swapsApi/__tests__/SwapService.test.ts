@@ -326,6 +326,27 @@ describe('prepareCrossSwapRoute', () => {
         date_expire: '2026-09-16T12:05:00Z'
     };
 
+    it('rejects an answer with no summary or no payloads', async () => {
+        for (const broken of [
+            { ...body, human_summary: undefined },
+            { ...body, operation: { id: 'route-1' } },
+            { ...body, operation: undefined }
+        ]) {
+            vi.stubGlobal(
+                'fetch',
+                vi.fn().mockResolvedValue(
+                    new Response(JSON.stringify(broken), {
+                        status: 200,
+                        headers: { 'Content-Type': 'application/json' }
+                    })
+                )
+            );
+            await expect(
+                prepareCrossSwapRoute('https://swap.tonkeeper.com', 'route-1', 'exact')
+            ).rejects.toThrow('Malformed prepare response');
+        }
+    });
+
     it('posts to the v3 prepare endpoint and keeps the operation as the backend sent it', async () => {
         const fetchMock = vi.fn().mockResolvedValue(
             new Response(JSON.stringify(body), {
@@ -347,5 +368,31 @@ describe('prepareCrossSwapRoute', () => {
         expect(prepared.routeId).toBe('route-1');
         expect(prepared.humanSummary.spendAsset).toBe('ton/mainnet/coin');
         expect(prepared.operation).toEqual(operation);
+    });
+
+    it('tells the backend when Battery pays the gas', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(
+            new Response(JSON.stringify(body), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+            })
+        );
+        vi.stubGlobal('fetch', fetchMock);
+
+        await prepareCrossSwapRoute(
+            'https://swap.tonkeeper.com',
+            'route-1',
+            'exact',
+            {},
+            undefined,
+            undefined,
+            true
+        );
+
+        const [, init] = fetchMock.mock.calls[0];
+        expect(JSON.parse(String((init as RequestInit).body))).toEqual({
+            approval_mode: 'exact',
+            battery_pays_gas: true
+        });
     });
 });

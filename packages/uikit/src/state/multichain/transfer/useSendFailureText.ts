@@ -1,4 +1,6 @@
 import { useCallback } from 'react';
+import BigNumber from 'bignumber.js';
+import { formatAmount } from '@tonkeeper/core/dist/utils/numberFormat';
 import { EvmGaslessError } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessRelayer';
 import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBalanceError';
 import { NotEnoughBatteryBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBatteryBalanceError';
@@ -9,6 +11,7 @@ import {
 } from '@tonkeeper/core/dist/utils/httpError';
 import { chainKitFailureOf } from '@tonkeeper/core/dist/service/chainkit/chainKitErrors';
 import { SwapOperationRefusedError } from '@tonkeeper/core/dist/service/chainkit/multichainSwapOperation';
+import { SwapFeeRepricedError } from '@tonkeeper/core/dist/service/chainkit/multichainSwapExecution';
 
 import { useTranslation } from '../../../hooks/translation';
 
@@ -33,12 +36,16 @@ export const isSendFinalError = (error: unknown): boolean =>
 export const useSendFailureText = () => {
     const { t } = useTranslation();
     return useCallback(
-        (error: unknown): string => {
+        (error: unknown, fee?: { symbol: string; decimals: number }): string => {
             if (isSendFinalError(error)) {
                 return t('send_may_have_been_sent');
             }
             if (error instanceof SwapOperationRefusedError) {
                 return t('multichain_swap_operation_refused');
+            }
+            if (error instanceof SwapFeeRepricedError && fee) {
+                const amount = new BigNumber(error.fee.toString()).shiftedBy(-fee.decimals);
+                return t('send_fee_changed', { fee: `${formatAmount(amount)} ${fee.symbol}` });
             }
             if (error instanceof EvmGaslessError && error.kind === 'repriced') {
                 return t('send_fee_changed', { fee: error.reason });

@@ -1,4 +1,4 @@
-import { FC, MouseEvent as ReactMouseEvent, useEffect, useRef, useState } from 'react';
+import { FC, useEffect, useRef, useState } from 'react';
 
 import IcInformationCircle16 from '../../../icons/components/IcInformationCircle16';
 import { cn } from '../../../libs/css';
@@ -30,21 +30,25 @@ export const MultichainHint: FC<{ label: string; text: string; align?: 'start' |
     const [open, setOpen] = useState(false);
     const wrapperRef = useRef<HTMLSpanElement>(null);
     const hoverTimerRef = useRef<ReturnType<typeof setTimeout>>();
+    // The pointer type is read from `pointerdown`: WebKit reports a tap's
+    // `click` as a mouse event, so the click itself cannot tell touch from mouse.
+    const pressedByMouseRef = useRef(false);
 
     useEffect(() => {
         if (!open) return;
-        const onPress = (e: MouseEvent) => {
+        const onPress = (e: PointerEvent) => {
             if (!wrapperRef.current?.contains(e.target as Node)) setOpen(false);
         };
-        document.addEventListener('mousedown', onPress);
-        return () => document.removeEventListener('mousedown', onPress);
+        document.addEventListener('pointerdown', onPress);
+        return () => document.removeEventListener('pointerdown', onPress);
     }, [open]);
 
     useEffect(() => () => clearTimeout(hoverTimerRef.current), []);
 
-    const handleClick = (e: ReactMouseEvent) => {
-        const pointerType = (e.nativeEvent as PointerEvent).pointerType;
-        if (pointerType === 'mouse') return;
+    const handleClick = () => {
+        const pressedByMouse = pressedByMouseRef.current;
+        pressedByMouseRef.current = false;
+        if (pressedByMouse) return;
         setOpen(o => !o);
     };
 
@@ -64,6 +68,9 @@ export const MultichainHint: FC<{ label: string; text: string; align?: 'start' |
                 type="button"
                 aria-label={label}
                 aria-expanded={open}
+                onPointerDown={e => {
+                    pressedByMouseRef.current = e.pointerType === 'mouse';
+                }}
                 onClick={handleClick}
                 onPointerEnter={e => e.pointerType === 'mouse' && handleEnter()}
                 onPointerLeave={e => e.pointerType === 'mouse' && handleLeave()}

@@ -155,7 +155,9 @@ export const validateSwapOperation = async (
     );
     const finding = await mediator.operation.validate(operation, account, intent);
     if (!finding) return;
-    if (finding.refused) {
+    // chain-kit only warns of a change that shares the account with other keys: a swap never
+    // makes one, and the account could no longer act without them.
+    if (finding.refused || finding.type === 'PermissionShared') {
         throw new SwapOperationRefusedError(finding.message, finding.type);
     }
     if (finding.type === 'Approval' && !swap.unlimitedApproval) {
@@ -177,6 +179,112 @@ export const swapMinimumReceiveAmount = (
     const built = prepared?.humanSummary.minimumReceiveAmount;
     return built !== undefined && /^\d+$/.test(built) ? built : route.minimumDestinationAmount;
 };
+
+/** What a swap gives and takes, in base units: the quote the user tapped, or the route as prepared. */
+export interface SwapTerms {
+    /** The amount the swap is expected to deliver. */
+    receive: bigint;
+    /** The least the swap delivers. */
+    minimum: bigint;
+    /** The most of the source asset the swap takes. */
+    spend: bigint;
+}
+
+/** The quote's minimum, scaled to what the route now receives. */
+const minimumAt = (quotedMinimum: bigint, quoted: bigint, receives: bigint): bigint => {
+    if (quoted <= 0n) return quotedMinimum;
+    const scaled = quotedMinimum * receives;
+    return receives < quoted ? (scaled + quoted - 1n) / quoted : scaled / quoted;
+};
+
+/**
+ * The route as its prepared operation receives, as the native apps read it:
+ * the aggregator may reprice between quote and build. A minimum the
+ * operation does not state, and a value difference the quote states, move
+ * with what the route now receives; the minimum is never above it.
+ */
+export const routeAsPrepared = (
+    route: CrossSwapQuotedRoute,
+    prepared: CrossSwapPrepared | undefined
+): CrossSwapQuotedRoute => {
+    const quoted = wireAmount(route.estimatedDestinationAmount);
+    const quotedMinimum = wireAmount(route.minimumDestinationAmount);
+    if (!prepared || quoted === undefined || quotedMinimum === undefined) return route;
+    const summary = prepared.humanSummary;
+    const receives = wireAmount(summary.receiveAmount) ?? quoted;
+    const minimum =
+        wireAmount(summary.minimumReceiveAmount) ?? minimumAt(quotedMinimum, quoted, receives);
+    const bps = route.valueDifferenceBps;
+    return {
+        ...route,
+        estimatedDestinationAmount: receives.toString(),
+        minimumDestinationAmount: (minimum < receives ? minimum : receives).toString(),
+        valueDifferenceBps:
+            bps !== undefined && quoted > 0n
+                ? Number(((BigInt(Math.round(bps)) + 10000n) * receives) / quoted) - 10000
+                : bps
+    };
+};
+
+export const swapTermsOf = (route: CrossSwapQuotedRoute): SwapTerms | undefined => {
+    const receive = wireAmount(route.estimatedDestinationAmount);
+    const minimum = wireAmount(route.minimumDestinationAmount);
+    if (receive === undefined || minimum === undefined) return undefined;
+    return {
+        receive,
+        minimum,
+        spend: wireAmount(route.maximumSourceAmount ?? route.sourceAmount) ?? 0n
+    };
+};
+
+/** A drop in what a swap delivers up to this much is drift, not a new price: the Android rule. */
+export const SWAP_RECEIVE_DROP_TOLERANCE_BPS = 10n;
+
+const dropsPastTolerance = (from: bigint, to: bigint): boolean =>
+    (from - to) * 10000n > from * SWAP_RECEIVE_DROP_TOLERANCE_BPS;
+
+export type SwapPriceChange = 'pay' | 'receive' | 'minimum';
+
+/**
+ * How the swap about to be signed is worse than the one the user tapped
+ * Swap on, by the native apps' rule: it takes more of the source, it
+ * delivers notably less, or its minimum fell by more than the delivered
+ * amount did. A swap for an exact amount to receive asks about any drop.
+ */
+export const swapPriceChange = (
+    tapped: SwapTerms,
+    current: SwapTerms,
+    exactOutput: boolean
+): SwapPriceChange | undefined => {
+    if (exactOutput && current.spend > tapped.spend) return 'pay';
+    if (
+        current.receive < tapped.receive &&
+        (exactOutput ||
+            current.receive < tapped.minimum ||
+            dropsPastTolerance(tapped.receive, current.receive))
+    ) {
+        return 'receive';
+    }
+    if (dropsPastTolerance(tapped.minimum, current.minimum)) {
+        if (tapped.receive <= 0n || current.minimum <= 0n) return 'minimum';
+        if (current.minimum < (tapped.minimum * current.receive) / tapped.receive) return 'minimum';
+    }
+    return undefined;
+};
+
+/** The terms a user who accepted `change` agreed to: the minimum only when that was the change shown. */
+export const acceptedSwapTerms = (
+    tapped: SwapTerms,
+    current: SwapTerms,
+    change: SwapPriceChange
+): SwapTerms => ({
+    receive: current.receive,
+    spend: current.spend,
+    minimum:
+        change === 'minimum'
+            ? current.minimum
+            : minimumAt(tapped.minimum, tapped.receive, current.receive)
+});
 
 /** Whether the prepared swap approves a token before it runs. */
 export const swapHasApproval = (prepared: CrossSwapPrepared): boolean =>

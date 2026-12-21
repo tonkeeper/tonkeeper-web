@@ -3,6 +3,7 @@ import { Account } from '@tonkeeper/core/dist/entries/account';
 import { initChainKit } from '@tonkeeper/core/dist/service/chainkit/initChainKit';
 import { WEB_PUSH_APP_ID } from '@tonkeeper/core/dist/service/chainkit/deviceAuthService';
 import { localizationText } from '@tonkeeper/core/dist/entries/language';
+import { AppKey } from '@tonkeeper/core/dist/Keys';
 import { getApiConfig, setProApiUrl } from '@tonkeeper/core/dist/entries/network';
 import { WalletVersion } from '@tonkeeper/core/dist/entries/wallet';
 import { DocumentLanguageSync } from '@tonkeeper/uikit/dist/components/DocumentLanguageSync';
@@ -23,9 +24,11 @@ import {
     useTWithReplaces
 } from '@tonkeeper/uikit/dist/hooks/translation';
 import { UnlockNotification } from '@tonkeeper/uikit/dist/pages/home/UnlockNotification';
+import { ProtectWalletModal } from '@tonkeeper/uikit/dist/components/desktop/ProtectWalletModal';
 import { UserThemeProvider } from '@tonkeeper/uikit/dist/providers/UserThemeProvider';
 import { RootErrorBoundary } from '@tonkeeper/uikit/dist/components/shared/RootErrorBoundary';
 import { useDevSettings } from '@tonkeeper/uikit/dist/state/dev';
+import { useKeychainSecuritySettings } from '@tonkeeper/uikit/dist/state/password';
 import { useUserFiatQuery } from '@tonkeeper/uikit/dist/state/fiat';
 import { useUserLanguage } from '@tonkeeper/uikit/dist/state/language';
 import { useProApiUrl, useProBackupState } from '@tonkeeper/uikit/dist/state/pro';
@@ -202,6 +205,15 @@ export const Loader: FC = () => {
     const { data: countryInfo } = useAppCountryInfo();
 
     const lock = useLock(sdk);
+    const { password: hasPassword } = useKeychainSecuritySettings();
+    // A lock setting left on with no password would ask for one that does
+    // not exist.
+    useEffect(() => {
+        if (lock && hasPassword === false) {
+            sdk.storage.delete(AppKey.LOCK).catch(console.error);
+            sdk.uiEvents.emit('unlock', undefined);
+        }
+    }, [lock, hasPassword]);
     const { i18n } = useTranslation();
     const { data: fiat } = useUserFiatQuery();
 
@@ -282,6 +294,7 @@ export const Loader: FC = () => {
                 <QrScanner />
                 <ModalsRoot />
                 <SignerPublishNotification />
+                {CAPACITOR_APPLICATION_ID === 'tablet' && <ProtectWalletModal locked={lock} />}
             </CryptoStrategyInstaller>
         </AppContext.Provider>
     );

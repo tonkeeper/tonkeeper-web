@@ -186,15 +186,14 @@ const MobileProPassword = () => {
 };
 
 /**
- * Password can be not set here
+ * Desktop and tablet seal stored secrets with the password, so it can be
+ * changed but not removed. It can still be missing until the user sets it.
  */
 const DesktopAndTabletProPassword = () => {
     const { t } = useTranslation();
 
     const sdk = useAppSdk();
     const { password: keychainPassword } = useKeychainSecuritySettings();
-    // Desktop seals stored secrets with the password, so it cannot be removed there.
-    const canReset = useAppTargetEnv() !== 'desktop';
     const { isOpen, onClose, onOpen } = useDisclosure();
     const [searchParams] = useSearchParams();
 
@@ -204,11 +203,6 @@ const DesktopAndTabletProPassword = () => {
             onOpen();
         }
     }, [autoOpenSetPassword, onOpen]);
-
-    const onResetPassword = async () => {
-        await sdk.keychain?.securityCheck();
-        await sdk.keychain?.resetSecuritySettings();
-    };
 
     return (
         <>
@@ -222,14 +216,6 @@ const DesktopAndTabletProPassword = () => {
                     </ListItemPayload>
                 </ListItem>
                 <LockSwitchAdditionalSecurityPassword />
-                {keychainPassword && canReset && (
-                    <ListItem hover={false} onClick={onResetPassword}>
-                        <ListItemPayload $clickable>
-                            <Label1Capitalised>{t('reset_secutiry_settings')}</Label1Capitalised>
-                            <ChevronRightIconStyled />
-                        </ListItemPayload>
-                    </ListItem>
-                )}
             </ListBlockDesktopAdaptive>
             {keychainPassword ? (
                 <ChangePasswordNotification isOpen={isOpen} handleClose={onClose} />

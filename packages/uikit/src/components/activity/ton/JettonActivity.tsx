@@ -1,4 +1,5 @@
 import { Action, JettonVerificationType } from '@tonkeeper/core/dist/tonApiV2';
+import { FEE_ACTION_NAME } from '@tonkeeper/core/dist/service/ton-blockchain/sender/gasless-message-sender';
 import { formatAddress } from '@tonkeeper/core/dist/utils/common';
 import { toScaledUIWeiAmount } from '@tonkeeper/core/dist/entries/crypto/asset/scaled-ui';
 import React, { FC } from 'react';
@@ -34,6 +35,7 @@ export const JettonTransferAction: FC<{ action: Action; date: string }> = ({ act
     const { jettonTransfer } = action;
 
     const format = useFormatCoinValue();
+    const { t } = useTranslation();
 
     if (!jettonTransfer) {
         return <ErrorAction />;
@@ -64,6 +66,11 @@ export const JettonTransferAction: FC<{ action: Action; date: string }> = ({ act
                 date={date}
                 comment={jettonTransfer.comment}
                 status={action.status}
+                title={
+                    action.simplePreview?.name === FEE_ACTION_NAME
+                        ? t('transaction_fee')
+                        : undefined
+                }
             />
         );
     }

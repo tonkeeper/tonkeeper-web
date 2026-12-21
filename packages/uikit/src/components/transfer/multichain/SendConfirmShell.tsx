@@ -371,6 +371,8 @@ export interface FeeTextParts {
      * the bare amount when there is no rate.
      */
     row: { value: string; unit?: string };
+    /** "≈ 3 refund": charges the battery gets back. Takes the sub line's place, as on mobile. */
+    refund?: string;
 }
 
 /**
@@ -417,7 +419,10 @@ export const useFeeTextFormatter = (jetton?: { id: string; price?: BigNumber }) 
                     row: {
                         value: t('send_fee_charges', { count: fee.charges }),
                         unit: t('send_fee_battery')
-                    }
+                    },
+                    refund: fee.excessCharges
+                        ? `≈ ${t('battery_excess', { charges: fee.excessCharges })}`
+                        : undefined
                 };
             case 'ton-asset':
             case 'ton-asset-relayed': {
@@ -540,8 +545,9 @@ export const RelayedSendConfirm = <K extends string>({
     const feeLoading = !allFailed && (pending || !selected);
 
     // In picker mode the value line carries the fiat and the method name
-    // ("≈ $0.0015 · TON"), so there is no sub line; with a single method the
-    // row is the plain two-line amount + fiat like every other chain.
+    // ("≈ $0.0015 · TON"), so the sub line holds only a battery refund; with a
+    // single method the row is the plain two-line amount + fiat like every
+    // other chain.
     const fee = (
         <NetworkFeeValue
             loading={feeLoading}
@@ -591,7 +597,7 @@ export const RelayedSendConfirm = <K extends string>({
             {...props}
             feeLabel={pickerLabel ? t('send_network_fee') : t('transaction_fee')}
             fee={fee}
-            feeSub={canPick ? undefined : priced?.fiatText}
+            feeSub={priced?.refund ?? (canPick ? undefined : priced?.fiatText)}
             feeLoading={feeLoading}
             feeError={allFailed}
             estimating={pending}

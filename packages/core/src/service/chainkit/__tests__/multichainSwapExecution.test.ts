@@ -1,7 +1,16 @@
 /* eslint-disable import/no-extraneous-dependencies */
 import { describe, expect, it, vi } from 'vitest';
 
-import { resolveSwapFee } from '../multichainSwapExecution';
+import { isSwapFeeRepriced, resolveSwapFee } from '../multichainSwapExecution';
+
+describe('isSwapFeeRepriced', () => {
+    it('takes a fee up to half again above the confirmed one as drift', () => {
+        expect(isSwapFeeRepriced(100n, 90n)).toBe(false);
+        expect(isSwapFeeRepriced(100n, 150n)).toBe(false);
+        expect(isSwapFeeRepriced(100n, 151n)).toBe(true);
+        expect(isSwapFeeRepriced(0n, 1n)).toBe(true);
+    });
+});
 
 describe('resolveSwapFee', () => {
     const ok = <T>(value: T) => ({ value, error: null, isOk: true, isErr: false });

@@ -3,6 +3,7 @@ import { IStorage } from '../../Storage';
 import { UserIdentityService } from '../../user-identity';
 import { ChainKitSessionTokenProvider } from './chainKitClient';
 import { multichainApiOrigin } from '../multichainEndpoints';
+import { trimBuildVersion } from '../../utils/appVersion';
 import {
     base64Decode,
     base64Encode,
@@ -56,6 +57,19 @@ const devicesUrl = (route: 'challenge' | 'register' | 'refresh'): string =>
 
 const DEVICE_REGISTER_DOMAIN = 'keeper.device.register.v1';
 const DEVICE_REFRESH_DOMAIN = 'keeper.device.refresh.v1';
+
+const CLIENT_VERSION_MAX_LENGTH = 32;
+
+/**
+ * The version a refresh reports, so a device registered by an older build
+ * is re-ranked by the backend's version gates once the client updates.
+ * The backend answers 400 to `null` or to more than 32 characters, so a
+ * version that can't be sent is left out of the body.
+ */
+const refreshClientVersion = (clientVersion: string): string | undefined => {
+    const version = trimBuildVersion(clientVersion ?? '').trim();
+    return version && version.length <= CLIENT_VERSION_MAX_LENGTH ? version : undefined;
+};
 
 /** Renew this many ms before the JWT's declared expiry, matching iOS's leeway. */
 const EXPIRY_LEEWAY_MS = 60_000;
@@ -279,7 +293,8 @@ export class DeviceAuthService implements ChainKitSessionTokenProvider {
         const pair = await this.tokensRequest(devicesUrl('refresh'), {
             device_id: stored.deviceId,
             refresh_token: stored.refreshToken,
-            device_proof: proof
+            device_proof: proof,
+            client_version: refreshClientVersion(this.config.clientVersion)
         });
         return this.persist(pair);
     }

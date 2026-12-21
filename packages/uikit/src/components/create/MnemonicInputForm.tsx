@@ -1,6 +1,6 @@
 import { wordlist } from '@ton/crypto/dist/mnemonic/wordlist';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useAppSdk } from '../../hooks/appSdk';
+import { useAppSdk, useIsCapacitorApp } from '../../hooks/appSdk';
 import { useTranslation } from '../../hooks/translation';
 import { Button } from '../../primitives/Button';
 import { ModalFooter, ModalFooterPortal, useSetModalTopBarTitle } from '../../primitives/Modal';
@@ -10,6 +10,7 @@ import {
 } from '@tonkeeper/core/dist/service/mnemonicService';
 import { cn } from '../../libs/css';
 import { handleSubmit } from '../../libs/form';
+import { isTouchDevice } from '../../libs/web';
 import { useInputFocusScroll } from '../../hooks/keyboard/useInputFocusScroll';
 import { WordInput } from './WordInput';
 
@@ -97,6 +98,7 @@ export const MnemonicInputForm: FC<{
     const sdk = useAppSdk();
     const ref = useRef<HTMLDivElement>(null);
     const { t } = useTranslation();
+    const isCapacitorApp = useIsCapacitorApp();
 
     const [wordsNumber, setWordsNumber] = useState<12 | 24>(enableShortMnemonic ? 12 : 24);
     const [_mnemonic, setMnemonic] = useState<string[]>(Array(24).fill(''));
@@ -111,6 +113,14 @@ export const MnemonicInputForm: FC<{
     useEffect(() => {
         onIsDirtyChange?.(isDirty);
     }, [isDirty, onIsDirtyChange]);
+
+    // On a touch screen the focus would open the on-screen keyboard over the
+    // caption and the Paste button before the user asks for it.
+    useEffect(() => {
+        if (isCapacitorApp || isTouchDevice()) return;
+        const timer = setTimeout(() => focusInput(ref.current, 0), 30);
+        return () => clearTimeout(timer);
+    }, [isCapacitorApp]);
 
     const onChange = useCallback(
         (newValue: string, index: number, previousValue: string) => {

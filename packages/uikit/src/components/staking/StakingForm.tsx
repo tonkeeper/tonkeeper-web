@@ -14,6 +14,7 @@ import { StakingAmountInput } from './StakingAmountInput';
 import { StakingButton } from './StakingButton';
 import { StakingEarningsInfo } from './StakingEarningsInfo';
 import { StakingPoolSelector } from './StakingPoolSelector';
+import { StakingPoolNotice } from './StakingPoolNotice';
 import { Body3 } from '../Text';
 import { useTranslation } from '../../hooks/translation';
 import { PoolImplementationType } from '@tonkeeper/core/dist/tonApiV2';
@@ -91,14 +92,18 @@ export const StakingForm: FC<{ className?: string }> = ({ className }) => {
             </TopRow>
             <StakingEarningsInfo pool={pool} amount={amount} />
             <ButtonWrapper>
-                <StakingButton
-                    onClick={onConfirm}
-                    isLoading={isLoading || !!modalParams}
-                    amount={amount}
-                    pool={pool}
-                    poolError={poolsError}
-                    encodeError={encodeError}
-                />
+                {pool && !pool.verified ? (
+                    <StakingPoolNotice kind="deposit-blocked" />
+                ) : (
+                    <StakingButton
+                        onClick={onConfirm}
+                        isLoading={isLoading || !!modalParams}
+                        amount={amount}
+                        pool={pool}
+                        poolError={poolsError}
+                        encodeError={encodeError}
+                    />
+                )}
                 {pool?.implementation === PoolImplementationType.LiquidTf && (
                     <Notice>{t('staking_tonstakers_notice')}</Notice>
                 )}

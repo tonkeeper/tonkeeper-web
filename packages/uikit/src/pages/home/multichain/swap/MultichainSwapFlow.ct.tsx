@@ -120,7 +120,6 @@ screenshotEachMode('MultichainSwapAmountCard', () => (
             amount="12.5"
             onAmount={() => {}}
             onAsset={() => {}}
-            onMax={() => {}}
             balance="42.75"
             fiat="$37.14"
         />
@@ -135,9 +134,9 @@ screenshotEachMode('MultichainSwapAmountCard error', () => (
             amount="100"
             onAmount={() => {}}
             onAsset={() => {}}
-            onMax={() => {}}
             balance="42.75"
-            error="Not enough funds"
+            fiat="$297.10"
+            error
         />
     </div>
 ));
@@ -145,10 +144,9 @@ screenshotEachMode('MultichainSwapAmountCard error', () => (
 screenshotEachMode('MultichainSwapAmountCard no quote', () => (
     <div className="w-[358px] bg-backgroundPage p-4 md:w-[520px]">
         <MultichainSwapAmountCard
-            label="Receive"
+            label="You receive"
             asset={ton}
             amount=""
-            placeholder="No quote"
             onAsset={() => {}}
             balance="0"
             fiat="$0.00"
@@ -168,8 +166,20 @@ screenshotEachMode('MultichainSwapAmountCard receive', () => (
     </div>
 ));
 
-test('MultichainSwapAmountCard shows the wallet balance and MAX', async ({ mount }) => {
-    let maxClicked = false;
+screenshotEachMode('MultichainSwapAmountCard pending', () => (
+    <div className="w-[358px] bg-backgroundPage p-4 md:w-[520px]">
+        <MultichainSwapAmountCard
+            label="You receive"
+            asset={eth}
+            amount=""
+            onAsset={() => {}}
+            balance="0"
+            pending
+        />
+    </div>
+));
+
+test('MultichainSwapAmountCard shows the wallet balance', async ({ mount }) => {
     const component = await mount(
         <MultichainSwapAmountCard
             label="You send"
@@ -177,16 +187,12 @@ test('MultichainSwapAmountCard shows the wallet balance and MAX', async ({ mount
             amount="12.5"
             onAmount={() => {}}
             onAsset={() => {}}
-            onMax={() => {
-                maxClicked = true;
-            }}
             balance="42.75"
         />
     );
 
     await expect(component).toContainText('Balance: 42.75');
-    await component.getByRole('button', { name: 'MAX' }).click();
-    expect(maxClicked).toBe(true);
+    await expect(component.getByRole('button', { name: 'MAX' })).toHaveCount(0);
 });
 
 test('MultichainSwapAmountCard caps fraction digits at the asset decimals', async ({ mount }) => {
@@ -214,6 +220,21 @@ screenshotEachMode('MultichainSwapAssetPicker', () => (
         />
     </div>
 ));
+
+test('AssetPicker lists the asset picked on the other side', async ({ mount }) => {
+    const c = await mount(
+        <div className="flex h-[560px] w-[358px] flex-col">
+            <AssetPicker
+                assets={PICKER_ASSETS}
+                walletAssets={walletAssets}
+                counterpart={ton}
+                selected={eth}
+                onSelect={() => {}}
+            />
+        </div>
+    );
+    await expect(c.getByRole('button', { name: /^TON\b/ }).first()).toBeVisible();
+});
 
 test('AssetPicker marks the selected asset', async ({ mount }) => {
     const c = await mount(

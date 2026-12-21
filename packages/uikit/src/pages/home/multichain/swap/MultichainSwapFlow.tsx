@@ -14,6 +14,7 @@ import type {
     CrossSwapProviderErrorCode,
     CrossSwapQuotedRoute
 } from '@tonkeeper/core/dist/swapsApi';
+import { BRAND_CONFIG } from '@tonkeeper/core/dist/config/brand';
 import type { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
 import { FiatCurrencies } from '@tonkeeper/core/dist/entries/fiat';
 import { networksOfChains } from '@tonkeeper/core/dist/chains/multichain-chain-order';
@@ -26,7 +27,12 @@ import {
 import {
     swapCoinSpend,
     swapHasApproval,
-    swapMinimumReceiveAmount,
+    acceptedSwapTerms,
+    routeAsPrepared,
+    swapPriceChange,
+    SwapPriceChange,
+    SwapTerms,
+    swapTermsOf,
     SwapOperationRefusedError
 } from '@tonkeeper/core/dist/service/chainkit/multichainSwapOperation';
 
@@ -58,9 +64,8 @@ import { formatFiatCurrency } from '../../../../hooks/balance';
 import { useAppContext } from '../../../../hooks/appContext';
 import { useDebouncedValue } from '../../../../hooks/useDebouncedValue';
 import { useToast } from '../../../../hooks/useNotification';
+import { useIsFullWidthMode } from '../../../../hooks/useIsFullWidthMode';
 import { cn } from '../../../../libs/css';
-import { MultichainRoute } from '../../../../libs/routes';
-import { useNavigate } from '../../../../hooks/router/useNavigate';
 import {
     useCrossSwapConfig,
     useSwapPickerAssets,
@@ -73,7 +78,10 @@ import {
 } from '../../../../state/multichain/swap/useMultichainSwap';
 import { useMultichainWalletAssets } from '../../../../state/multichain/useMultichainWalletAssets';
 import { useActiveAccount } from '../../../../state/wallet';
-import { useMultichainSwapTonRelay } from '../../../../state/multichain/swap/useMultichainSwapTonRelay';
+import {
+    MultichainSwapFeeMethodType,
+    useMultichainSwapTonRelay
+} from '../../../../state/multichain/swap/useMultichainSwapTonRelay';
 import { useMultichainSwapEvmRelay } from '../../../../state/multichain/swap/useMultichainSwapEvmRelay';
 import { evmFeeKey } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessFees';
 import { useEvmFeeMethodView } from '../../../../components/transfer/multichain/useEvmFeeMethodView';
@@ -94,6 +102,8 @@ import {
 } from '../../../../components/transfer/multichain/SendFeeMethodSheet';
 import { AssetIcon } from '../../../../components/transfer/multichain/multichainSendShared';
 import { BatteryModal } from '../battery/BatteryModal';
+import { useBatteryBalance, useCanSeeBattery } from '../../../../state/battery';
+import { useIsOnIosReview } from '../../../../hooks/ios';
 import { SelectDropdown } from '../SelectPill';
 import {
     Button,
@@ -110,15 +120,14 @@ import IcSwapVertical16 from '../../../../icons/components/IcSwapVertical16';
 import IcExclamationmarkCircle16 from '../../../../icons/components/IcExclamationmarkCircle16';
 import IcExclamationmarkCircle28 from '../../../../icons/components/IcExclamationmarkCircle28';
 import IcDonemarkOutline28 from '../../../../icons/components/IcDonemarkOutline28';
-import IcArrowDown16 from '../../../../icons/components/IcArrowDown16';
 import IcChevronUp16 from '../../../../icons/components/IcChevronUp16';
 import IcChevronDown16 from '../../../../icons/components/IcChevronDown16';
-import IcSwap16 from '../../../../icons/components/IcSwap16';
-import IcCheckmarkCircle32 from '../../../../icons/components/IcCheckmarkCircle32';
 import IcExclamationmarkTriangle16 from '../../../../icons/components/IcExclamationmarkTriangle16';
 import IcExclamationmarkTriangle84 from '../../../../icons/components/IcExclamationmarkTriangle84';
 import IcExclamationmarkCircle84 from '../../../../icons/components/IcExclamationmarkCircle84';
-import IcBatteryFlash44 from '../../../../icons/components/IcBatteryFlash44';
+import IcFlash24 from '../../../../icons/components/IcFlash24';
+import IcBattery28 from '../../../../icons/components/IcBattery28';
+import IcChevronRight16 from '../../../../icons/components/IcChevronRight16';
 import { TokenImage } from '../TokenImage';
 import { TokenCell, TokenCellIcon } from '../TokenCell';
 import { MultichainHint } from '../MultichainHint';
@@ -126,8 +135,11 @@ import { isNativeRow, networkIcon, networkLabel, parseAssetIdHead } from '../mul
 import { ModalCenterError, ModalCenterState } from '../../../../components/shared/ModalCenterState';
 import { MagnifyingGlassLottie } from '../../../../components/lottie/MagnifyingGlassLottie';
 import { MultichainChainChips } from '../MultichainChainChips';
+import { SwapPresets } from './SwapPresets';
+import { presetAmount } from './swap-presets-utils';
+import { SwapAlert } from './SwapAlert';
 
-type Screen = 'form' | 'pick-source' | 'pick-destination' | 'confirm' | 'warning' | 'done';
+type Screen = 'form' | 'pick-source' | 'pick-destination' | 'details' | 'warning' | 'price-changed';
 
 /** The chain coin can't cover the fee plus the coin the swap sends; amounts carry the symbol. */
 interface CoinShortfall {
@@ -142,17 +154,14 @@ interface CoinShortfall {
 const FALLBACK_SLIPPAGE_OPTIONS_BPS = [10, 50, 100, 300];
 const FALLBACK_SLIPPAGE_DEFAULT_BPS = 100;
 
-// The Button primitive has no orange fill; the overrides mirror primaryRed's
-// lighter hover and darker disabled shades.
-const CONFIRM_WARNING_BUTTON_CLASS =
-    '!bg-accentOrange hover:enabled:brightness-110 disabled:brightness-75';
-
 type ValueDifferenceSeverity = 'none' | 'warning' | 'danger';
 
-// Same bands as iOS and Android: -3%…-5% inclusive warns, anything worse is
-// danger. Both ask for confirmation before the swap is signed.
+// A price impact from 3% up to 5% warns, worse than 5% is danger. Both ask for confirmation before the swap is signed.
 const valueDifferenceSeverity = (bps: number | undefined): ValueDifferenceSeverity =>
     bps === undefined || bps > -300 ? 'none' : bps < -500 ? 'danger' : 'warning';
+
+// A tapped Swap that a failure or a slow answer holds back is dropped after this long.
+const SWAP_TAP_LIFETIME_MS = 60_000;
 
 // iOS `MultichainSwapDefaultAssets`: the pair always starts as TON → ETH.
 const DEFAULT_SOURCE_ASSET_ID = 'ton/mainnet/coin';
@@ -318,13 +327,15 @@ export const MultichainSwapAmountCard: FC<{
     amount: string;
     onAmount?: (value: string) => void;
     onAsset: () => void;
-    onMax?: () => void;
     balance?: BigNumber.Value;
     fiat?: string;
-    error?: string;
-    /** Read-only cards only: shown in place of an empty amount, e.g. "No quote". */
-    placeholder?: string;
-}> = ({ label, asset, amount, onAmount, onAsset, onMax, balance, fiat, error, placeholder }) => {
+    /** A remark after the fiat value, e.g. the value difference; a tap explains it. */
+    fiatNote?: { text: string; accent: 'orange' | 'red'; onClick: () => void };
+    /** The amount is more than the wallet holds: the border and the balance turn red. */
+    error?: boolean;
+    /** The amount is on its way: the amount and the line under it are masked. */
+    pending?: boolean;
+}> = ({ label, asset, amount, onAmount, onAsset, balance, fiat, fiatNote, error, pending }) => {
     const { t } = useTranslation();
     const isSkeleton = useIsSkeleton();
     const mask = useSkeletonMask();
@@ -332,7 +343,7 @@ export const MultichainSwapAmountCard: FC<{
     return (
         <div
             className={cn(
-                'rounded-medium border-[1.5px] bg-fieldBackground px-4 py-3 [--tk-skeleton-fill:var(--tk-background-content-tint)]',
+                'rounded-medium border-[1.5px] bg-fieldBackground px-4 pb-4 pt-3 [--tk-skeleton-fill:var(--tk-background-content-tint)]',
                 error
                     ? 'border-fieldErrorBorder'
                     : focused
@@ -341,13 +352,17 @@ export const MultichainSwapAmountCard: FC<{
             )}
         >
             <div className="mb-1 text-body2 text-textSecondary">{label}</div>
-            <div className="flex items-center gap-3">
+            <div className="flex min-h-12 items-center gap-2 pb-1.5">
                 {isSkeleton ? (
                     <div className="min-w-0 flex-1">
                         <span
                             {...mask({ w: 100, h: 36, r: 'var(--tk-rounding-full)' })}
                             className="block h-10 w-[100px]"
                         />
+                    </div>
+                ) : pending ? (
+                    <div className="flex h-10 min-w-0 flex-1 items-center">
+                        <span className="block h-7 w-[120px] rounded-full bg-backgroundContentTint" />
                     </div>
                 ) : onAmount ? (
                     <input
@@ -369,39 +384,54 @@ export const MultichainSwapAmountCard: FC<{
                     <div
                         className={cn(
                             'min-w-0 flex-1 truncate text-num3',
-                            !amount && placeholder ? 'text-textSecondary' : 'text-textPrimary'
+                            amount ? 'text-textPrimary' : 'text-textTertiary'
                         )}
                     >
-                        {amount || placeholder || '0'}
+                        {amount || '0'}
                     </div>
                 )}
                 <AssetCapsule asset={asset} onClick={onAsset} />
             </div>
-            <div className="mt-1 flex min-h-5 items-center justify-between gap-3 text-body2">
-                <span
-                    {...mask({ w: 40 })}
-                    className={cn('truncate', error ? 'text-accentRed' : 'text-textSecondary')}
-                >
-                    {error ?? fiat ?? ''}
-                </span>
-                {balance !== undefined && (
-                    <span
-                        {...mask({ w: 170 })}
-                        className="flex shrink-0 items-center gap-2 text-textSecondary"
-                    >
-                        {t('swap_balance')}: {formatAmount(balance)}
-                        {onMax && !isSkeleton && (
-                            <button
-                                type="button"
-                                onClick={onMax}
-                                className="cursor-pointer text-label2 text-textAccent transition-opacity duration-100 hover:opacity-80"
-                            >
-                                {t('swap_max')}
-                            </button>
+            {pending ? (
+                <div className="mt-1 flex min-h-5 items-center justify-between gap-2">
+                    <span className="block h-4 w-14 rounded-full bg-backgroundContentTint" />
+                    <span className="block h-4 w-20 rounded-full bg-backgroundContentTint" />
+                </div>
+            ) : (
+                <div className="mt-1 flex min-h-5 items-center justify-between gap-2 text-body2">
+                    <span {...mask({ w: 40 })} className="truncate text-textSecondary">
+                        {fiat ?? ''}
+                        {fiat && fiatNote && (
+                            <>
+                                {' '}
+                                <button
+                                    type="button"
+                                    onClick={fiatNote.onClick}
+                                    className={cn(
+                                        'cursor-pointer underline decoration-dashed underline-offset-4 transition-opacity duration-100 hover:opacity-80',
+                                        fiatNote.accent === 'red'
+                                            ? 'text-accentRed'
+                                            : 'text-accentOrange'
+                                    )}
+                                >
+                                    {fiatNote.text}
+                                </button>
+                            </>
                         )}
                     </span>
-                )}
-            </div>
+                    {balance !== undefined && (
+                        <span
+                            {...mask({ w: 170 })}
+                            className={cn(
+                                'shrink-0',
+                                error ? 'text-accentRed' : 'text-textSecondary'
+                            )}
+                        >
+                            {t('swap_balance')}: {formatAmount(balance)}
+                        </span>
+                    )}
+                </div>
+            )}
         </div>
     );
 };
@@ -486,7 +516,14 @@ export const AssetPicker: FC<{
     // isn't reported as a missing asset.
     const { filtered, nothingToSpend } = useMemo(() => {
         const candidates = (searching ? searchResults ?? [] : assets).filter(asset => {
-            if (counterpart && !isPairAllowed(asset, counterpart)) return false;
+            // The other side's asset stays in the list: picking it swaps the two sides.
+            if (
+                counterpart &&
+                !isSameAssetId(asset.assetId, counterpart.assetId) &&
+                !isPairAllowed(asset, counterpart)
+            ) {
+                return false;
+            }
             // Results kept from the previous chain's search stay out until
             // the new chain's arrive.
             return chain === 'all' || networkCode(asset) === chain;
@@ -719,7 +756,7 @@ export const ValueDifferenceRow: FC<{ label: string; bps: number; children?: Rea
 
 const batteryFeeIcon = (
     <FeeMethodBatteryIcon>
-        <IcBatteryFlash44 />
+        <IcFlash24 />
     </FeeMethodBatteryIcon>
 );
 
@@ -822,6 +859,20 @@ const formatEstimatedTime = (t: Translation, route: CrossSwapQuotedRoute): strin
     return seconds < 60
         ? t('multichain_swap_estimated_time_sec', { time: Math.ceil(seconds) })
         : t('multichain_swap_estimated_time_min', { time: Math.ceil(seconds / 60) });
+};
+
+const useOnline = (): boolean => {
+    const [online, setOnline] = useState(() => navigator.onLine);
+    useEffect(() => {
+        const update = () => setOnline(navigator.onLine);
+        window.addEventListener('online', update);
+        window.addEventListener('offline', update);
+        return () => {
+            window.removeEventListener('online', update);
+            window.removeEventListener('offline', update);
+        };
+    }, []);
+    return online;
 };
 
 export interface MultichainSwapFlowProps {
@@ -959,6 +1010,16 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     const [slippageBps, setSlippageBps] = useState(FALLBACK_SLIPPAGE_DEFAULT_BPS);
     const [unlimitedApproval, setUnlimitedApproval] = useState(false);
     const [rateInverted, setRateInverted] = useState(false);
+    const [swapRequested, setSwapRequested] = useState(false);
+    const [autoSend, setAutoSend] = useState(false);
+    const [retrying, setRetrying] = useState(false);
+    // Counts the swaps asked for: a retry that answers after the amount or the
+    // pair changed, or the flow closed, belongs to a swap that is gone.
+    const swapGeneration = useRef(0);
+    // What the quote the user tapped Swap on gives and takes.
+    const tappedTerms = useRef<SwapTerms>();
+    const quotedFee = useRef<bigint>();
+    const [priceChange, setPriceChange] = useState<SwapPriceChange>();
     const [feeSheetOpen, setFeeSheetOpen] = useState(false);
     const [batteryOpen, setBatteryOpen] = useState(false);
     // The side and the amount settle together: typing on the other side must
@@ -1033,7 +1094,10 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
 
     useEffect(() => {
         if (isOpen) return;
+        swapGeneration.current += 1;
         setScreen('form');
+        setSwapRequested(false);
+        setAutoSend(false);
         setAmount('');
         setInputSide('source');
         setLastSwitch(undefined);
@@ -1068,6 +1132,15 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         }
     }, [inputSide, canEditReceive]);
 
+    const confirming =
+        swapRequested || screen === 'details' || screen === 'warning' || screen === 'price-changed';
+    // A new amount, pair or direction is a new swap: the tapped Swap is dropped.
+    useEffect(() => {
+        swapGeneration.current += 1;
+        setSwapRequested(false);
+        setAutoSend(false);
+    }, [amount, inputSide, source, destination]);
+
     const sourceWallet = walletAssetOf(source);
     const sourceBalance = walletBalance(sourceWallet);
     const typedAsset = outputMode ? destination : source;
@@ -1085,7 +1158,9 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         ...(outputMode ? { destinationAmount: inputUnits } : { sourceAmount: inputUnits }),
         slippageBps,
         isMax: !outputMode && maxFill !== undefined && debouncedAmount === maxFill,
-        paused: screen === 'done'
+        // An alert asks about one route: the quote holds still until it is
+        // answered, so the route signed is the one the alert showed.
+        paused: screen === 'warning' || screen === 'price-changed'
     });
     // Emptying the amount disables the query, but `keepPreviousData` still
     // hands back the last route — which would leave the receive card and the
@@ -1100,9 +1175,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // a tab that sat in the background, the last quote is masked until the
     // refetch on return replaces it.
     const route =
-        (screen === 'confirm' || screen === 'warning') &&
-        liveRoute &&
-        new Date(liveRoute.dateExpire).getTime() <= Date.now()
+        confirming && liveRoute && new Date(liveRoute.dateExpire).getTime() <= Date.now()
             ? undefined
             : liveRoute;
     // The base units of the source the quote prices: typed, or the route's own
@@ -1211,8 +1284,23 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     const approvalMode = unlimitedApproval
         ? CrossSwapApprovalMode.Max
         : CrossSwapApprovalMode.Exact;
-    const confirming = screen === 'confirm' || screen === 'warning';
-    const prepared = usePrepareCrossSwap(route, approvalMode, confirming);
+    const [relayFeeType, setRelayFeeType] = useState<MultichainSwapFeeMethodType>();
+    // The swap is prepared as soon as a quote the wallet can pay stands, so the
+    // fee is on screen and Swap sends in one tap. A Battery-paid swap is
+    // prepared to send its unspent gas back to the battery.
+    const prepareOn =
+        confirming ||
+        (screen === 'form' && !!liveRoute && inputSettled && !insufficient && !belowMinimum);
+    const prepared = usePrepareCrossSwap(
+        route,
+        approvalMode,
+        prepareOn,
+        relayFeeType === 'battery'
+    );
+    // The aggregator may reprice when it builds the transaction: what is
+    // signed is the route as prepared, and that is what the checks read.
+    const preparedRoute = route ? routeAsPrepared(route, prepared.data) : undefined;
+    const preparedTerms = preparedRoute ? swapTermsOf(preparedRoute) : undefined;
     // A TON jetton swap is priced and sent through the legacy TON senders,
     // which is what lets Battery pay its fee, and so is a TON route split over
     // several messages, which chain-kit can't sign as one transaction; every
@@ -1229,7 +1317,10 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         unlimitedApproval,
         spendLimit,
         tonBalance: nativeTon ? new BigNumber(nativeTon.balance) : undefined,
-        enabled: confirming
+        authoriseBattery: screen === 'details',
+        selectedType: relayFeeType,
+        setSelectedType: setRelayFeeType,
+        enabled: prepareOn
     });
     const estimation = useEstimateCrossSwap({
         sourceAsset: source,
@@ -1239,7 +1330,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         unlimitedApproval,
         spendLimit,
         isMax,
-        enabled: confirming && !relay.relayed
+        enabled: prepareOn && !relay.relayed
     });
     const evm = useMultichainSwapEvmRelay({
         source,
@@ -1252,7 +1343,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         coinBalance: sourceNative ? BigInt(new BigNumber(sourceNative.balance).toFixed(0)) : 0n,
         coinSpend: source ? swapCoinSpend(source, prepared.data) : undefined,
         sourceUnits: units ? BigInt(route?.maximumSourceAmount ?? units) : undefined,
-        enabled: confirming && !relay.relayed
+        enabled: prepareOn && !relay.relayed
     });
     // The relayer pays the chain: the coin estimate and the coin shortfall say nothing then.
     const evmRelayerPays = evm.relayed && !!evm.selected && evm.selected.kind !== 'coin';
@@ -1283,7 +1374,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     refetchPreparedRef.current = prepared.refetch;
     const prepareRetryCount = useRef(0);
     useEffect(() => {
-        if (!confirming || prepared.data) {
+        if (!prepareOn || prepared.data) {
             prepareRetryCount.current = 0;
             return;
         }
@@ -1300,7 +1391,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             void refetchQuoteRef.current().then(() => refetchPreparedRef.current());
         }, delay);
         return () => clearTimeout(timer);
-    }, [confirming, prepared.data, prepared.isError, prepared.error, prepared.errorUpdatedAt]);
+    }, [prepareOn, prepared.data, prepared.isError, prepared.error, prepared.errorUpdatedAt]);
 
     // A quote that settles without a route while confirming:
     // - after a slippage pick on this step, the pick is reverted, as on iOS,
@@ -1341,6 +1432,8 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         }
         if (quote.isError ? isPairNotAllowedError(quote.error) : quote.isFetched) {
             setScreen('form');
+            setSwapRequested(false);
+            setAutoSend(false);
         }
     }, [
         confirming,
@@ -1357,10 +1450,12 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
 
     const pickAsset = (asset: CrossSwapAsset, kind: 'source' | 'destination') => {
         if (kind === 'source') {
-            if (destination?.assetId === asset.assetId) setDestination(source);
+            if (destination && isSameAssetId(destination.assetId, asset.assetId)) {
+                setDestination(source);
+            }
             setSource(asset);
         } else {
-            if (source?.assetId === asset.assetId) setSource(destination);
+            if (source && isSameAssetId(source.assetId, asset.assetId)) setSource(destination);
             setDestination(asset);
         }
         setScreen('form');
@@ -1369,32 +1464,29 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
 
     const swapAssets = () => {
         if (!source || !destination) return;
-        // The typed amount keeps its token: it moves to the other side with it,
-        // and the quote follows. Pairs that can't be quoted by output keep the
-        // receive side read-only, so there the quote's receive amount moves over.
-        if (canEditReceive) {
-            setSource(destination);
-            setDestination(source);
-            setInputSide(inputSide === 'source' ? 'destination' : 'source');
-            setLastSwitch(undefined);
-            return;
-        }
+        // Each amount moves with its token, as in the native apps: what was
+        // being received becomes the amount to send, and the new pair is quoted
+        // for it. With no quote to move across the sent amount stays in place.
         // Switching straight back restores what was typed rather than the
         // quote's receive amount, which is net of fees and slippage and would
         // shrink the amount on every round trip.
+        const sent = outputMode ? sendAmount : amount;
+        const received = outputMode ? amount : receiveValue?.toFixed() ?? '';
         const isSwitchBack =
+            !outputMode &&
             lastSwitch?.sourceId === source.assetId &&
             lastSwitch.destinationId === destination.assetId &&
             lastSwitch.amount === amount;
-        const next = isSwitchBack ? lastSwitch.replaced : receiveValue?.toFixed() ?? '';
+        const next = isSwitchBack ? lastSwitch.replaced : received || sent;
         setSource(destination);
         setDestination(source);
+        setInputSide('source');
         setAmount(next);
         setLastSwitch({
             sourceId: destination.assetId,
             destinationId: source.assetId,
             amount: next,
-            replaced: amount
+            replaced: sent
         });
     };
 
@@ -1467,7 +1559,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                 amount: new BigNumber(sendAmount || 0).toNumber(),
                 fee_asset: analyticsRoute.fee_asset
             });
-            setScreen('done');
+            onClose();
         };
         if (relaySelected?.estimation && relay.payload) {
             relay.send.mutate(
@@ -1485,7 +1577,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             );
             return;
         }
-        if (evmRelayerPays && evm.selected && evm.calls) {
+        if (evmRelayerPays && evm.selected && evm.request) {
             evm.send.mutate(
                 {
                     sourceAsset: source,
@@ -1493,13 +1585,15 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                     routeId: prepared.data.routeId,
                     providerRouteId: prepared.data.providerRouteId,
                     route,
-                    calls: evm.calls,
-                    method: evm.selected
+                    request: evm.request,
+                    method: evm.selected,
+                    coinFee: evm.usable.find(m => m.kind === 'coin')?.fee
                 },
                 { onSuccess: onSent, onError: onFailed }
             );
             return;
         }
+        if (!estimation.data) return;
         execute.mutate(
             {
                 sourceAsset: source,
@@ -1508,7 +1602,12 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                 route,
                 unlimitedApproval,
                 spendLimit,
-                isMax
+                isMax,
+                // The fee the tap saw; a later, lower estimate tightens it.
+                confirmedFee:
+                    quotedFee.current !== undefined && quotedFee.current < estimation.data.feeAmount
+                        ? quotedFee.current
+                        : estimation.data.feeAmount
             },
             { onSuccess: onSent, onError: onFailed }
         );
@@ -1616,7 +1715,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         estimation.isFetching ||
         relay.pending ||
         evm.pending;
-    const retryConfirm = () => {
+    const retryConfirm = async () => {
         if (swapFinal) return;
         const preparedFailed = prepared.isError;
         const estimationFailed = estimation.isError || feeUnestimated;
@@ -1624,17 +1723,17 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         execute.reset();
         relay.send.reset();
         evm.send.reset();
-        void quote.refetch().then(() => {
-            if (preparedFailed) void refetchPreparedRef.current();
-            else if (estimationFailed) void estimation.refetch();
-            else if (relayFailed) {
-                relay.refetchAll();
-                evm.refetchAll();
-            }
-        });
+        await quote.refetch();
+        if (preparedFailed) await refetchPreparedRef.current();
+        else if (estimationFailed) await estimation.refetch();
+        else if (relayFailed) {
+            relay.refetchAll();
+            evm.refetchAll();
+        }
     };
 
-    const valueDifferenceBps = route?.valueDifferenceBps;
+    const valueDifferenceBps = preparedRoute?.valueDifferenceBps;
+    const [valueDifferenceInfoOpen, setValueDifferenceInfoOpen] = useState(false);
     const severity = valueDifferenceSeverity(valueDifferenceBps);
     // The quote keeps refreshing behind the confirm screen, so every confirm
     // is checked against the route it would send, like the natives' swipe.
@@ -1648,7 +1747,11 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // The failure line and Try Again live on the confirm screen, and so does
     // the wait for a fresh route once the warned one has expired.
     useEffect(() => {
-        if (screen === 'warning' && (confirmFailed || !route)) setScreen('confirm');
+        if ((screen === 'warning' || screen === 'price-changed') && (confirmFailed || !route)) {
+            setScreen('form');
+            setAutoSend(false);
+            if (!confirmFailed) setSwapRequested(false);
+        }
     }, [screen, confirmFailed, route]);
 
     // The approval mode only matters when the prepared swap approves a token
@@ -1658,12 +1761,12 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // answer is kept until a new plan arrives.
     const [approvalRequired, setApprovalRequired] = useState(false);
     useEffect(() => {
-        if (!confirming) {
+        if (!prepareOn) {
             setApprovalRequired(false);
         } else if (prepared.data) {
             setApprovalRequired(swapHasApproval(prepared.data));
         }
-    }, [confirming, prepared.data]);
+    }, [prepareOn, prepared.data]);
     const canContinue =
         !!source &&
         !!destination &&
@@ -1688,6 +1791,14 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                   }`
                 : `1 ${source.symbol} ≈ ${formatAmount(rateValue)} ${destination.symbol}`
             : '—';
+    // Before an amount there is no quote: the pair's rate by the wallet's own
+    // prices, an approximation the quoted rate then replaces.
+    const marketRate =
+        source && destination && sourceWallet?.price?.gt(0) && destinationWallet?.price?.gt(0)
+            ? `1 ${source.symbol} ≈ ${formatAmount(
+                  sourceWallet.price.div(destinationWallet.price)
+              )} ${destination.symbol}`
+            : undefined;
     const feeLoading = !estimation.data && (estimation.isLoading || prepared.isLoading);
     const fee =
         estimation.data && !feeUnestimated
@@ -1707,35 +1818,122 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
           (evmRelayerPays || (!!estimation.data && !nativeFeeShort))
         : !!estimation.data && !nativeFeeShort;
 
+    // The swap as prepared against the quote the user tapped Swap on, by the
+    // native apps' rule.
+    const findPriceChange = (): SwapPriceChange | undefined => {
+        const tapped = tappedTerms.current;
+        if (!tapped || !preparedTerms) return undefined;
+        return swapPriceChange(tapped, preparedTerms, outputMode);
+    };
+    // Every way to the signature passes here, so nothing noticeably worse
+    // than what was tapped is signed without being asked again.
+    const sendIfPriceHolds = (send: () => void) => {
+        const change = findPriceChange();
+        if (change) {
+            setPriceChange(change);
+            setScreen('price-changed');
+            return;
+        }
+        send();
+    };
+    const proceed = () => sendIfPriceHolds(onConfirm);
+    const proceedRef = useRef(proceed);
+    proceedRef.current = proceed;
+    const onSwapTap = () => {
+        if (analyticsPair) swapAnalytics.click(analyticsPair);
+        tappedTerms.current = route ? swapTermsOf(route) : undefined;
+        quotedFee.current = estimation.data?.feeAmount;
+        setSwapRequested(true);
+        setAutoSend(true);
+    };
+    const cancelSwap = () => {
+        swapGeneration.current += 1;
+        setScreen('form');
+        setSwapRequested(false);
+        setAutoSend(false);
+    };
+    // One tap on Swap: the send waits for the prepared swap and its fee, then goes.
+    useEffect(() => {
+        if (!autoSend) return;
+        if (coinShortfall) {
+            setAutoSend(false);
+            setSwapRequested(false);
+            return;
+        }
+        if (swapFinal) {
+            setAutoSend(false);
+            return;
+        }
+        // A failure ends the attempt, as in the native apps: nothing is sent
+        // when the failed step recovers on its own, only on Try Again.
+        if (confirmFailed) {
+            setAutoSend(false);
+            return;
+        }
+        if (!route || !prepared.data || !feeReady || quoteRefreshing || sending || insufficient) {
+            return;
+        }
+        setAutoSend(false);
+        proceedRef.current();
+    }, [
+        autoSend,
+        confirmFailed,
+        coinShortfall,
+        swapFinal,
+        route,
+        prepared.data,
+        feeReady,
+        quoteRefreshing,
+        sending,
+        insufficient
+    ]);
+    // A tap that could not send in time is not kept for later: the swap
+    // would go out long after the user asked for it.
+    useEffect(() => {
+        if (!autoSend) return undefined;
+        const timer = setTimeout(() => {
+            setAutoSend(false);
+            setSwapRequested(false);
+        }, SWAP_TAP_LIFETIME_MS);
+        return () => clearTimeout(timer);
+    }, [autoSend]);
+    // A failure that clears on its own, with no Try Again behind it, leaves
+    // no attempt to wait for: the button goes back to Swap.
+    const wasFailed = useRef(false);
+    useEffect(() => {
+        if (confirmFailed) {
+            wasFailed.current = true;
+            return;
+        }
+        if (!wasFailed.current || retrying) return;
+        wasFailed.current = false;
+        if (!autoSend && !sending) setSwapRequested(false);
+    }, [confirmFailed, retrying, autoSend, sending]);
+    const online = useOnline();
+
     const feeText = useFeeTextFormatter();
     const evmView = useEvmFeeMethodView(
         source ? parseAssetIdHead(swapAssetWalletId(source.assetId)).network : ''
     );
     const addFunds = useLeaveForAddFunds(onClose);
-    // As on iOS, the shortfall sheet opens once per visit to the confirm
-    // step. It keeps the figures it opened with, so a re-prepare behind it
-    // doesn't blink it shut.
+    // The shortfall sheet opens once per visit to the confirm step, and only
+    // when no fee method can pay: a short coin balance is no dead end while
+    // the Battery or a fee token covers the fee, or while the methods are
+    // still priced or none is picked yet. It keeps the figures it opened
+    // with, so a re-prepare behind it doesn't blink it shut.
+    const feeMethodMayPay =
+        evm.relayed &&
+        (evm.pending ||
+            (evm.usable.length > 0 && !evm.selected) ||
+            evm.usable.some(m => !m.insufficient && m.available));
     const [shownShortfall, setShownShortfall] = useState<CoinShortfall | null>();
     useEffect(() => {
         if (!confirming) setShownShortfall(undefined);
-        else if (coinShortfall && shownShortfall === undefined) setShownShortfall(coinShortfall);
-    }, [confirming, coinShortfall, shownShortfall]);
+        else if (coinShortfall && !feeMethodMayPay && shownShortfall === undefined) {
+            setShownShortfall(coinShortfall);
+        }
+    }, [confirming, coinShortfall, feeMethodMayPay, shownShortfall]);
 
-    // Once the done state has played out the flow closes and History opens,
-    // where the swap shows up pending. The callbacks are read through a ref
-    // so the parent re-render triggered by the post-swap balance refetch
-    // doesn't restart the timer.
-    const navigate = useNavigate();
-    const leaveForHistory = useRef(() => {});
-    leaveForHistory.current = () => {
-        onClose();
-        navigate(MultichainRoute.history);
-    };
-    useEffect(() => {
-        if (screen !== 'done') return undefined;
-        const handle = window.setTimeout(() => leaveForHistory.current(), 1800);
-        return () => window.clearTimeout(handle);
-    }, [screen]);
     const relayFee = relay.selected?.estimation
         ? feeText(relay.selected.estimation.fee)
         : undefined;
@@ -1763,8 +1961,11 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                 batteryFeeIcon
             ) : nativeTon ? (
                 <AssetIcon asset={nativeTon} size={44} withChainBadge={false} />
-            ) : null,
-            title: battery ? t('battery_title') : nativeTon?.symbol ?? '',
+            ) : (
+                // A wallet with no coin at all lists no coin row to draw from.
+                <img src={BRAND_CONFIG.coinIcon} alt="" className="size-11 rounded-full" />
+            ),
+            title: battery ? t('battery_title') : nativeTon?.symbol ?? BRAND_CONFIG.coinSymbol,
             subtitle:
                 !parts && estimate.insufficient ? (
                     t('send_screen_steps_amount_insufficient_balance')
@@ -1786,9 +1987,10 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                       label: t('battery_recharge_by_crypto_title'),
                       onClick: () => setBatteryOpen(true)
                   }
-                : nativeTon
-                ? { label: t('wallet_add_funds'), onClick: () => addFunds(nativeTon.assetId) }
-                : undefined
+                : {
+                      label: t('wallet_add_funds'),
+                      onClick: () => addFunds(nativeTon?.assetId ?? 'ton/mainnet/coin')
+                  }
         };
     });
     const evmParts = evm.selected ? evmView.partsOf(evm.selected) : undefined;
@@ -1825,8 +2027,8 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                     : undefined
         };
     });
-    const minimumReceived = route ? swapMinimumReceiveAmount(route, prepared.data) : undefined;
-    const minimumReceivedLoading = !route || (confirming && prepared.isLoading);
+    const minimumReceived = preparedRoute?.minimumDestinationAmount;
+    const minimumReceivedLoading = !route || (prepareOn && prepared.isLoading);
     const minimumReceivedFiat =
         destinationPrice && minimumReceived && destination
             ? formatFiatCurrency(
@@ -1837,18 +2039,214 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
               )
             : undefined;
 
-    // Back from the background or behind a failed refresh, the confirm step
-    // masks every quoted figure instead of showing a price it can't stand by.
-    const quoteMask = useSkeletonMask(!route);
-
+    const isFullWidth = useIsFullWidthMode();
     const title =
         screen === 'pick-source' || screen === 'pick-destination'
             ? t('send_choose_asset_title')
-            : screen === 'confirm' || screen === 'done'
-            ? t('multichain_swap_confirm')
-            : screen === 'warning'
+            : screen === 'details'
+            ? t(isFullWidth ? 'multichain_swap_settings_title' : 'multichain_swap_pricing_details')
+            : screen === 'warning' || screen === 'price-changed'
             ? undefined
             : t('swap_title');
+
+    const feeSummary = relay.relayed
+        ? relay.selected?.estimation
+            ? relayFee?.amount
+            : undefined
+        : evm.relayed
+        ? evm.selected
+            ? evmParts?.amount
+            : undefined
+        : estimation.data && !feeUnestimated
+        ? fee
+        : undefined;
+    // A query that is off reports itself as loading, so the fee counts as on its way only while it is priced.
+    const feeSummaryLoading =
+        !feeSummary &&
+        prepareOn &&
+        (relay.relayed
+            ? relay.estimates.some(e => e.isLoading)
+            : evm.relayed
+            ? evm.pending
+            : feeLoading);
+    const batteryFee = relay.relayed
+        ? relay.selected?.method.type === 'battery'
+        : evm.relayed && evm.selected?.kind === 'battery';
+    const batteryShort = relay.relayed
+        ? relay.selected?.method.type === 'battery' && !!relay.selected.insufficient
+        : evm.relayed && evm.selected?.kind === 'battery' && !!evm.selected.insufficient;
+    const hasAmount = !!amount && new BigNumber(amount).gt(0);
+    const canSeeBattery = useCanSeeBattery();
+    const isOnIosReview = useIsOnIosReview();
+    const batteryBalance = useBatteryBalance();
+    // A wallet that never authorised the relayer has no balance record: it has no charges.
+    const batteryEmpty =
+        batteryBalance.data !== undefined &&
+        (batteryBalance.data === null || batteryBalance.data.batteryUnitsBalance.lte(0));
+    const showBatteryPromo = canSeeBattery && !isOnIosReview && batteryEmpty;
+    const [batteryPromoOpen, setBatteryPromoOpen] = useState(false);
+
+    // What the Swap button says: the first thing that stands in the way, or Swap.
+    const swapState = ((): {
+        label: string;
+        enabled: boolean;
+        busy?: boolean;
+        action: () => void;
+    } => {
+        const blocked = (label: string) => ({ label, enabled: false, action: () => undefined });
+        if (!source || !destination) return blocked(t('swap_title'));
+        if (!online) return blocked(t('swap_title'));
+        if (!hasAmount) return blocked(t('multichain_swap_enter_amount'));
+        if (belowMinimum && minimumAmount !== undefined) {
+            return blocked(
+                t('multichain_swap_minimum_amount', {
+                    amount: formatAmount(minimumAmount, { unit: source.symbol })
+                })
+            );
+        }
+        if (insufficient) return blocked(t('send_screen_steps_amount_insufficient_balance'));
+        if (quoteUnavailable) return blocked(t('swap_title'));
+        if (quoteBusy || !route) return blocked(t('swap_title'));
+        if (swapFinal) return { label: t('close'), enabled: true, action: onClose };
+        if (swapRequested && confirmFailed) {
+            return {
+                label: t('try_again'),
+                enabled: !confirmRetryBusy && !retrying,
+                // The tap is armed once the failed step was asked again, so
+                // the failure it retries does not end the new attempt.
+                // A send that failed may still have gone out, so after it
+                // the swap is only made ready again: sending takes a new tap.
+                action: () => {
+                    const generation = swapGeneration.current;
+                    const sendAttempted = !!(execute.error || relay.send.error || evm.send.error);
+                    quotedFee.current = undefined;
+                    setRetrying(true);
+                    void retryConfirm().then(
+                        () => {
+                            if (swapGeneration.current === generation) {
+                                if (sendAttempted) setSwapRequested(false);
+                                else setAutoSend(true);
+                            }
+                            setRetrying(false);
+                        },
+                        () => setRetrying(false)
+                    );
+                }
+            };
+        }
+        if (coinShortfall) {
+            return {
+                label: t('multichain_swap_insufficient_fee_token', {
+                    symbol: coinShortfall.symbol
+                }),
+                enabled: !swapRequested,
+                action: onSwapTap
+            };
+        }
+        if (swapRequested) {
+            return {
+                label: t('multichain_swap_confirming'),
+                enabled: false,
+                busy: true,
+                action: () => undefined
+            };
+        }
+        // The fee is on screen before Swap can be tapped. A pricing that failed
+        // still takes the tap: it leads to Try Again.
+        return {
+            label: t('swap_title'),
+            enabled: canContinue && (feeReady || confirmFailed),
+            action: onSwapTap
+        };
+    })();
+    const swapLabel = swapState.label;
+    const swapEnabled = swapState.enabled;
+    const swapBusy = !!swapState.busy;
+    const swapAction = swapState.action;
+
+    const swapButton = (action: () => void) => (
+        <Button
+            variant="primaryBlue"
+            size="large"
+            fullWidth
+            loading={swapBusy}
+            disabled={!swapEnabled}
+            onClick={action}
+        >
+            {swapLabel}
+        </Button>
+    );
+
+    const sendFailed = swapRequested && confirmFailed;
+    const pricingRow = (
+        <div className="flex min-h-9 flex-col items-center justify-center gap-0.5 text-body2 text-textSecondary">
+            {!online ? (
+                <span className="text-accentRed">{t('multichain_swap_offline')}</span>
+            ) : !hasAmount && showBatteryPromo ? (
+                <button
+                    type="button"
+                    onClick={() => setBatteryPromoOpen(true)}
+                    className="flex cursor-pointer items-center gap-1.5 text-accentBlue transition-opacity duration-100 hover:opacity-80"
+                >
+                    <IcBattery28 className="size-4" />
+                    {t('multichain_swap_battery_promo')}
+                    <IcChevronRight16 className="size-4" />
+                </button>
+            ) : !hasAmount && marketRate ? (
+                <span>{marketRate}</span>
+            ) : (quoteBusy || (!!route && feeSummaryLoading)) && hasAmount ? (
+                <span className="flex items-center gap-2">
+                    <Loader size="small" />
+                    {t('multichain_swap_quote_fetching')}
+                </span>
+            ) : quoteUnavailable && hasAmount ? (
+                <span className="flex items-center gap-1.5 text-center text-accentRed">
+                    <IcExclamationmarkCircle16 className="size-4 shrink-0" />
+                    {quoteUnavailableMessage}
+                </span>
+            ) : sendFailed ? (
+                <span className="text-center text-accentRed">
+                    {quoteRefreshFailed && !sendError
+                        ? t('multichain_swap_quote_refresh_failed')
+                        : sendErrorKey
+                        ? t(sendErrorKey)
+                        : sendFailureText(
+                              sendError,
+                              estimation.data && {
+                                  symbol: estimation.data.feeSymbol,
+                                  decimals: estimation.data.feeDecimals
+                              }
+                          )}
+                </span>
+            ) : route && hasAmount ? (
+                <button
+                    type="button"
+                    onClick={() => setScreen('details')}
+                    className="flex cursor-pointer items-center gap-1.5 transition-colors duration-100 hover:text-textPrimary"
+                >
+                    {isFullWidth ? (
+                        <>
+                            {batteryFee && <IcBattery28 className="size-4" />}
+                            {feeSummary
+                                ? batteryFee
+                                    ? `${t('send_network_fee')}: ${feeSummary}`
+                                    : `${t('send_network_fee')} ≈ ${feeSummary.replace(
+                                          /^≈\s*/,
+                                          ''
+                                      )}`
+                                : t('multichain_swap_settings_title')}
+                        </>
+                    ) : (
+                        <>
+                            {`${t('swap_slippage')} ${formatPercent(slippageBps / 100)}`}
+                            {feeSummary && ` · ${t('send_network_fee')} ${feeSummary}`}
+                        </>
+                    )}
+                    <IcChevronRight16 className="size-4" />
+                </button>
+            ) : null}
+        </div>
+    );
 
     return (
         <Modal
@@ -1857,10 +2255,10 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             onBack={
                 screen === 'pick-source' || screen === 'pick-destination'
                     ? () => setScreen('form')
-                    : screen === 'confirm'
+                    : screen === 'details'
                     ? () => setScreen('form')
-                    : screen === 'warning'
-                    ? () => setScreen('confirm')
+                    : screen === 'warning' || screen === 'price-changed'
+                    ? cancelSwap
                     : undefined
             }
             topBarTitle={title}
@@ -1890,7 +2288,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                             <div className="flex flex-col">
                                 <div className="relative flex flex-col gap-2">
                                     <MultichainSwapAmountCard
-                                        label={t('swap_send')}
+                                        label={t('multichain_swap_you_send')}
                                         asset={PLACEHOLDER_SWAP_ASSET}
                                         amount=""
                                         onAsset={() => undefined}
@@ -1902,7 +2300,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                         className="absolute left-1/2 top-[calc(50%-20px)] z-10 block size-10 -translate-x-1/2 rounded-full bg-buttonTertiaryBackground"
                                     />
                                     <MultichainSwapAmountCard
-                                        label={t('swap_receive')}
+                                        label={t('multichain_swap_you_receive')}
                                         asset={PLACEHOLDER_SWAP_ASSET}
                                         amount=""
                                         onAsset={() => undefined}
@@ -1916,10 +2314,10 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                             </div>
                         </SkeletonScope>
                     ) : (
-                        <div className="flex flex-col">
+                        <div className="flex flex-col gap-3">
                             <div className="relative flex flex-col gap-2">
                                 <MultichainSwapAmountCard
-                                    label={t('swap_send')}
+                                    label={t('multichain_swap_you_send')}
                                     asset={source}
                                     amount={
                                         outputMode
@@ -1933,14 +2331,9 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                         setAmount(value);
                                     }}
                                     onAsset={() => setScreen('pick-source')}
-                                    onMax={sourceBalance.gt(0) ? setMaxAmount : undefined}
                                     balance={sourceBalance}
                                     fiat={sourceFiat ?? formatFiatCurrency(fiat, 0)}
-                                    error={
-                                        insufficient && !belowMinimum
-                                            ? t('swap_not_enough_funds')
-                                            : undefined
-                                    }
+                                    error={insufficient && !belowMinimum}
                                 />
                                 <button
                                     type="button"
@@ -1951,7 +2344,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                     <IcSwapVertical16 className="size-4" />
                                 </button>
                                 <MultichainSwapAmountCard
-                                    label={t('swap_receive')}
+                                    label={t('multichain_swap_you_receive')}
                                     asset={destination}
                                     amount={
                                         outputMode
@@ -1970,71 +2363,74 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                               }
                                             : undefined
                                     }
-                                    placeholder={
-                                        quoteUnavailable && !outputMode
-                                            ? t('multichain_swap_no_quote')
-                                            : undefined
-                                    }
+                                    pending={quoteBusy && hasAmount && !outputMode}
                                     onAsset={() => setScreen('pick-destination')}
                                     balance={destinationBalance}
                                     fiat={destinationFiat ?? formatFiatCurrency(fiat, 0)}
+                                    fiatNote={
+                                        destinationFiat &&
+                                        severity !== 'none' &&
+                                        valueDifferenceBps !== undefined
+                                            ? {
+                                                  text: `(${formatPercent(
+                                                      valueDifferenceBps / 100,
+                                                      {
+                                                          signed: true
+                                                      }
+                                                  )})`,
+                                                  accent: severity === 'danger' ? 'red' : 'orange',
+                                                  onClick: () => setValueDifferenceInfoOpen(true)
+                                              }
+                                            : undefined
+                                    }
                                 />
                             </div>
-                            {/* Rate line, following the native apps: empty until
-                                an amount is entered, the fetching notice while a
-                                quote is in flight, the failure reason when no
-                                quote came back, and the invertible rate once one
-                                lands. The row holds its height either way so the
-                                footer doesn't shift. */}
-                            <div className="flex min-h-5 items-center justify-center py-3 text-body2 text-textSecondary">
-                                {quoteBusy ? (
-                                    <span className="flex items-center gap-1.5">
-                                        {t('multichain_swap_quote_fetching')}
-                                        <Loader size="small" />
-                                    </span>
-                                ) : quoteUnavailable ? (
-                                    <span className="text-center text-accentRed">
-                                        {quoteUnavailableMessage}
-                                    </span>
-                                ) : (
-                                    rateValue && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setRateInverted(inverted => !inverted)}
-                                            className="flex cursor-pointer items-center gap-2 transition-colors duration-100 hover:text-textPrimary"
-                                        >
-                                            {rate}
-                                            <IcSwap16 className="size-4" />
-                                        </button>
-                                    )
-                                )}
-                            </div>
+                            <SwapPresets
+                                disabled={sourceBalance.lte(0)}
+                                onPercent={percent => {
+                                    setInputSide('source');
+                                    setMaxFill(undefined);
+                                    setAmount(
+                                        presetAmount(sourceBalance, percent, source.decimals)
+                                    );
+                                }}
+                                onMax={setMaxAmount}
+                            />
+                            {pricingRow}
                         </div>
                     )}
                     <ModalFooterPortal>
-                        <ModalFooter>
-                            <Button
-                                variant="primaryBlue"
-                                size="large"
-                                fullWidth
-                                disabled={!canContinue}
-                                onClick={() => {
-                                    if (analyticsPair) swapAnalytics.click(analyticsPair);
-                                    setScreen('confirm');
-                                }}
-                            >
-                                {outputMode && insufficient && !belowMinimum
-                                    ? t('swap_not_enough_funds')
-                                    : belowMinimum && source && minimumAmount !== undefined
-                                    ? t('multichain_swap_minimum_amount', {
-                                          amount: formatAmount(minimumAmount, {
-                                              unit: source.symbol
-                                          })
-                                      })
-                                    : t('continue')}
-                            </Button>
-                        </ModalFooter>
+                        <ModalFooter>{swapButton(swapAction)}</ModalFooter>
                     </ModalFooterPortal>
+                    <Modal
+                        isOpen={isOpen && valueDifferenceInfoOpen}
+                        onClose={() => setValueDifferenceInfoOpen(false)}
+                        variant="alert"
+                        heading={t('multichain_swap_value_difference')}
+                        subheading={t('multichain_swap_value_difference_high_body')}
+                    >
+                        <ModalFooterPortal>
+                            <ModalFooter>
+                                <Button
+                                    variant="secondary"
+                                    size="large"
+                                    fullWidth
+                                    onClick={() => setValueDifferenceInfoOpen(false)}
+                                >
+                                    {t('ok')}
+                                </Button>
+                            </ModalFooter>
+                        </ModalFooterPortal>
+                    </Modal>
+                    <BatteryModal
+                        isOpen={isOpen && batteryPromoOpen}
+                        onClose={() => setBatteryPromoOpen(false)}
+                        afterClose={() => {
+                            void batteryBalance.refetch();
+                        }}
+                        from="wallet"
+                        layered
+                    />
                 </div>
             )}
 
@@ -2065,74 +2461,29 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                 />
             )}
 
-            {(screen === 'confirm' || screen === 'done') && source && destination && (
+            {screen === 'details' && source && destination && (
                 <div className="flex flex-1 flex-col">
-                    <div className="relative flex flex-col gap-2">
-                        <div className="flex min-h-[78px] items-center gap-3 rounded-medium bg-buttonSecondaryBackground px-4">
-                            <SwapAssetImage asset={source} />
-                            <div>
-                                <div className="text-body2 text-textSecondary">
-                                    {t('swap_send')}
-                                </div>
-                                <div className="text-num3 text-textPrimary">
-                                    {formatAmount(sendAmount, { unit: source.symbol, exact: true })}
-                                </div>
-                            </div>
-                        </div>
-                        <div className="flex min-h-[78px] items-center gap-3 rounded-medium bg-buttonSecondaryBackground px-4">
-                            <SwapAssetImage asset={destination} />
-                            <div>
-                                <div className="text-body2 text-textSecondary">
-                                    {t('swap_receive')}
-                                </div>
-                                <div
-                                    {...quoteMask({ w: 100 })}
-                                    className="text-num3 text-textPrimary"
-                                >
-                                    {receiveAmount} {destination.symbol}
-                                </div>
-                            </div>
-                        </div>
-                        <span className="absolute right-10 top-[calc(50%-20px)] flex size-10 items-center justify-center rounded-full bg-buttonTertiaryBackground text-buttonTertiaryForeground">
-                            <IcArrowDown16 className="size-4" />
-                        </span>
-                    </div>
-
                     {/* No overflow-hidden: the hint bubbles extend above the card. */}
-                    <div className="mt-2 rounded-medium bg-backgroundContent [--tk-skeleton-fill:var(--tk-background-content-tint)]">
+                    <div className="rounded-medium bg-backgroundContent [--tk-skeleton-fill:var(--tk-background-content-tint)]">
                         <DetailRow
                             label={t('multichain_swap_rate')}
-                            value={rate}
+                            value={
+                                <button
+                                    type="button"
+                                    onClick={() => setRateInverted(inverted => !inverted)}
+                                    className="cursor-pointer transition-colors duration-100 hover:text-textSecondary"
+                                >
+                                    {rate}
+                                </button>
+                            }
                             loading={!route}
                             trailing={
-                                screen === 'confirm' && (
-                                    <QuoteRefreshRing
-                                        key={`${quote.dataUpdatedAt}-${quote.errorUpdatedAt}`}
-                                        fetching={quote.isFetching}
-                                    />
-                                )
+                                <QuoteRefreshRing
+                                    key={`${quote.dataUpdatedAt}-${quote.errorUpdatedAt}`}
+                                    fetching={quote.isFetching}
+                                />
                             }
                         />
-                        <DetailRow
-                            label={t('swap_slippage')}
-                            value={
-                                screen === 'confirm' ? (
-                                    <SlippageSelect
-                                        label={t('swap_slippage')}
-                                        valueBps={slippageBps}
-                                        optionsBps={slippageOptionsBps}
-                                        onChange={selectConfirmSlippage}
-                                    />
-                                ) : (
-                                    formatPercent(slippageBps / 100)
-                                )
-                            }
-                        >
-                            <MultichainHint
-                                label={t('swap_slippage')}
-                                text={t('swap_slippage_description')}
-                            />
-                        </DetailRow>
                         <DetailRow
                             label={t('swap_minimum_received')}
                             value={
@@ -2156,6 +2507,22 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                 />
                             </ValueDifferenceRow>
                         )}
+                        <DetailRow
+                            label={t('swap_slippage')}
+                            value={
+                                <SlippageSelect
+                                    label={t('swap_slippage')}
+                                    valueBps={slippageBps}
+                                    optionsBps={slippageOptionsBps}
+                                    onChange={selectConfirmSlippage}
+                                />
+                            }
+                        >
+                            <MultichainHint
+                                label={t('swap_slippage')}
+                                text={t('swap_slippage_description')}
+                            />
+                        </DetailRow>
                         {relay.relayed ? (
                             <DetailRow
                                 label={t('send_network_fee')}
@@ -2171,11 +2538,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                             relay.canPick ? relayFee?.row.value : relayFee?.amount
                                         }
                                         unit={relay.canPick ? relayFee?.row.unit : undefined}
-                                        onChange={
-                                            relay.canPick && screen === 'confirm'
-                                                ? openFeePicker
-                                                : undefined
-                                        }
+                                        onChange={relay.canPick ? openFeePicker : undefined}
                                     />
                                 }
                                 description={relayFeeDescription}
@@ -2194,11 +2557,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                         onRetry={evm.refetchAll}
                                         value={evm.canPick ? evmParts?.row.value : evmParts?.amount}
                                         unit={evm.canPick ? evmParts?.row.unit : undefined}
-                                        onChange={
-                                            evm.canPick && screen === 'confirm'
-                                                ? openEvmFeePicker
-                                                : undefined
-                                        }
+                                        onChange={evm.canPick ? openEvmFeePicker : undefined}
                                     />
                                 }
                                 description={evmFeeDescription}
@@ -2221,6 +2580,23 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                 descriptionAccent={nativeFeeShort ? 'red' : undefined}
                             />
                         )}
+                        {route?.gasReserve &&
+                            isSameAssetId(route.gasReserve.asset, source.assetId) && (
+                                <DetailRow
+                                    label={t('multichain_swap_temporary_reserve')}
+                                    value={formatAmount(
+                                        new BigNumber(route.gasReserve.amount).shiftedBy(
+                                            -source.decimals
+                                        ),
+                                        { unit: source.symbol }
+                                    )}
+                                >
+                                    <MultichainHint
+                                        label={t('multichain_swap_temporary_reserve')}
+                                        text={t('multichain_swap_temporary_reserve_info')}
+                                    />
+                                </DetailRow>
+                            )}
                     </div>
 
                     {relay.relayed && (
@@ -2261,18 +2637,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                         </>
                     )}
 
-                    {shownShortfall && (
-                        <InsufficientFundsSheet
-                            isOpen={isOpen && screen === 'confirm'}
-                            onClose={() => setShownShortfall(null)}
-                            required={shownShortfall.required}
-                            balance={shownShortfall.balance}
-                            buySymbol={shownShortfall.symbol}
-                            onBuy={() => addFunds(shownShortfall.assetId)}
-                        />
-                    )}
-
-                    {screen === 'confirm' && approvalRequired && (
+                    {approvalRequired && (
                         <div className="mt-auto flex items-center justify-center gap-1 pb-3 pt-6 text-textSecondary">
                             <Checkbox
                                 checked={unlimitedApproval}
@@ -2294,113 +2659,116 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                         </div>
                     )}
 
-                    {screen === 'confirm' && confirmFailed && (
-                        <div className="pb-2 text-center text-body2 text-accentRed">
-                            {quoteRefreshFailed && !sendError
-                                ? t('multichain_swap_quote_refresh_failed')
-                                : sendErrorKey
-                                ? t(sendErrorKey)
-                                : sendFailureText(sendError)}
-                        </div>
-                    )}
-
                     <ModalFooterPortal>
                         <ModalFooter>
-                            {screen === 'done' ? (
-                                <div className="flex h-14 items-center justify-center gap-2 text-label2 text-accentGreen">
-                                    <IcCheckmarkCircle32 className="size-8" />
-                                    {t('send_done')}
-                                </div>
-                            ) : swapFinal ? (
-                                // The swap may be on chain: it is not offered again.
-                                <Button
-                                    variant="secondary"
-                                    size="large"
-                                    fullWidth
-                                    onClick={onClose}
-                                >
-                                    {t('close')}
-                                </Button>
-                            ) : confirmFailed ? (
-                                // A failed prepare/estimate/execute unlocks a
-                                // retry that refreshes the quote and fee behind
-                                // it, instead of freezing the confirm control.
+                            {batteryShort ? (
                                 <Button
                                     variant="primaryBlue"
                                     size="large"
                                     fullWidth
-                                    loading={confirmRetryBusy}
-                                    onClick={retryConfirm}
+                                    onClick={() => setBatteryOpen(true)}
                                 >
-                                    {t('try_again')}
+                                    {t('multichain_swap_top_up_battery')}
                                 </Button>
                             ) : (
-                                <Button
-                                    variant={severity === 'danger' ? 'primaryRed' : 'primaryBlue'}
-                                    size="large"
-                                    fullWidth
-                                    loading={sending}
-                                    disabled={
-                                        !prepared.data ||
-                                        !feeReady ||
-                                        sending ||
-                                        insufficient ||
-                                        quoteRefreshing
-                                    }
-                                    className={
-                                        severity === 'warning'
-                                            ? CONFIRM_WARNING_BUTTON_CLASS
-                                            : undefined
-                                    }
-                                    onClick={onConfirm}
-                                >
-                                    {t('confirm')}
-                                </Button>
+                                // The form shows the progress and the failure of a send.
+                                swapButton(() => {
+                                    setScreen('form');
+                                    swapAction();
+                                })
                             )}
                         </ModalFooter>
                     </ModalFooterPortal>
                 </div>
             )}
 
+            {shownShortfall && (
+                <InsufficientFundsSheet
+                    isOpen={isOpen && (screen === 'form' || screen === 'details')}
+                    onClose={() => setShownShortfall(null)}
+                    required={shownShortfall.required}
+                    balance={shownShortfall.balance}
+                    buySymbol={shownShortfall.symbol}
+                    onBuy={() => addFunds(shownShortfall.assetId)}
+                />
+            )}
+
             {screen === 'warning' && (
-                <div className="flex flex-1 flex-col items-center justify-center text-center">
-                    {severity === 'danger' ? (
+                <SwapAlert
+                    icon={
+                        severity === 'danger' ? (
+                            <IcExclamationmarkTriangle84 className="mb-5 size-[84px] text-accentRed" />
+                        ) : (
+                            <IcExclamationmarkCircle84 className="mb-5 size-[84px] text-accentOrange" />
+                        )
+                    }
+                    title={t('multichain_swap_value_difference')}
+                    body={t('multichain_swap_value_difference_high_body')}
+                    primaryLabel={t('multichain_swap_value_difference_high_action')}
+                    secondaryLabel={t('multichain_swap_back')}
+                    primaryLoading={sending}
+                    primaryDisabled={quoteRefreshing || !prepared.data || !feeReady || insufficient}
+                    onPrimary={() => sendIfPriceHolds(performSwap)}
+                    onSecondary={cancelSwap}
+                />
+            )}
+
+            {screen === 'price-changed' && destination && (
+                <SwapAlert
+                    icon={
                         <IcExclamationmarkTriangle84 className="mb-5 size-[84px] text-accentRed" />
-                    ) : (
-                        <IcExclamationmarkCircle84 className="mb-5 size-[84px] text-accentOrange" />
-                    )}
-                    <h2 className="text-h2 text-textPrimary">
-                        {t('multichain_swap_value_difference_high_title')}
-                    </h2>
-                    <p className="mt-2 max-w-[360px] text-body1 text-textSecondary">
-                        {t('multichain_swap_value_difference_high_body')}
-                    </p>
-                    <ModalFooterPortal>
-                        <ModalFooter>
-                            <Button
-                                variant="secondary"
-                                size="large"
-                                fullWidth
-                                loading={sending}
-                                disabled={quoteRefreshing}
-                                className={
-                                    severity === 'danger' ? 'text-accentRed' : 'text-accentOrange'
-                                }
-                                onClick={performSwap}
-                            >
-                                {t('multichain_swap_value_difference_high_action')}
-                            </Button>
-                            <Button
-                                variant="secondary"
-                                size="large"
-                                fullWidth
-                                onClick={() => setScreen('confirm')}
-                            >
-                                {t('multichain_swap_back')}
-                            </Button>
-                        </ModalFooter>
-                    </ModalFooterPortal>
-                </div>
+                    }
+                    title={t('multichain_swap_price_changed_title')}
+                    body={(() => {
+                        const before = tappedTerms.current ?? preparedTerms;
+                        const now = preparedTerms ?? before;
+                        if (!before || !now) return '';
+                        const amounts = (key: keyof SwapTerms, asset: CrossSwapAsset) => ({
+                            amount: `${formatUnits(now[key].toString(), asset.decimals)} ${
+                                asset.symbol
+                            }`,
+                            previous: `${formatUnits(before[key].toString(), asset.decimals)} ${
+                                asset.symbol
+                            }`
+                        });
+                        if (priceChange === 'minimum') {
+                            return t(
+                                'multichain_swap_price_changed_body_minimum',
+                                amounts('minimum', destination)
+                            );
+                        }
+                        if (priceChange === 'pay' && source) {
+                            return t(
+                                'multichain_swap_price_changed_body_pay',
+                                amounts('spend', source)
+                            );
+                        }
+                        return t(
+                            'multichain_swap_price_changed_body',
+                            amounts('receive', destination)
+                        );
+                    })()}
+                    primaryLabel={t('multichain_swap_price_changed_action')}
+                    secondaryLabel={t('multichain_swap_back')}
+                    primaryLoading={sending}
+                    primaryDisabled={
+                        quoteRefreshing || !route || !prepared.data || !feeReady || insufficient
+                    }
+                    onPrimary={() => {
+                        // The accepted price is the new reference. Only an accepted
+                        // minimum takes the prepared one with it: after another
+                        // change the minimum is still held to the quote's.
+                        if (tappedTerms.current && preparedTerms && priceChange) {
+                            tappedTerms.current = acceptedSwapTerms(
+                                tappedTerms.current,
+                                preparedTerms,
+                                priceChange
+                            );
+                        }
+                        proceed();
+                    }}
+                    onSecondary={cancelSwap}
+                />
             )}
         </Modal>
     );

@@ -31,6 +31,7 @@ import { ModalCenterError } from '../../../components/shared/ModalCenterState';
 import IcExclamationmarkCircle28 from '../../../icons/components/IcExclamationmarkCircle28';
 import IcSliders16 from '../../../icons/components/IcSliders16';
 import { HomeBanners } from './HomeBanners';
+import { SwapInProgressPill } from './swap/SwapInProgressPill';
 import { HomePerpsShelf } from './perps/HomePerpsShelf';
 import { FinishSetupSection } from './FinishSetupSection';
 import { HomeMultichainAddress } from './HomeMultichainAddress';
@@ -169,6 +170,8 @@ export const HomeMultichain: FC<{ compact?: boolean }> = ({ compact = false }) =
                     compact && 'gap-4 pb-8'
                 )}
             >
+                {/* Compact: the negative margin takes back the column gap this zero-height row adds. */}
+                <SwapInProgressPill className={compact ? '-mb-4' : undefined} />
                 {!compact && (
                     // The balance's 44/56 style is above the shared type scale,
                     // and its 28/12 surround is measured from that 56px box.

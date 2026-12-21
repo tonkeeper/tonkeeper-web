@@ -32,7 +32,8 @@ import {
 import {
     estimateMultichainSwap,
     executeMultichainSwap,
-    MultichainSwapEstimation
+    MultichainSwapEstimation,
+    SwapFeeRepricedError
 } from '@tonkeeper/core/dist/service/chainkit/multichainSwapExecution';
 import { multichainApiWalletCredentials } from '@tonkeeper/core/dist/service/chainkit/walletAuthService';
 import {
@@ -339,18 +340,26 @@ export const useCrossSwapQuote = (args: CrossSwapQuoteArgs) => {
     );
 };
 
-/** The operation a route is signed as, prepared for the approval mode the user picked. */
+/** The operation a route is signed as, for the approval mode and fee payer the user picked. */
 export const usePrepareCrossSwap = (
     route: CrossSwapQuotedRoute | undefined,
     approvalMode: (typeof CrossSwapApprovalMode)[keyof typeof CrossSwapApprovalMode],
-    enabled: boolean
+    enabled: boolean,
+    batteryPaysGas = false
 ) => {
     const { baseUrl, queryParams } = useSwapsConfig();
     const sdk = useAppSdk();
     const account = useActiveAccount();
     const walletId = multichainApiWalletCredentials(account)?.walletId;
     return useQuery<CrossSwapPrepared, Error>(
-        [QueryKey.crossSwapPrepare, baseUrl, walletId, route?.routeId, approvalMode],
+        [
+            QueryKey.crossSwapPrepare,
+            baseUrl,
+            walletId,
+            route?.routeId,
+            approvalMode,
+            batteryPaysGas
+        ],
         async () =>
             prepareCrossSwapRoute(
                 baseUrl,
@@ -358,7 +367,8 @@ export const usePrepareCrossSwap = (
                 approvalMode,
                 queryParams,
                 walletId,
-                await sdk.userIdentity.getPersistentUserId()
+                await sdk.userIdentity.getPersistentUserId(),
+                batteryPaysGas
             ),
         { enabled: enabled && !!baseUrl && !!route, retry: false }
     );
@@ -526,6 +536,8 @@ export const useExecuteCrossSwap = () => {
             /** The most of the source asset, in base units, the user agreed to pay. */
             spendLimit: bigint;
             isMax?: boolean;
+            /** The fee on screen when the swap was sent, in its smallest unit; a higher one at signing is not signed. */
+            confirmedFee: bigint;
         }
     >(async args => {
         if (!addresses || account.type !== 'multichain') {
@@ -536,12 +548,20 @@ export const useExecuteCrossSwap = () => {
             throw new Error('Multichain swap requires a mnemonic account');
         }
         const sourceAddress = swapWalletAddress(args.sourceAsset.chainId, addresses);
-        const result = await executeMultichainSwap({
-            ...args,
-            sourceAddress,
-            destinationAddress: swapWalletAddress(args.destinationAsset.chainId, addresses),
-            mnemonic: secret.mnemonic
-        });
+        let result;
+        try {
+            result = await executeMultichainSwap({
+                ...args,
+                sourceAddress,
+                destinationAddress: swapWalletAddress(args.destinationAsset.chainId, addresses),
+                mnemonic: secret.mnemonic
+            });
+        } catch (error) {
+            if (error instanceof SwapFeeRepricedError) {
+                void client.invalidateQueries(anyOfKeysParts(QueryKey.estimate));
+            }
+            throw error;
+        }
 
         // Every broadcast leg (approval + swap) lands on the source chain.
         reportPendingSwap(client, account, {

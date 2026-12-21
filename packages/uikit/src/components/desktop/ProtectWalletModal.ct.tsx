@@ -15,6 +15,9 @@ import { KeychainProfileHarness, RequestPasswordButton } from './ProtectWalletMo
 //     so, a password check that seals them closes it, one that does not
 //     keeps it open with a retry; it cannot be put off before a check, and
 //     "Later" appears only after a check that left some;
+//   - on a tablet the same step also offers to sign out of all wallets,
+//     behind a warning and the backup acknowledgement, with a way back;
+//     when a biometry check can replace the password, only that is offered;
 //   - a password from an earlier version that had Touch ID on can be
 //     replaced after a Touch ID check, which then offers the phrases.
 
@@ -213,6 +216,76 @@ test('secrets waiting to be sealed: "Later" appears after a check that left some
 
     await dialog.getByRole('button', { name: 'Later' }).click();
     await expect(dialog).toHaveCount(0);
+});
+
+test('secrets waiting to be sealed: desktop does not offer to sign out', async ({
+    mount,
+    page
+}) => {
+    await mount(
+        <KeychainProfileHarness security={{ password: true, encryptionPending: true }}>
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('strengthening the protection of your wallets');
+    await expect(dialog.getByRole('button', { name: "I don't remember the password" })).toHaveCount(
+        0
+    );
+});
+
+test('secrets waiting to be sealed: a tablet can only seal or sign out of all wallets', async ({
+    mount,
+    page
+}) => {
+    await mount(
+        <KeychainProfileHarness
+            security={{ password: true, encryptionPending: true }}
+            targetEnv="tablet"
+        >
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('button', { name: 'Later' })).toHaveCount(0);
+
+    await dialog.getByRole('button', { name: "I don't remember the password" }).click();
+    await expect(dialog).toContainText('Sign out of all wallets?');
+    await expect(dialog.getByText('Back up now')).toHaveCount(0);
+
+    const signOut = dialog.getByRole('button', { name: 'Sign Out of all Accounts' });
+    await expect(signOut).toBeDisabled();
+    await dialog.getByRole('checkbox').first().click();
+    await expect(signOut).toBeEnabled();
+
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    await expect(dialog).toContainText('Sign out of all wallets?');
+
+    await dialog.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(dialog).toContainText('strengthening the protection of your wallets');
+});
+
+test('secrets waiting to be sealed: a tablet with a biometry reset does not offer to sign out', async ({
+    mount,
+    page
+}) => {
+    await mount(
+        <KeychainProfileHarness
+            security={{ password: true, encryptionPending: true, passwordResetWithBiometry: true }}
+            targetEnv="tablet"
+            touchId
+        >
+            <ProtectWalletModal />
+        </KeychainProfileHarness>
+    );
+    const dialog = page.getByRole('dialog');
+    await expect(
+        dialog.getByRole('button', { name: 'Forgot your password? Use Face ID / Touch ID' })
+    ).toBeVisible();
+    await expect(dialog.getByRole('button', { name: "I don't remember the password" })).toHaveCount(
+        0
+    );
 });
 
 test('secrets waiting to be sealed: Touch ID from an earlier version sets a new password', async ({

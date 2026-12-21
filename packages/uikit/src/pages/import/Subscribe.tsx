@@ -2,7 +2,6 @@ import { MnemonicType } from '@tonkeeper/core/dist/entries/password';
 import { TonContract } from '@tonkeeper/core/dist/entries/wallet';
 import React, { FC, Suspense } from 'react';
 
-import { LaterButton } from '../../components/BackButton';
 import { NotificationIcon } from '../../components/lottie/LottieIcons';
 import { ModalFooter, ModalFooterPortal } from '../../primitives/Modal';
 import { useIsFullWidthMode } from '../../hooks/useIsFullWidthMode';
@@ -17,8 +16,8 @@ const ProNotificationsIcon = React.lazy(() => import('./ProNotificationsIcon'));
 /**
  * Create-flow "Enable push notifications" step. Centered hero (lottie
  * icon on mobile, branded SVG on full-width) with a call to action; the
- * user can skip via `LaterButton` on mobile or via the modal close
- * action on desktop.
+ * user can skip via the "Later" footer button on mobile or via the modal
+ * close action on desktop.
  *
  * The CTA renders through `ModalFooterPortal` so it docks to
  * the modal sheet's bottom safe-area instead of floating with the
@@ -42,7 +41,6 @@ export const Subscribe: FC<{
 
     return (
         <>
-            {!isFullWidthMode && <LaterButton skip={onDone} />}
             <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
                 {isFullWidthMode ? (
                     <Suspense>
@@ -76,6 +74,11 @@ export const Subscribe: FC<{
                     >
                         {t('reminder_notifications_enable_button')}
                     </Button>
+                    {!isFullWidthMode && (
+                        <Button size="large" variant="secondary" fullWidth onClick={onDone}>
+                            {t('reminder_notifications_later_button')}
+                        </Button>
+                    )}
                 </ModalFooter>
             </ModalFooterPortal>
         </>

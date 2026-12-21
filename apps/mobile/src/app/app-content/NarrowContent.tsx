@@ -1,4 +1,12 @@
-import { ComponentProps, FC, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+    ComponentProps,
+    FC,
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState
+} from 'react';
 import { Account } from '@tonkeeper/core/dist/entries/account';
 import { Route, Switch, useHistory, useLocation, useParams } from 'react-router-dom';
 import { useWindowsScroll } from '@tonkeeper/uikit/dist/components/Body';
@@ -88,6 +96,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { MobileProPin } from '@tonkeeper/uikit/dist/components/mobile-pro/pin/MobileProPin';
 import { useTranslation } from 'react-i18next';
 import { useAppSdk } from '@tonkeeper/uikit/dist/hooks/appSdk';
+import { ForgotPinWithBiometry } from '../components/ForgotPinWithBiometry';
 import { useRealtimeUpdatesInvalidation } from '@tonkeeper/uikit/dist/hooks/realtime';
 import { Button } from '@tonkeeper/uikit';
 import { MobileDappBrowserController } from '../components/dapp-browser/MobileDappBrowserController';
@@ -151,12 +160,17 @@ const NarrowContentBody: FC<{
     useDebuggingTools();
     useRealtimeUpdatesInvalidation();
 
-    const { password } = useKeychainSecuritySettings();
+    const { password, encryptionPending } = useKeychainSecuritySettings();
     const accountQuery = useActiveAccountQuery();
+    // Secrets stored by an earlier version are sealed by one PIN check, so it
+    // comes first. A check that still leaves work behind lets the user in.
+    const [sealingChecked, setSealingChecked] = useState(false);
+    const needsSealing = !!activeAccount && !!password && !!encryptionPending && !sealingChecked;
     const { pathname } = useLocation();
 
-    if (lock) {
-        return <NarrowContentInitialPagesLock />;
+    // With no wallet there is no PIN to check and nothing to guard.
+    if ((lock && !!activeAccount) || needsSealing) {
+        return <NarrowContentInitialPagesLock onUnlock={() => setSealingChecked(true)} />;
     }
 
     if (!activeAccount || !password || !accountQuery.data) {
@@ -255,6 +269,12 @@ const NarrowContentMultichainRouting: FC = () => {
                     </Route>
                 </Switch>
             </div>
+            {/* The scroll container starts under the status bar, so this strip
+                keeps scrolled content from showing through above a sticky header. */}
+            <div
+                aria-hidden
+                className="pointer-events-none fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-backgroundPage"
+            />
             <MultichainBackgroundElements />
             <MobileDappBrowserController />
         </>
@@ -275,10 +295,21 @@ const UnlockPageStyled = styled.div`
     }
 `;
 
-const NarrowContentInitialPagesLock = () => {
+const NarrowContentInitialPagesLock: FC<{ onUnlock: () => void }> = ({ onUnlock }) => {
     const { t } = useTranslation();
     const { biometry } = useKeychainSecuritySettings();
     const sdk = useAppSdk();
+
+    const onUnlockRef = useRef(onUnlock);
+    onUnlockRef.current = onUnlock;
+    // The first PIN check can turn biometry on; the screen stays a moment
+    // longer and must not then ask for Face ID too.
+    const isUnlockedRef = useRef(false);
+    const unlock = useCallback(() => {
+        isUnlockedRef.current = true;
+        onUnlockRef.current();
+        setTimeout(() => sdk.uiEvents.emit('unlock'), 200);
+    }, [sdk.uiEvents]);
     const [faceIdValidation, setFaceIdValidation] = useState<'success' | 'error' | undefined>();
 
     useEffect(() => {
@@ -286,19 +317,19 @@ const NarrowContentInitialPagesLock = () => {
     }, []);
 
     useEffect(() => {
-        if (biometry) {
+        if (biometry && !isUnlockedRef.current) {
             sdk.keychain
                 ?.securityCheck('biometry')
                 .then(() => {
                     setFaceIdValidation('success');
-                    setTimeout(() => sdk.uiEvents.emit('unlock'), 200);
+                    unlock();
                 })
                 .catch(() => {
                     setFaceIdValidation('error');
                     setTimeout(() => setFaceIdValidation(undefined), 200);
                 });
         }
-    }, [biometry, sdk.keychain, sdk.uiEvents]);
+    }, [biometry, sdk.keychain, unlock]);
 
     const { mutateAsync: mutateLogOut } = useMutateDeleteAll();
     const accounts = useAccountsState();
@@ -323,14 +354,13 @@ const NarrowContentInitialPagesLock = () => {
             <Button secondary onClick={onLogOut}>
                 {t('settings_reset')}
             </Button>
+            <ForgotPinWithBiometry onReset={unlock} />
             <MobileProPin
                 title={t('enter_password')}
                 validated={faceIdValidation}
                 onSubmit={async v => {
                     if (await sdk.keychain!.checkPassword(v)) {
-                        setTimeout(() => {
-                            sdk.uiEvents.emit('unlock');
-                        }, 200);
+                        unlock();
                         return true;
                     } else {
                         return false;

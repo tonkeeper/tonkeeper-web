@@ -8,13 +8,14 @@ import { Address, beginCell, internal, MessageRelaxed, SendMode, toNano } from '
 import { WalletContractV5R1 } from '@ton/ton/dist/wallets/WalletContractV5R1';
 import { ISender } from './ISender';
 import { JettonEncoder } from '../encoder/jetton-encoder';
-import { AccountEvent } from '../../../tonApiV2';
+import { AccountEvent, Action } from '../../../tonApiV2';
 import { Configuration, DefaultApi, EmulationApi, ResponseError } from '../../../batteryApi';
 import { NotEnoughGaslessBalanceError } from '../../../errors/NotEnoughGaslessBalanceError';
 import { TonAsset, tonAssetAddressToString } from '../../../entries/crypto/asset/ton-asset';
 import { AssetAmount } from '../../../entries/crypto/asset/asset-amount';
 import { withHttpErrorBody } from '../../../utils/httpError';
 import { TonEstimation } from '../../../entries/send';
+import { rememberRelayerMessageHash } from './sent-message-hash';
 
 const GASLESS_OP_CODE = 0x878da6e3;
 
@@ -22,6 +23,13 @@ const commissionTransferAmount = toNano(0.1);
 
 /** The battery prices the message set it is shown; the fee transfer in it must not be empty. */
 const estimationCommission = 1n;
+
+export const FEE_ACTION_NAME = 'Fee';
+
+const isJettonTransferTo = (action: Action, address: Address) =>
+    action.type === 'JettonTransfer' &&
+    !!action.jettonTransfer?.recipient &&
+    Address.parse(action.jettonTransfer.recipient.address).equals(address);
 
 /**
  * Pays the network fee of a jetton transfer in the jetton itself through the Battery relayer, as the
@@ -81,10 +89,11 @@ export class GaslessMessageSender implements ISender {
         const external = await this.toExternal(outgoing, this.confirmedCommission);
 
         try {
-            await new DefaultApi(this.api.batteryApi).sendMessage({
+            const response = await new DefaultApi(this.api.batteryApi).sendMessageRaw({
                 xTonConnectAuth: this.config.authToken,
                 sendMessageRequest: { boc: external.toBoc().toString('base64') }
             });
+            rememberRelayerMessageHash(external, response);
         } catch (e) {
             throw await withHttpErrorBody(e);
         }
@@ -124,7 +133,7 @@ export class GaslessMessageSender implements ISender {
         };
     }
 
-    /** What the transfer does, for the confirm screen; the fee is shown apart, so its transfer is hidden. */
+    /** What the transfer does, for the confirm screen. Every action stays; transfers to the Battery excess address are titled as the fee. */
     private async emulate(
         outgoing: WalletOutgoingMessage,
         commission: bigint
@@ -140,13 +149,13 @@ export class GaslessMessageSender implements ISender {
             const excess = Address.parse(this.config.excessAddress);
             return {
                 ...event,
-                actions: event.actions.filter(
-                    action =>
-                        !(
-                            action.type === 'JettonTransfer' &&
-                            action.jettonTransfer?.recipient &&
-                            Address.parse(action.jettonTransfer.recipient.address).equals(excess)
-                        )
+                actions: event.actions.map(action =>
+                    isJettonTransferTo(action, excess)
+                        ? {
+                              ...action,
+                              simplePreview: { ...action.simplePreview, name: FEE_ACTION_NAME }
+                          }
+                        : action
                 )
             };
         } catch {

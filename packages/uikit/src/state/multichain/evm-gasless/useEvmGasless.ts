@@ -14,7 +14,14 @@ import {
     EvmGaslessEstimate,
     EvmGaslessRelayer
 } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessRelayer';
-import { EvmGaslessRelayedChains } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessRelayedChains';
+import {
+    EvmGaslessRelayedChains,
+    prebuildRelayedChainsOf
+} from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessRelayedChains';
+import {
+    PrebuildSwapRequest,
+    prebuildNetworkOf
+} from '@tonkeeper/core/dist/service/evm-gasless/relayedPrebuildSwap';
 import { sendRelayedCalls } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessSendService';
 import { formatAmount } from '@tonkeeper/core/dist/utils/numberFormat';
 import BigNumber from 'bignumber.js';
@@ -26,6 +33,7 @@ import {
     useTrackTransactionSent
 } from '../../../hooks/analytics/events-hooks';
 import { useAppSdk } from '../../../hooks/appSdk';
+import { useTranslation } from '../../../hooks/translation';
 import { QueryKey, anyOfKeysParts } from '../../../libs/queryKey';
 import { parseAssetIdHead } from '../../../pages/home/multichain/multichain-utils';
 import { useBatteryApi, useBatteryBalance, useCanSeeBattery } from '../../battery';
@@ -42,21 +50,28 @@ export const useEvmGaslessRelayer = (): EvmGaslessRelayer => {
 export const isEvmGaslessCandidate = (assetId: string): boolean =>
     isEvmSwapNetwork(parseAssetIdHead(assetId).network);
 
-/**
- * Whether the relayer config lists the asset's chain. Availability comes from the relayer, not
- * from a flag: `relayed` is `undefined` while the config loads, `false` when it fails or omits
- * the chain.
- */
-export const useEvmRelayedChain = (
-    assetId: string | undefined
+const useRelayedChain = (
+    assetId: string | undefined,
+    kind: 'evm' | 'prebuild'
 ): { relayed: boolean | undefined; feeAssetIds: string[] } => {
     const relayer = useEvmGaslessRelayer();
     const { basePath } = useBatteryApi();
-    const cache = useMemo(() => new EvmGaslessRelayedChains(() => relayer.config()), [relayer]);
+    const cache = useMemo(
+        () =>
+            new EvmGaslessRelayedChains(
+                () => relayer.config(),
+                undefined,
+                undefined,
+                kind === 'prebuild' ? prebuildRelayedChainsOf : undefined
+            ),
+        [relayer, kind]
+    );
     const chainId = assetId ? relayerChainIdOfAsset(assetId) : undefined;
-    const enabled = !!assetId && isEvmGaslessCandidate(assetId);
+    const enabled =
+        !!assetId &&
+        (kind === 'evm' ? isEvmGaslessCandidate(assetId) : !!prebuildNetworkOf(assetId));
     const { data, isLoading } = useQuery(
-        [QueryKey.evmGaslessConfig, basePath],
+        [QueryKey.evmGaslessConfig, basePath, kind],
         () => cache.chains(),
         { enabled, staleTime: 60_000, retry: false }
     );
@@ -65,6 +80,17 @@ export const useEvmRelayedChain = (
     const chain = data?.find(c => c.chainId === chainId);
     return { relayed: !!chain, feeAssetIds: chain?.assetIds ?? [] };
 };
+
+/**
+ * Whether the relayer config lists the asset's chain. Availability comes from the relayer, not
+ * from a flag: `relayed` is `undefined` while the config loads, `false` when it fails or omits
+ * the chain.
+ */
+export const useEvmRelayedChain = (assetId: string | undefined) => useRelayedChain(assetId, 'evm');
+
+/** The same for the TRON and Solana chains, whose swaps the relayer builds transactions for. */
+export const usePrebuildRelayedChain = (assetId: string | undefined) =>
+    useRelayedChain(assetId, 'prebuild');
 
 /**
  * Battery can pay an EVM fee when the account can see it and its Settings switch for the kind of
@@ -93,13 +119,19 @@ export const useBatteryCharges = (): bigint | undefined => {
  */
 export const useRepricedFeeError = () => {
     const client = useQueryClient();
-    return (error: unknown, fee: { symbol: string; decimals: number }): unknown => {
+    const { t } = useTranslation();
+    return (
+        error: unknown,
+        fee: { kind: 'battery' | 'token'; symbol: string; decimals: number }
+    ): unknown => {
         if (!(error instanceof EvmGaslessError) || error.kind !== 'repriced') return error;
         void client.invalidateQueries(anyOfKeysParts(QueryKey.estimate));
         const amount = new BigNumber((error.fee ?? 0n).toString()).shiftedBy(-fee.decimals);
         return new EvmGaslessError(
             'repriced',
-            `${formatAmount(amount)} ${fee.symbol}`,
+            fee.kind === 'battery'
+                ? t('send_fee_charges', { count: Number(error.fee ?? 0n) })
+                : `${formatAmount(amount)} ${fee.symbol}`,
             error.code,
             false,
             error.fee
@@ -123,6 +155,27 @@ export const useEvmGaslessEstimates = ({
         ],
         () => relayer.estimateBatch(calls!),
         { enabled: enabled && !!calls?.length, retry: false, keepPreviousData: true }
+    );
+};
+
+export const usePrebuildGaslessEstimates = ({
+    request,
+    enabled
+}: {
+    request: PrebuildSwapRequest | undefined;
+    enabled: boolean;
+}) => {
+    const relayer = useEvmGaslessRelayer();
+    return useQuery<EvmGaslessEstimate[], Error>(
+        [
+            QueryKey.estimate,
+            'prebuild-gasless',
+            request?.chainId,
+            request?.sender,
+            request?.payloads.map(p => [p.id, p.type, JSON.stringify(p.meta)].join())
+        ],
+        () => relayer.estimatePayloads(request!.chainId, request!.sender, request!.payloads),
+        { enabled: enabled && !!request, retry: false, keepPreviousData: true }
     );
 };
 
@@ -189,7 +242,11 @@ export const useEvmGaslessSend = () => {
                 mnemonic: secret.mnemonic
             });
         } catch (error) {
-            throw repriced(error, { symbol: input.feeSymbol, decimals: input.feeDecimals });
+            throw repriced(error, {
+                kind: input.feeKind,
+                symbol: input.feeSymbol,
+                decimals: input.feeDecimals
+            });
         }
 
         trackTransactionSent({

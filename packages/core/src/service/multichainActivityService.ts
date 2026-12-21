@@ -102,6 +102,11 @@ export interface MultichainActivity {
      * chain; the detail then shows no explorer link.
      */
     explorerUrl?: string;
+    /**
+     * Explorer pages of the `txIds` entries that have one. A cross-chain swap
+     * carries a page for the source and for the destination transaction.
+     */
+    explorerUrls?: { txId: string; chain: string; url: string }[];
     blockNumber?: number;
     walletAddress?: string;
     fromAddress?: string;
@@ -215,6 +220,11 @@ function toActivity(api: Activity): MultichainActivity | undefined {
         direction: api.direction,
         txIds: api.txIds ?? [],
         explorerUrl: api.explorerUrl,
+        explorerUrls: api.explorerUrls?.map(link => ({
+            txId: link.txId,
+            chain: link.chain,
+            url: link.url
+        })),
         blockNumber: api.blockNumber,
         walletAddress: api.walletAddress,
         fromAddress: api.fromAddress,
@@ -469,6 +479,36 @@ export function explorerLinkForActivity(
     const id = transactionIdForActivity(activity);
     if (!id) return undefined;
     return { url, hash: id.hash, shortHash: id.shortHash };
+}
+
+const explorerLinkOf = (link: {
+    txId: string;
+    url: string;
+}): MultichainExplorerLink | undefined => {
+    const url = link.url.trim();
+    const hash = parseTxId(link.txId).hash.trim();
+    if (!hash || !/^https?:\/\//i.test(url)) return undefined;
+    return { url, hash, shortHash: toShortValue(hash, /^0x/i.test(hash) ? 4 : 8) };
+};
+
+/**
+ * The explorer pages of a swap: the transaction that sent the source asset
+ * and, for a cross-chain swap that settled, the one that delivered the
+ * destination asset. A failed swap has no delivery to show.
+ */
+export function swapExplorerLinks(activity: MultichainActivity): {
+    sent?: MultichainExplorerLink;
+    received?: MultichainExplorerLink;
+} {
+    const links = activity.explorerUrls ?? [];
+    const sentLink = links.find(link => link.chain === activity.fromChain);
+    const sent = (sentLink && explorerLinkOf(sentLink)) ?? explorerLinkForActivity(activity);
+    const failed = activity.status === 'failed' || activity.status === 'dropped';
+    const receivedLink =
+        activity.fromChain !== activity.toChain && !failed
+            ? links.find(link => link.chain === activity.toChain && link !== sentLink)
+            : undefined;
+    return { sent, received: receivedLink && explorerLinkOf(receivedLink) };
 }
 
 /**

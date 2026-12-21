@@ -396,7 +396,8 @@ export const payPerpsWithdrawal = async (args: {
             quoteId: quote.quoteId,
             executionId: quote.executionId,
             quoteExpiresAtMs: quote.expiresAtMs,
-            minimumOutputUnits: quote.minimumOutputUnits.toString()
+            minimumOutputUnits: quote.minimumOutputUnits.toString(),
+            estimatedDurationSeconds: quote.estimatedDurationSeconds
         });
 
         const lane = perpsWithdrawalLane(api, walletId, recorded);

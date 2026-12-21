@@ -25,6 +25,7 @@ import {
     NftTransferFeeMethod,
     NftTransferParams
 } from './useEstimateNftTransfer';
+import { sentMessageHash } from '@tonkeeper/core/dist/service/ton-blockchain/sender/sent-message-hash';
 
 export interface NftTransferSendInput {
     method: NftTransferFeeMethod;
@@ -81,7 +82,7 @@ export const useTransferNft = (
             void registerPendingActivity({
                 credentials: multichainApiWalletCredentials(activeAccount),
                 assetId: `ton/mainnet/nft/${nftRawAddress}`,
-                txHash: external.hash().toString('hex'),
+                txHash: sentMessageHash(external),
                 activityType: 'send'
             }).then(() => client.invalidateQueries(anyOfKeysParts(QueryKey.multichainActivity)));
             schedulePostBroadcastRefresh(client);

@@ -51,6 +51,23 @@ export const unstakeRequiredBalanceTon = (implementation: PoolImplementationType
     }
 };
 
+/** Jetton amount a liquid unstake payload sends back to the pool; undefined for any other payload. */
+export const liquidUnstakeJettonAmount = (
+    payload: TonConnectTransactionPayload
+): bigint | undefined => {
+    if (payload.messages.length !== 1) return undefined;
+    const body = payload.messages[0].payload;
+    if (!body) return undefined;
+    try {
+        const slice = Cell.fromBase64(body).beginParse();
+        if (slice.loadUint(32) !== BURN_OP) return undefined;
+        slice.loadUintBig(64);
+        return slice.loadCoins();
+    } catch {
+        return undefined;
+    }
+};
+
 export class StakingEncoder {
     constructor(private readonly api: APIConfig, private readonly walletAddress: string) {}
 

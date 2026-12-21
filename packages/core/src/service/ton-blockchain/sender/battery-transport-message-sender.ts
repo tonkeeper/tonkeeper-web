@@ -3,6 +3,7 @@ import { CellSigner } from '../../../entries/signer';
 import { TonWalletStandard } from '../../../entries/wallet';
 import { Configuration, DefaultApi } from '../../../batteryApi';
 import { WalletMessageSender } from './wallet-message-sender';
+import { rememberRelayerMessageHash } from './sent-message-hash';
 
 /**
  * An ordinary wallet transfer that pays its own fee but is posted to the battery `/message`
@@ -23,12 +24,13 @@ export class BatteryTransportMessageSender extends WalletMessageSender {
     public async send(outgoing: Parameters<WalletMessageSender['send']>[0]) {
         const external = await this.toExternal(outgoing);
 
-        await new DefaultApi(this.battery.api).sendMessage({
+        const response = await new DefaultApi(this.battery.api).sendMessageRaw({
             xTonConnectAuth: this.battery.authToken,
             sendMessageRequest: {
                 boc: external.toBoc().toString('base64')
             }
         });
+        rememberRelayerMessageHash(external, response);
 
         return external;
     }

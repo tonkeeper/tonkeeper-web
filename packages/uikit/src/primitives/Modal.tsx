@@ -133,10 +133,10 @@ export type ModalProps = {
      *    that is shorter), grows with its content up to the viewport minus
      *    insets, then scrolls inside. For lists and multi-step flows with a
      *    top-bar title.
-     *  - `'list'` — fixed-height card: 624px, or the viewport minus insets
-     *    when that is shorter. For a pinned search over a list that scrolls on
-     *    its own: the card must not resize while the results filter, or the
-     *    search field jumps under the cursor.
+     *  - `'list'` — fixed-height card: the viewport minus insets. For a
+     *    pinned search over a list that scrolls on its own: the card must not
+     *    resize while the results filter, or the search field jumps under the
+     *    cursor. Also applies to a `bare` modal.
      * Ignored on mobile — see `mobileHeight`.
      */
     variant?: 'alert' | 'content' | 'list';
@@ -151,8 +151,9 @@ export type ModalProps = {
      * Chrome-less variant for screens that own their entire inner layout
      * (header, scroll containers, footer) — the Modal supplies only the
      * portal, backdrop, transition, scroll lock, and Escape/backdrop-click
-     * close. Desktop: the `'content'` card geometry. Mobile: a full-bleed
-     * sheet. `heading`/`topBarTitle`/`onBack`/`mobileHeight`/`variant` and
+     * close. Desktop: a fixed 624px card (or the viewport minus insets when that
+     * is shorter); with `variant="list"`, the `'list'` card. Mobile: a
+     * full-bleed sheet. `heading`/`topBarTitle`/`onBack`/`mobileHeight` and
      * the header/footer slots do not apply.
      */
     bare?: boolean;
@@ -546,7 +547,9 @@ export const Modal: FC<ModalProps> = ({
                                       // body's `overflow-y-auto` engages instead of the card
                                       // running off screen with no way to reach the bottom.
                                       'w-full max-w-[520px] overflow-hidden rounded-large',
-                                      isFixedHeight
+                                      variant === 'list'
+                                          ? 'h-[calc(var(--app-height)-48px)]'
+                                          : isFixedHeight
                                           ? 'h-[min(624px,calc(var(--app-height)-48px))]'
                                           : variant === 'content'
                                           ? 'max-h-[calc(var(--app-height)-48px)] min-h-[min(624px,calc(var(--app-height)-48px))]'
@@ -572,7 +575,17 @@ export const Modal: FC<ModalProps> = ({
                                     // With nothing else in the top bar the close button floats
                                     // over the scroll body, so content scrolls beneath it
                                     // instead of being clipped by an opaque bar.
-                                    <span className="absolute right-2 top-2 z-10 flex h-12 w-12 items-center justify-center">
+                                    <span
+                                        className={cn(
+                                            'absolute right-2 z-10 flex h-12 w-12 items-center justify-center',
+                                            // The card's top padding does not move an
+                                            // absolutely positioned child, so the button
+                                            // adds the status-bar inset itself.
+                                            isMobileFull
+                                                ? 'top-[calc(0.5rem+env(safe-area-inset-top))]'
+                                                : 'top-2'
+                                        )}
+                                    >
                                         <CloseButton onClick={requestClose} />
                                     </span>
                                 ) : (

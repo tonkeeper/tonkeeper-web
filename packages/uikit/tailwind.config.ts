@@ -216,11 +216,52 @@ const config: Config = {
                 drain: {
                     from: { strokeDashoffset: '0' },
                     to: { strokeDashoffset: 'var(--tk-drain-length)' }
+                },
+                'snackbar-in': {
+                    from: { opacity: '0', transform: 'translateY(-8px)' },
+                    to: { opacity: '1', transform: 'translateY(0)' }
+                },
+                'snackbar-out': {
+                    from: { opacity: '1', transform: 'translateY(0)' },
+                    to: { opacity: '0', transform: 'translateY(-8px)' }
+                },
+                'snackbar-fade': {
+                    from: { opacity: '0' },
+                    to: { opacity: '1' }
+                },
+                'snackbar-beam': {
+                    from: { transform: 'rotate(0deg)' },
+                    to: { transform: 'rotate(-360deg)' }
+                },
+                'snackbar-status-icon': {
+                    '0%': { opacity: '0', transform: 'scale(0.7)' },
+                    '40%': { opacity: '1' },
+                    '70%': { transform: 'scale(1.04)' },
+                    '100%': { opacity: '1', transform: 'scale(1)' }
+                },
+                'snackbar-ring': {
+                    '0%, 11%': { opacity: '0', inset: '0' },
+                    '28%, 39%': { opacity: 'var(--tk-snackbar-ring-peak, 0.7)' },
+                    '100%': { opacity: '0', inset: '-2px' }
+                },
+                'snackbar-shake': {
+                    '0%, 100%': { transform: 'translateX(0)' },
+                    '20%': { transform: 'translateX(-4px)' },
+                    '40%': { transform: 'translateX(4px)' },
+                    '60%': { transform: 'translateX(-2px)' },
+                    '80%': { transform: 'translateX(1px)' }
                 }
             },
             animation: {
                 shake: 'shake 0.42s linear',
-                drain: 'drain var(--tk-drain-duration) linear forwards'
+                drain: 'drain var(--tk-drain-duration) linear forwards',
+                'snackbar-in': 'snackbar-in 300ms cubic-bezier(0.16, 1, 0.3, 1)',
+                'snackbar-out': 'snackbar-out 200ms ease-in forwards',
+                'snackbar-fade': 'snackbar-fade 150ms linear',
+                'snackbar-beam': 'snackbar-beam 2s linear infinite',
+                'snackbar-status-icon': 'snackbar-status-icon 500ms cubic-bezier(0.33, 1, 0.68, 1)',
+                'snackbar-ring': 'snackbar-ring 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                'snackbar-shake': 'snackbar-shake 400ms cubic-bezier(0.65, 0, 0.35, 1) 50ms'
             }
         }
     },

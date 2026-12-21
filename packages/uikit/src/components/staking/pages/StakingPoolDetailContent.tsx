@@ -29,6 +29,9 @@ import { Body3, Label2, H3 } from '../../Text';
 import { TonTransactionNotification } from '../../connect/TonTransactionNotification';
 import { StakingPoolIcon } from '../StakingPoolIcon';
 import { usePortfolioBalances } from '../../../state/portfolio/usePortfolioBalances';
+import { useStakingPoolAccess } from '../../../state/staking/stakingPoolAccess';
+import { StakingPoolNotice } from '../StakingPoolNotice';
+import { InlineRetryRow } from '../../shared/InlineRetryRow';
 
 const ContentArea = styled.div`
     display: flex;
@@ -252,13 +255,18 @@ const DescriptionText = styled(Body3)`
     line-height: 16px;
 `;
 
-function useClaimAction(pool: PoolInfo | undefined, isLiquid: boolean, readyWithdraw: number) {
+function useClaimAction(
+    pool: PoolInfo | undefined,
+    isLiquid: boolean,
+    readyWithdraw: number,
+    canWithdraw: boolean
+) {
     const [params, setParams] = useState<TonConnectTransactionPayload | null>(null);
     const { mutateAsync: encodeClaim, isLoading } = useEncodeStakingUnstake();
     const assetId = useAnalyticsAssetId();
     const trackTransactionSent = useTrackTransactionSent();
 
-    const canClaim = readyWithdraw > 0 && !isLiquid && !!pool;
+    const canClaim = readyWithdraw > 0 && !isLiquid && !!pool && canWithdraw;
 
     const handleClaim = async () => {
         if (!pool) return;
@@ -451,10 +459,12 @@ export const StakingPoolDetailContent = ({
         return t('staking_pool_liquid_desc', { pool: pool.name, token: symbol, tokenName: symbol });
     }, [isLiquid, pool, poolIconJettonInfo, t]);
 
+    const access = useStakingPoolAccess(pool);
     const { canClaim, handleClaim, claimDisabled, claimParams, closeClaim } = useClaimAction(
         pool,
         isLiquid,
-        readyWithdraw
+        readyWithdraw,
+        access.canWithdraw
     );
 
     const navigateToPool = (route: string) => {
@@ -502,14 +512,21 @@ export const StakingPoolDetailContent = ({
                 </HeaderSection>
                 <ActionsRow>
                     <ButtonsRow>
-                        <ActionButton onClick={() => navigateToPool(StakingRoute.stake)}>
-                            <ActionSign>+</ActionSign>
-                            {t('staking_action_stake')}
-                        </ActionButton>
-                        <ActionButton onClick={() => navigateToPool(StakingRoute.unstake)}>
-                            <ActionSign>&mdash;</ActionSign>
-                            {t('staking_action_unstake')}
-                        </ActionButton>
+                        {(!pool || access.canDeposit) && (
+                            <ActionButton onClick={() => navigateToPool(StakingRoute.stake)}>
+                                <ActionSign>+</ActionSign>
+                                {t('staking_action_stake')}
+                            </ActionButton>
+                        )}
+                        {access.withdraw !== 'external' && (
+                            <ActionButton
+                                onClick={() => navigateToPool(StakingRoute.unstake)}
+                                disabled={!access.canWithdraw}
+                            >
+                                <ActionSign>&mdash;</ActionSign>
+                                {t('staking_action_unstake')}
+                            </ActionButton>
+                        )}
                         {canClaim && (
                             <ActionButton onClick={handleClaim} disabled={claimDisabled}>
                                 {t('staking_claim')}
@@ -522,6 +539,17 @@ export const StakingPoolDetailContent = ({
                         </WithdrawInfo>
                     )}
                 </ActionsRow>
+                {access.notice && (
+                    <div className="px-4 pb-4">
+                        <StakingPoolNotice kind={access.notice} />
+                    </div>
+                )}
+                {access.withdraw === 'pools-error' && (
+                    <InlineRetryRow
+                        text={t('staking_pools_load_error')}
+                        onRetry={access.retryPools}
+                    />
+                )}
                 <PendingOperationsSection
                     pendingDeposit={pendingDeposit}
                     readyWithdraw={readyWithdraw}

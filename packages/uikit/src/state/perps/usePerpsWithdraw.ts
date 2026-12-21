@@ -159,7 +159,8 @@ export type PerpsWithdrawReviewState =
 export const usePerpsWithdrawReview = (
     destination: PerpsWithdrawDestination,
     amountUsd: BigNumber,
-    paused: boolean
+    paused: boolean,
+    enabled = true
 ): PerpsWithdrawReviewState => {
     const credentials = multichainApiWalletCredentials(useActiveAccount());
     const { data: perpsAccount } = usePerpsAccount();
@@ -193,6 +194,7 @@ export const usePerpsWithdrawReview = (
             ),
         {
             enabled:
+                enabled &&
                 credentials !== undefined &&
                 recipient !== undefined &&
                 accountIndex !== undefined &&
@@ -217,6 +219,31 @@ export const usePerpsWithdrawReview = (
     if (query.data && (paused || !query.isError)) return { kind: 'ready', review: query.data };
     if (query.isError) return { kind: 'refused', error: query.error };
     return { kind: 'loading' };
+};
+
+/**
+ * Asks for a fresh review of an amount at once, for a payment that finds its
+ * quote lapsed and quotes again in the same tap.
+ */
+export const usePerpsWithdrawReviewer = (destination: PerpsWithdrawDestination) => {
+    const credentials = multichainApiWalletCredentials(useActiveAccount());
+    const { data: perpsAccount } = usePerpsAccount();
+    const { security } = usePerpsSecurityConfig();
+    const recipient = useWithdrawRecipient(destination.assetId);
+    return (amountUsd: BigNumber): Promise<PerpsWithdrawReview> => {
+        if (!credentials || !recipient || perpsAccount?.kind !== 'active') {
+            return Promise.reject(new Error('A perps account is required'));
+        }
+        return reviewPerpsWithdrawal(createPerpsApi(credentials), {
+            destinationAssetId: destination.assetId,
+            destinationSymbol: destination.symbol,
+            destinationDecimals: destination.decimals,
+            recipient,
+            budgetUnits: perpsWithdrawBudgetUnits(amountUsd),
+            accountIndex: BigInt(perpsAccount.accountIndex),
+            security
+        });
+    };
 };
 
 /**

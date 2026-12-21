@@ -178,11 +178,11 @@ const MobileProPasswordGroup = () => {
 };
 
 /**
- * Keychain password can be not set yet on tablet, so the first row switches
- * between "set up" and "change". Desktop seals stored secrets with the
- * password, so there it can be changed but not removed.
+ * Desktop and tablet seal stored secrets with the keychain password, so it
+ * can be changed but not removed. It can still be missing until the user
+ * sets it, so the first row switches between "set up" and "change".
  */
-const DesktopAndTabletPasswordGroup: FC<{ canReset: boolean }> = ({ canReset }) => {
+const DesktopAndTabletPasswordGroup = () => {
     const { t } = useTranslation();
     const sdk = useAppSdk();
     const { password: keychainPassword } = useKeychainSecuritySettings();
@@ -196,11 +196,6 @@ const DesktopAndTabletPasswordGroup: FC<{ canReset: boolean }> = ({ canReset }) 
         }
     }, [autoOpenSetPassword, onOpen]);
 
-    const onResetPassword = async () => {
-        await sdk.keychain?.securityCheck();
-        await sdk.keychain?.resetSecuritySettings();
-    };
-
     return (
         <>
             <Group>
@@ -210,13 +205,6 @@ const DesktopAndTabletPasswordGroup: FC<{ canReset: boolean }> = ({ canReset }) 
                     onClick={onOpen}
                 />
                 {!!keychainPassword && <LockScreenCell />}
-                {!!keychainPassword && canReset && (
-                    <SettingsListCell
-                        title={t('reset_secutiry_settings')}
-                        chevron
-                        onClick={onResetPassword}
-                    />
-                )}
             </Group>
             {keychainPassword ? (
                 <ChangePasswordNotification isOpen={isOpen} handleClose={onClose} />
@@ -241,7 +229,7 @@ const PasswordSection = () => {
     switch (env) {
         case 'desktop':
         case 'tablet':
-            return <DesktopAndTabletPasswordGroup canReset={env === 'tablet'} />;
+            return <DesktopAndTabletPasswordGroup />;
         case 'mobile':
             return <MobileProPasswordGroup />;
         case 'extension':

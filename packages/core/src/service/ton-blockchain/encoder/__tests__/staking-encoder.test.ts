@@ -1,11 +1,12 @@
 /* eslint-disable import/no-extraneous-dependencies */
-import { Cell, toNano } from '@ton/core';
+import { Address, beginCell, Cell, toNano } from '@ton/core';
 import { describe, expect, it } from 'vitest';
 
 import { APIConfig } from '../../../../entries/apis';
 import { PoolImplementationType } from '../../../../tonApiV2';
 import {
     StakingEncoder,
+    liquidUnstakeJettonAmount,
     stakeBalanceReserveTon,
     stakeTemporaryReserveTon,
     unstakeRequiredBalanceTon,
@@ -69,5 +70,44 @@ describe('staking reserves', () => {
         expect(unstakeRequiredBalanceTon(PoolImplementationType.LiquidTf)).toBe(1.1);
         expect(unstakeRequiredBalanceTon(PoolImplementationType.Tf)).toBe(1.1);
         expect(unstakeRequiredBalanceTon(PoolImplementationType.Whales)).toBe(0.3);
+    });
+});
+
+describe('liquidUnstakeJettonAmount', () => {
+    const payloadWithBody = (body: Cell) => ({
+        valid_until: 0,
+        messages: [{ address: POOL, amount: '1', payload: body.toBoc().toString('base64') }]
+    });
+
+    it('reads the jetton amount of a liquid unstake', () => {
+        const body = beginCell()
+            .storeUint(0x595f07bc, 32)
+            .storeUint(1, 64)
+            .storeCoins(12_345_678_900n)
+            .storeAddress(Address.parse(WALLET))
+            .storeMaybeRef(null)
+            .endCell();
+        expect(liquidUnstakeJettonAmount(payloadWithBody(body))).toBe(12_345_678_900n);
+    });
+
+    it('returns undefined for Whales and TF withdrawals', () => {
+        expect(
+            liquidUnstakeJettonAmount(
+                encoder.encodeWhalesWithdraw({ poolAddress: POOL, amount: 1n })
+            )
+        ).toBeUndefined();
+        expect(
+            liquidUnstakeJettonAmount(encoder.encodeTfWithdraw({ poolAddress: POOL }))
+        ).toBeUndefined();
+    });
+
+    it('returns undefined for a payload with more than one message', () => {
+        const single = encoder.encodeTfWithdraw({ poolAddress: POOL });
+        expect(
+            liquidUnstakeJettonAmount({
+                ...single,
+                messages: [...single.messages, ...single.messages]
+            })
+        ).toBeUndefined();
     });
 });

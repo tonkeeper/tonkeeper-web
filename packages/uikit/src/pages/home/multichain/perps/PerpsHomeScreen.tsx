@@ -1,10 +1,15 @@
 import { FC, useEffect, useRef, useState } from 'react';
 import BigNumber from 'bignumber.js';
 
-import { shortenMultichainAddress } from '@tonkeeper/core/dist/service/multichainActivityService';
+import {
+    depositIsInFlight,
+    PerpsPendingDeposit
+} from '@tonkeeper/core/dist/service/perps/funding/perpsFundingJournal';
 import { PERPS_USDC_DECIMALS } from '@tonkeeper/core/dist/service/perps/funding/perpsFundingAmount';
-import { parsePerpsFundingAssetId } from '@tonkeeper/core/dist/service/perps/funding/perpsFundingAssetId';
-import { withdrawalIsPending } from '@tonkeeper/core/dist/service/perps/funding/perpsWithdrawJournal';
+import {
+    PerpsPendingWithdrawal,
+    withdrawalIsPending
+} from '@tonkeeper/core/dist/service/perps/funding/perpsWithdrawJournal';
 import { formatPerpsUsd } from '@tonkeeper/core/dist/service/perps/perpsFormat';
 
 import { cn } from '../../../../libs/css';
@@ -28,14 +33,24 @@ import { HomeHeaderIconButton } from '../HomeHeaderIconButton';
 import { PerpsDepositFlow } from './deposit/PerpsDepositFlow';
 import { PerpsDepositStatusToast } from './deposit/PerpsDepositStatusToast';
 import { PerpsBalanceCard } from './PerpsBalanceCard';
+import { PerpsFundingStep, PerpsFundingStepsSheet } from './PerpsFundingStepsSheet';
+import { PerpsFundingStrip } from './PerpsFundingStrip';
 import { PerpsExploreSection } from './PerpsExploreSection';
 import { PerpsIntro } from './PerpsIntro';
 import { PerpsOpenPositions } from './PerpsOpenPositions';
 import { PerpsLimitOrders } from './order/PerpsLimitOrders';
 import { PerpsRegionBanner } from './PerpsRegionBanner';
 import { PerpsScreenHeader } from './PerpsScreenHeader';
-import { PerpsPendingWithdrawRow } from './withdraw/PerpsPendingWithdrawRow';
 import { PerpsWithdrawFlow } from './withdraw/PerpsWithdrawFlow';
+
+type FundingSheet =
+    | { kind: 'deposit'; deposit: PerpsPendingDeposit }
+    | { kind: 'withdraw'; withdrawal: PerpsPendingWithdrawal };
+
+const stepStates = (active: number, count: number): PerpsFundingStep['state'][] =>
+    Array.from({ length: count }, (_, index) =>
+        index < active ? 'done' : index === active ? 'active' : 'pending'
+    );
 
 export const PerpsHomeScreen: FC<{ compact: boolean }> = ({ compact }) => {
     const { t } = useTranslation();
@@ -87,6 +102,10 @@ export const PerpsHomeScreen: FC<{ compact: boolean }> = ({ compact }) => {
     const pendingWithdrawals = withdrawals
         .filter(withdrawalIsPending)
         .sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+    const pendingDeposits = deposits
+        .filter(depositIsInFlight)
+        .sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+    const [fundingSheet, setFundingSheet] = useState<FundingSheet>();
     const openDeposit = () => setDepositOpen(true);
     const { data: positions = [] } = usePerpsPositions();
     const { data: openOrders = [] } = usePerpsOpenOrders();
@@ -142,20 +161,52 @@ export const PerpsHomeScreen: FC<{ compact: boolean }> = ({ compact }) => {
                         onWithdraw={() => void openWithdraw()}
                         withdrawLoading={preparingWithdraw}
                     >
+                        {pendingDeposits.map(deposit => {
+                            const seconds = deposit.estimatedDurationSeconds;
+                            return (
+                                <PerpsFundingStrip
+                                    key={deposit.operationId}
+                                    title={t('perps_form_deposit_status_amount', {
+                                        amount: formatPerpsUsd(
+                                            new BigNumber(deposit.depositAmountUnits).shiftedBy(
+                                                -PERPS_USDC_DECIMALS
+                                            )
+                                        )
+                                    })}
+                                    duration={
+                                        seconds === undefined
+                                            ? undefined
+                                            : t('perps_form_approx_minutes', {
+                                                  minutes: Math.max(1, Math.ceil(seconds / 60))
+                                              })
+                                    }
+                                    onClick={() => setFundingSheet({ kind: 'deposit', deposit })}
+                                />
+                            );
+                        })}
                         {pendingWithdrawals.map(withdrawal => (
-                            <PerpsPendingWithdrawRow
+                            <PerpsFundingStrip
                                 key={withdrawal.operationId}
-                                amount={formatPerpsUsd(
-                                    new BigNumber(withdrawal.debitUnits).shiftedBy(
-                                        -PERPS_USDC_DECIMALS
+                                title={t('perps_form_withdraw_status_amount', {
+                                    amount: formatPerpsUsd(
+                                        new BigNumber(withdrawal.debitUnits).shiftedBy(
+                                            -PERPS_USDC_DECIMALS
+                                        )
                                     )
-                                )}
-                                recipient={shortenMultichainAddress(
-                                    withdrawal.recipient,
-                                    parsePerpsFundingAssetId(withdrawal.destinationAssetId)
-                                        ?.network ?? ''
-                                )}
-                                onClick={() => navigate(multichainHistoryPerpsPath())}
+                                })}
+                                duration={
+                                    withdrawal.estimatedDurationSeconds === undefined
+                                        ? undefined
+                                        : t('perps_form_approx_minutes', {
+                                              minutes: Math.max(
+                                                  1,
+                                                  Math.ceil(
+                                                      withdrawal.estimatedDurationSeconds / 60
+                                                  )
+                                              )
+                                          })
+                                }
+                                onClick={() => setFundingSheet({ kind: 'withdraw', withdrawal })}
                             />
                         ))}
                     </PerpsBalanceCard>
@@ -186,6 +237,52 @@ export const PerpsHomeScreen: FC<{ compact: boolean }> = ({ compact }) => {
                     isOpen
                     onClose={() => setDepositOpen(false)}
                     source="perps_home"
+                />
+            )}
+            {fundingSheet?.kind === 'deposit' && (
+                <PerpsFundingStepsSheet
+                    isOpen
+                    onClose={() => setFundingSheet(undefined)}
+                    title={t('perps_form_deposit_status_title')}
+                    steps={[
+                        t('perps_form_deposit_step_sending'),
+                        t('perps_form_deposit_step_converting'),
+                        t('perps_form_deposit_step_transferring')
+                    ].map((label, index) => ({
+                        label,
+                        state: stepStates(
+                            fundingSheet.deposit.stage === 'sourcePending' ||
+                                fundingSheet.deposit.stage === 'needsAuthorization'
+                                ? 0
+                                : 1,
+                            3
+                        )[index]
+                    }))}
+                    help={t('perps_form_deposit_status_help')}
+                />
+            )}
+            {fundingSheet?.kind === 'withdraw' && (
+                <PerpsFundingStepsSheet
+                    isOpen
+                    onClose={() => setFundingSheet(undefined)}
+                    title={t('perps_form_withdraw_status_title')}
+                    steps={[
+                        t('perps_form_withdraw_step_withdrawing'),
+                        t('perps_form_withdraw_step_converting', {
+                            symbol: fundingSheet.withdrawal.destinationSymbol
+                        }),
+                        t('perps_form_withdraw_step_sending')
+                    ].map((label, index) => ({
+                        label,
+                        state: stepStates(
+                            fundingSheet.withdrawal.stage === 'signed' ||
+                                fundingSheet.withdrawal.stage === 'sending'
+                                ? 0
+                                : 1,
+                            3
+                        )[index]
+                    }))}
+                    help={t('perps_form_withdraw_status_help')}
                 />
             )}
             {withdrawOpen && <PerpsWithdrawFlow isOpen onClose={() => setWithdrawOpen(false)} />}

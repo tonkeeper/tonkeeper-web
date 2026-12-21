@@ -19,6 +19,8 @@ export type TransactionFeeTonAsset = {
 export type TransactionFeeBattery = {
     type: 'battery';
     charges: number;
+    /** Charges the battery gets back from the transaction's excess. */
+    excessCharges?: number;
 };
 
 export type TransactionFeeFreeTransfer = {

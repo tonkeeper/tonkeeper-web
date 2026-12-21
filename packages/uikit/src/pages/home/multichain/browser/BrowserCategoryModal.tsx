@@ -106,7 +106,7 @@ export const BrowserCategoryModal: FC<{
     }
 
     return (
-        <Modal isOpen onClose={onClose} bare>
+        <Modal isOpen onClose={onClose} bare variant="list">
             <header className="relative flex h-16 shrink-0 items-center justify-center px-16">
                 <div className="truncate text-h3 text-textPrimary">{category?.title ?? ''}</div>
                 <CloseButton

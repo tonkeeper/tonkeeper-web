@@ -19,6 +19,9 @@ import { Body3 } from '../Text';
 import { StakingTransactionModal } from './StakingTransactionModal';
 import { UnstakeAmountInput } from './UnstakeAmountInput';
 import { UnstakeButton } from './UnstakeButton';
+import { StakingPoolNotice } from './StakingPoolNotice';
+import { InlineRetryRow } from '../shared/InlineRetryRow';
+import { useStakingPoolAccess } from '../../state/staking/stakingPoolAccess';
 
 const MainFormWrapper = styled.div`
     display: flex;
@@ -72,6 +75,7 @@ export const UnstakeForm: FC<{ className?: string }> = ({ className }) => {
 
     const { tonAmount, isLiquid, liquidTokenBalance, tonPrice } = usePoolStakedBalance(pool);
     const countdown = useStakingCycleCountdown(pool);
+    const access = useStakingPoolAccess(pool);
     const analyticsProps = useStakingAnalyticsProps(pool);
     const trackConfirm = useTrackStakingConfirm('unstake', analyticsProps);
 
@@ -151,13 +155,26 @@ export const UnstakeForm: FC<{ className?: string }> = ({ className }) => {
                     </CycleInfoCard>
                 )}
             </TopRow>
-            <UnstakeButton
-                onClick={onConfirm}
-                isLoading={isLoading || !!modalParams}
-                amount={amount}
-                pool={pool}
-                encodeError={encodeError}
-            />
+            {access.withdraw === 'allowed-unverified' && (
+                <StakingPoolNotice kind="withdraw-unverified" />
+            )}
+            {access.withdraw === 'external' ? (
+                <StakingPoolNotice kind="withdraw-external" />
+            ) : access.withdraw === 'pools-error' ? (
+                <InlineRetryRow
+                    text={t('staking_pools_load_error')}
+                    onRetry={access.retryPools}
+                    className="rounded-medium bg-backgroundContent"
+                />
+            ) : (
+                <UnstakeButton
+                    onClick={onConfirm}
+                    isLoading={isLoading || !!modalParams}
+                    amount={amount}
+                    pool={pool}
+                    encodeError={encodeError}
+                />
+            )}
             <StakingTransactionModal
                 handleClose={onCloseConfirmModal}
                 params={modalParams}

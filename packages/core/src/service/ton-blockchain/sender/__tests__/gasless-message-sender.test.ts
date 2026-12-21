@@ -19,7 +19,7 @@ import {
 } from '../../../../batteryApi';
 import { NotEnoughGaslessBalanceError } from '../../../../errors/NotEnoughGaslessBalanceError';
 import { WalletOutgoingMessage } from '../../encoder/types';
-import { GaslessMessageSender } from '../gasless-message-sender';
+import { FEE_ACTION_NAME, GaslessMessageSender } from '../gasless-message-sender';
 
 const address = (n: number) => Address.parse('0:' + n.toString(16).padStart(64, '0'));
 
@@ -74,7 +74,9 @@ const setup = () => {
     const estimateGaslessCost = vi
         .spyOn(DefaultApi.prototype, 'estimateGaslessCost')
         .mockResolvedValue({ commission: '12000' } as GaslessEstimation);
-    const sendMessage = vi.spyOn(DefaultApi.prototype, 'sendMessage').mockResolvedValue();
+    const sendMessage = vi
+        .spyOn(DefaultApi.prototype, 'sendMessageRaw')
+        .mockResolvedValue({ raw: new Response(null), value: async () => undefined });
     vi.spyOn(EmulationApi.prototype, 'emulateMessageToWallet').mockResolvedValue({
         event: {
             actions: [jettonTransferAction(recipient), jettonTransferAction(batteryExcess)]
@@ -120,7 +122,7 @@ describe('GaslessMessageSender', () => {
         vi.restoreAllMocks();
     });
 
-    it('prices the locally built message set with the Battery and hides the fee transfer', async () => {
+    it('prices the locally built message set with the Battery', async () => {
         const { sender, toExternal, estimateGaslessCost } = setup();
 
         const estimation = await sender.estimate(outgoing);
@@ -137,7 +139,9 @@ describe('GaslessMessageSender', () => {
         expect(estimation.fee.type === 'ton-asset' && estimation.fee.extra.stringWeiAmount).toBe(
             '12000'
         );
-        expect(estimation.event?.actions).toEqual([jettonTransferAction(recipient)]);
+        expect(estimation.event?.actions).toHaveLength(2);
+        expect(estimation.event?.actions[0]).toEqual(jettonTransferAction(recipient));
+        expect(estimation.event?.actions[1].simplePreview.name).toBe(FEE_ACTION_NAME);
     });
 
     it('reports a Battery 400 as a gasless method the jetton balance cannot pay', async () => {
@@ -178,6 +182,16 @@ describe('GaslessMessageSender', () => {
             xTonConnectAuth: 'token',
             sendMessageRequest: { boc: external.toBoc().toString('base64') }
         });
+    });
+
+    it('keeps every action in the preview and titles excess-address transfers as the fee', async () => {
+        const { sender } = setup();
+
+        const { event } = await sender.estimate(outgoing);
+
+        expect(event?.actions).toHaveLength(2);
+        expect(event?.actions[0].simplePreview?.name).not.toBe(FEE_ACTION_NAME);
+        expect(event?.actions[1].simplePreview.name).toBe(FEE_ACTION_NAME);
     });
 
     it('pays the commission from the own jetton wallet to the Battery excess account', async () => {

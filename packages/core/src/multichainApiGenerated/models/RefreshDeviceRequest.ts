@@ -31,6 +31,10 @@ export interface RefreshDeviceRequest {
      * raw r‖s over `LP("keeper.device.refresh.v1") ‖ LP(device_id) ‖ LP(blake2b256(refresh_token))`.
      */
     deviceProof: string;
+    /**
+     * Build version, same format as in register. Not part of the proof. Updates the version stored for the device; an empty or non-version value is ignored.
+     */
+    clientVersion?: string;
 }
 
 /**
@@ -56,6 +60,7 @@ export function RefreshDeviceRequestFromJSONTyped(json: any, ignoreDiscriminator
         'deviceId': json['device_id'],
         'refreshToken': json['refresh_token'],
         'deviceProof': json['device_proof'],
+        'clientVersion': json['client_version'] == null ? undefined : json['client_version'],
     };
 }
 
@@ -73,6 +78,7 @@ export function RefreshDeviceRequestToJSONTyped(value?: RefreshDeviceRequest | n
         'device_id': value['deviceId'],
         'refresh_token': value['refreshToken'],
         'device_proof': value['deviceProof'],
+        'client_version': value['clientVersion'],
     };
 }
 

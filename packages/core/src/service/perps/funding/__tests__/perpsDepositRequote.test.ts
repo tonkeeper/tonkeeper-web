@@ -7,6 +7,7 @@ import {
     PERPS_MAX_REQUOTE_DELAY_MS,
     PERPS_SIGNING_WINDOW_MS,
     PerpsConfirmedTerms,
+    perpsRequoteDecision,
     perpsRequoteDelayMs,
     perpsRequoteIsAcceptable,
     perpsSigningDeadlineMs
@@ -150,6 +151,37 @@ describe('perpsRequoteIsAcceptable with unknown network fees', () => {
     it('still refuses a fee that grew', () => {
         expect(perpsRequoteIsAcceptable(confirmed, { ...confirmed, networkFeeUnits: 101n })).toBe(
             false
+        );
+    });
+});
+
+describe('perpsRequoteDecision', () => {
+    const same = {
+        shownCreditUnits: 100n,
+        nextCreditUnits: 100n,
+        feeMethodChanged: false,
+        needsTopUp: false
+    };
+
+    it('pays a quote that credits the same or more', () => {
+        expect(perpsRequoteDecision(same)).toBe('pay');
+        expect(perpsRequoteDecision({ ...same, nextCreditUnits: 101n })).toBe('pay');
+    });
+
+    it('asks first when the new quote credits less', () => {
+        expect(perpsRequoteDecision({ ...same, nextCreditUnits: 99n })).toBe('askPriceChanged');
+    });
+
+    it('waits for its own tap when the new quote costs more, even if it credits more', () => {
+        expect(perpsRequoteDecision({ ...same, costsMore: true, nextCreditUnits: 101n })).toBe(
+            'waitForTap'
+        );
+    });
+
+    it('waits for its own tap when the fee method changed or a top-up is needed', () => {
+        expect(perpsRequoteDecision({ ...same, feeMethodChanged: true })).toBe('waitForTap');
+        expect(perpsRequoteDecision({ ...same, needsTopUp: true, nextCreditUnits: 50n })).toBe(
+            'waitForTap'
         );
     });
 });

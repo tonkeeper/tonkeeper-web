@@ -1,13 +1,13 @@
 import { expect, screenshot, test } from '../../../../../playwright/test';
 import { PerpsBalanceCard } from './PerpsBalanceCard';
-import { PerpsPendingWithdrawRow } from './withdraw/PerpsPendingWithdrawRow';
+import { PerpsFundingStrip } from './PerpsFundingStrip';
 
 // Edge cases the screenshot suite targets:
 //   - resolving (no state yet) masks the amount and the button slot.
 //   - unbound and inactive read $0 with a Deposit button; active shows the
 //     free funds with the withdraw / deposit pair.
 //   - a balance of millions shortens instead of pushing the buttons out.
-//   - a withdrawal on its way sits under the balance, inside the card.
+//   - a funding strip sits under the balance, inside the card.
 
 const WRAP = 'w-[390px] bg-backgroundPage p-4';
 
@@ -65,7 +65,11 @@ screenshot('PerpsBalanceCard pending withdrawal', () => (
                 l1Address: '0x52908400098527886e0f7030069857d2e4169ee7'
             }}
         >
-            <PerpsPendingWithdrawRow amount="$712" recipient="UQA9…EsjJ" />
+            <PerpsFundingStrip
+                title="Withdrawing $712"
+                duration="≈ 2 min"
+                onClick={() => undefined}
+            />
         </PerpsBalanceCard>
     </div>
 ));

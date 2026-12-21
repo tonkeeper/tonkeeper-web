@@ -41,7 +41,7 @@ import {
 import { useBatteryUnitTonRate } from '../../../../state/battery';
 import { SkeletonScope, useSkeletonMask } from '../../../../primitives/Skeleton';
 import IcArrowDown16 from '../../../../icons/components/IcArrowDown16';
-import IcBatteryFlash44 from '../../../../icons/components/IcBatteryFlash44';
+import IcFlash24 from '../../../../icons/components/IcFlash24';
 import IcCheckmarkCircle32 from '../../../../icons/components/IcCheckmarkCircle32';
 import IcExclamationmarkCircle28 from '../../../../icons/components/IcExclamationmarkCircle28';
 import IcInformationCircle16 from '../../../../icons/components/IcInformationCircle16';
@@ -138,7 +138,7 @@ const FeeMethodCoinIcon: FC<{ asset: BasicAsset }> = ({ asset }) => (
 
 const batteryIcon = (
     <FeeMethodBatteryIcon>
-        <IcBatteryFlash44 />
+        <IcFlash24 />
     </FeeMethodBatteryIcon>
 );
 
