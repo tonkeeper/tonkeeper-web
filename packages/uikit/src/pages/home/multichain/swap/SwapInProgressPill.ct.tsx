@@ -85,3 +85,44 @@ test('SwapInProgressPill reports a swap that fails', async ({ mount, page }) => 
 
     await expect(page.getByRole('button', { name: 'Swap failed' })).toBeVisible();
 });
+
+test('SwapInProgressPill closes in flight and stays closed after a remount', async ({
+    mount,
+    page
+}) => {
+    const component = await mount(<SwapInProgressPillView activity={swap('pending')} />);
+
+    await page.getByRole('button', { name: 'Close' }).click();
+
+    await expect(page.getByRole('button', { name: PILL })).toHaveCount(0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await component.unmount();
+    await mount(<SwapInProgressPillView activity={swap('pending')} />);
+    await expect(page.getByRole('button', { name: PILL })).toHaveCount(0);
+});
+
+test('SwapInProgressPill closed in flight still reports the result', async ({ mount, page }) => {
+    const component = await mount(<SwapInProgressPillView activity={swap('pending')} />);
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('button', { name: PILL })).toHaveCount(0);
+
+    await component.update(<SwapInProgressPillView activity={swap('confirmed')} />);
+
+    await expect(page.getByRole('button', { name: 'Swapped' })).toBeVisible();
+});
+
+test('SwapInProgressPill keeps a long token name inside the screen', async ({ mount, page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const long = {
+        ...TON,
+        assetId: 'ton/mainnet/jetton/long',
+        symbol: 'SUPERLONGTOKENNAME'.repeat(3)
+    };
+    await mount(<SwapInProgressPillView activity={{ ...swap('pending'), outToken: long }} />);
+
+    const status = await page.getByRole('button', { name: PILL }).boundingBox();
+    const close = await page.getByRole('button', { name: 'Close' }).boundingBox();
+    expect(status!.x).toBeGreaterThanOrEqual(0);
+    expect(close!.x + close!.width).toBeLessThanOrEqual(320);
+});

@@ -170,8 +170,13 @@ export const HomeMultichain: FC<{ compact?: boolean }> = ({ compact = false }) =
                     compact && 'gap-4 pb-8'
                 )}
             >
-                {/* Compact: the negative margin takes back the column gap this zero-height row adds. */}
-                <SwapInProgressPill className={compact ? '-mb-4' : undefined} />
+                {/* Compact: the negative margin takes back the column gap this zero-height row adds.
+                    The shell already insets the page, so the offset is from the top of the buttons.
+                    Otherwise the status lies over the wallet switcher in the 64px header above, as on
+                    the native apps, and leaves the balance in view. */}
+                <SwapInProgressPill
+                    className={compact ? 'top-[3px] z-10 -mb-4' : 'top-2 z-30 -mt-14 mb-14'}
+                />
                 {!compact && (
                     // The balance's 44/56 style is above the shared type scale,
                     // and its 28/12 surround is measured from that 56px box.
