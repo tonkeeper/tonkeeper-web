@@ -1,7 +1,24 @@
 /* eslint-disable import/no-extraneous-dependencies */
 import { describe, expect, it, vi } from 'vitest';
 
-import { isSwapFeeRepriced, resolveSwapFee } from '../multichainSwapExecution';
+import { isSwapFeeRepriced, reserveMainGas, resolveSwapFee } from '../multichainSwapExecution';
+
+const calculateGasReserve = vi.hoisted(() => vi.fn());
+
+vi.mock('../chainKitClient', async importOriginal => ({
+    ...(await importOriginal<typeof import('../chainKitClient')>()),
+    getChainKitTransactionHelper: async () => ({ calculateGasReserve })
+}));
+
+vi.mock('../../../chains/chainkitLoader', () => ({
+    loadChainkit: async () => undefined,
+    chainkit: () => ({
+        Asset: { Coin: { Companion: { of: () => ({}) } } },
+        Account: { Companion: { watch: () => ({}) } },
+        Fee: { Value: class {} },
+        GasReservePolicy: { ShrinkToFit: 'shrink-to-fit', DrainOrError: 'drain-or-error' }
+    })
+}));
 
 describe('isSwapFeeRepriced', () => {
     it('takes a fee up to half again above the confirmed one as drift', () => {
@@ -44,5 +61,57 @@ describe('resolveSwapFee', () => {
         await expect(
             resolveSwapFee(mediator(err(shortage), err(new Error('not implemented'))), transaction)
         ).rejects.toBe(shortage);
+    });
+});
+
+describe('reserveMainGas', () => {
+    type Args = Parameters<typeof reserveMainGas>;
+    const reserve = (isMax: boolean, editable: boolean) =>
+        reserveMainGas(
+            {
+                isMax,
+                prepared: { operation: { payloads: [{ amount_editable: editable }] } }
+            } as unknown as Args[0],
+            { chain: {} } as unknown as Args[1],
+            {
+                payloads: [{ transaction: () => ({ transaction: { account: {}, amount: 50n } }) }]
+            } as unknown as Args[2],
+            { address: {} } as unknown as Args[3],
+            1n
+        );
+    // As chain-kit: a balance of 100 is emptied for a MAX, or when a shrinkable amount overdraws.
+    calculateGasReserve.mockImplementation(
+        async (_account, _energy, amount: bigint, isMax: boolean) => ({
+            value: isMax
+                ? { amount: 99n, isAmountAdjusted: true, error: null }
+                : { amount, isAmountAdjusted: false, error: null },
+            error: null,
+            isOk: true,
+            isErr: false
+        })
+    );
+
+    it('takes a MAX fill with an exact amount as covered when the balance holds it', async () => {
+        await expect(reserve(true, false)).resolves.toEqual({
+            trimmedAmount: undefined,
+            insufficient: false
+        });
+        expect(calculateGasReserve.mock.lastCall?.[3]).toBe(false);
+        expect(calculateGasReserve.mock.lastCall?.[5]).toBe('drain-or-error');
+    });
+
+    it('lets chain-kit move an editable MAX fill', async () => {
+        await expect(reserve(true, true)).resolves.toEqual({
+            trimmedAmount: 99n,
+            insufficient: false
+        });
+        expect(calculateGasReserve.mock.lastCall?.[5]).toBe('shrink-to-fit');
+    });
+
+    it('never moves a typed amount', async () => {
+        await expect(reserve(false, true)).resolves.toEqual({
+            trimmedAmount: undefined,
+            insufficient: false
+        });
     });
 });

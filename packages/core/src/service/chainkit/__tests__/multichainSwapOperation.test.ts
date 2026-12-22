@@ -24,6 +24,7 @@ import {
     swapCoinSpend,
     swapHasApproval,
     swapMaxAfterFee,
+    swapMinimumLeftover,
     swapMinimumReceiveAmount,
     acceptedSwapTerms,
     routeAsPrepared,
@@ -147,6 +148,23 @@ describe('swapMaxAfterFee', () => {
 
     it('keeps the bare fee when the margin does not fit', () => {
         expect(swapMaxAfterFee(110n, 100n)).toBe(10n);
+    });
+
+    it('keeps the rent of a Solana account on top of the fee', () => {
+        const rent = swapMinimumLeftover('sol/mainnet');
+        expect(rent).toBe(650_240n);
+        expect(swapMaxAfterFee(61_357_635n, 5_030n, rent)).toBe(60_701_359n);
+    });
+
+    it('empties a Solana account that cannot keep its rent', () => {
+        expect(swapMaxAfterFee(600_000n, 5_000n, swapMinimumLeftover('sol/mainnet'))).toBe(
+            595_000n
+        );
+    });
+
+    it('keeps no minimum on other chains', () => {
+        expect(swapMinimumLeftover('eth/mainnet')).toBe(0n);
+        expect(swapMinimumLeftover('ton/mainnet')).toBe(0n);
     });
 
     it('is nothing when the balance does not cover the fee', () => {

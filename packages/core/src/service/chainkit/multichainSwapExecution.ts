@@ -223,7 +223,7 @@ interface GasReserve {
  * doesn't fit is short. A payload chain-kit can't express as one transaction
  * is left to the caller's balance check.
  */
-const reserveMainGas = async (
+export const reserveMainGas = async (
     swap: MultichainSwapExecutionInput,
     { chain }: SwapChain,
     operation: Operation,
@@ -243,7 +243,9 @@ const reserveMainGas = async (
             transaction.account,
             energy,
             transaction.amount,
-            !!swap.isMax,
+            // Reserved as MAX, chain-kit empties the account and moves the amount,
+            // so an exact one would never fit however much the balance holds.
+            shrink,
             new kit.Fee.Value(coin, feeAmount),
             shrink ? kit.GasReservePolicy.ShrinkToFit : kit.GasReservePolicy.DrainOrError
         )

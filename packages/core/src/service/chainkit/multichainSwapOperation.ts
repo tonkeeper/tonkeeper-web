@@ -140,13 +140,24 @@ export const checkPreparedSwap = (swap: MultichainSwapConfirmation, now = Date.n
     }
 };
 
+/** The rent a Solana account keeps unless it is emptied: the chain refuses a transfer that leaves less, but not nothing. */
+const SOLANA_RENT_EXEMPT_LAMPORTS = 650_240n;
+
+/** What the coin account on `chainId` has to keep after a swap that does not empty it. */
+export const swapMinimumLeftover = (chainId: string): bigint =>
+    swapNetworkOf(chainId) === 'sol' ? SOLANA_RENT_EXEMPT_LAMPORTS : 0n;
+
 /**
  * The most of an asset a swap can sell when its fee is paid in that same asset. A fifth of the fee
- * is kept on top for the price to move, unless that alone takes the rest of the balance.
- * `undefined` when the balance does not cover the fee.
+ * is kept on top for the price to move, next to `minimumLeftover`, unless those alone take the rest
+ * of the balance. `undefined` when the balance does not cover the fee.
  */
-export const swapMaxAfterFee = (balance: bigint, fee: bigint): bigint | undefined => {
-    const reserve = (fee * 6n) / 5n;
+export const swapMaxAfterFee = (
+    balance: bigint,
+    fee: bigint,
+    minimumLeftover = 0n
+): bigint | undefined => {
+    const reserve = (fee * 6n) / 5n + minimumLeftover;
     if (balance > reserve) return balance - reserve;
     return balance > fee ? balance - fee : undefined;
 };

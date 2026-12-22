@@ -38,6 +38,7 @@ import {
     swapCoinSpend,
     swapHasApproval,
     swapMaxAfterFee,
+    swapMinimumLeftover,
     acceptedSwapTerms,
     routeAsPrepared,
     swapPriceChange,
@@ -1783,7 +1784,11 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             max = swapMaxAfterFee(balance, tokenFee.fee);
         } else if (coinShortfall && isChainCoin(source) && estimation.data?.estimated) {
             const attached = coinSpend !== undefined && coinSpend > sold ? coinSpend - sold : 0n;
-            max = swapMaxAfterFee(balance - attached, estimation.data.feeAmount);
+            max = swapMaxAfterFee(
+                balance - attached,
+                estimation.data.feeAmount,
+                swapMinimumLeftover(source.chainId)
+            );
         }
         return max !== undefined && max < sold
             ? new BigNumber(max.toString()).shiftedBy(-source.decimals).toFixed()
