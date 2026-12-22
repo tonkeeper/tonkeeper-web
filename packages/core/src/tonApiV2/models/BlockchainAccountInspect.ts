@@ -79,7 +79,8 @@ export interface BlockchainAccountInspect {
 export const BlockchainAccountInspectCompilerEnum = {
     Func: 'func',
     Fift: 'fift',
-    Tact: 'tact'
+    Tact: 'tact',
+    Tolk: 'tolk'
 } as const;
 export type BlockchainAccountInspectCompilerEnum = typeof BlockchainAccountInspectCompilerEnum[keyof typeof BlockchainAccountInspectCompilerEnum];
 
@@ -114,11 +115,11 @@ export function BlockchainAccountInspectFromJSONTyped(json: any, ignoreDiscrimin
     };
 }
 
-  export function BlockchainAccountInspectToJSON(json: any): BlockchainAccountInspect {
-      return BlockchainAccountInspectToJSONTyped(json, false);
-  }
+export function BlockchainAccountInspectToJSON(json: any): BlockchainAccountInspect {
+    return BlockchainAccountInspectToJSONTyped(json, false);
+}
 
-  export function BlockchainAccountInspectToJSONTyped(value?: BlockchainAccountInspect | null, ignoreDiscriminator: boolean = false): any {
+export function BlockchainAccountInspectToJSONTyped(value?: BlockchainAccountInspect | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

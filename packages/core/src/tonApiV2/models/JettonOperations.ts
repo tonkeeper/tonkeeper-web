@@ -64,11 +64,11 @@ export function JettonOperationsFromJSONTyped(json: any, ignoreDiscriminator: bo
     };
 }
 
-  export function JettonOperationsToJSON(json: any): JettonOperations {
-      return JettonOperationsToJSONTyped(json, false);
-  }
+export function JettonOperationsToJSON(json: any): JettonOperations {
+    return JettonOperationsToJSONTyped(json, false);
+}
 
-  export function JettonOperationsToJSONTyped(value?: JettonOperations | null, ignoreDiscriminator: boolean = false): any {
+export function JettonOperationsToJSONTyped(value?: JettonOperations | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

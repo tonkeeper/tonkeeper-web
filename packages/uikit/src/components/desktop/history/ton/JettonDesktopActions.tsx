@@ -31,10 +31,13 @@ export const swapValue = (
 ): { assetIn: SwapAsset; assetOut: SwapAsset } => {
     let assetIn: SwapAsset;
     let assetOut: SwapAsset;
+    // tonapi still sends only the deprecated ton_in / ton_out for swaps.
+    const gramIn = jettonSwap.gramIn ?? jettonSwap.tonIn;
+    const gramOut = jettonSwap.gramOut ?? jettonSwap.tonOut;
 
-    if (jettonSwap.tonIn !== undefined) {
+    if (gramIn !== undefined) {
         assetIn = {
-            amount: jettonSwap.tonIn,
+            amount: gramIn,
             symbol: BRAND_CONFIG.coinSymbol,
             decimals: 9
         };
@@ -46,9 +49,9 @@ export const swapValue = (
         };
     }
 
-    if (jettonSwap.tonOut !== undefined) {
+    if (gramOut !== undefined) {
         assetOut = {
-            amount: jettonSwap.tonOut,
+            amount: gramOut,
             symbol: BRAND_CONFIG.coinSymbol,
             decimals: 9
         };

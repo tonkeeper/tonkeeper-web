@@ -53,17 +53,31 @@ export interface JettonSwapAction {
      */
     amountOut: string;
     /**
-     * 
+     * this field will gone after Sept. 2026, use gram_in instead
      * @type {number}
      * @memberof JettonSwapAction
+     * @deprecated
      */
     tonIn?: number;
+    /**
+     * this field will gone after Sept. 2026, use gram_out instead
+     * @type {number}
+     * @memberof JettonSwapAction
+     * @deprecated
+     */
+    tonOut?: number;
     /**
      * 
      * @type {number}
      * @memberof JettonSwapAction
      */
-    tonOut?: number;
+    gramIn?: number;
+    /**
+     * 
+     * @type {number}
+     * @memberof JettonSwapAction
+     */
+    gramOut?: number;
     /**
      * 
      * @type {AccountAddress}
@@ -117,6 +131,8 @@ export function JettonSwapActionFromJSONTyped(json: any, ignoreDiscriminator: bo
         'amountOut': json['amount_out'],
         'tonIn': json['ton_in'] == null ? undefined : json['ton_in'],
         'tonOut': json['ton_out'] == null ? undefined : json['ton_out'],
+        'gramIn': json['gram_in'] == null ? undefined : json['gram_in'],
+        'gramOut': json['gram_out'] == null ? undefined : json['gram_out'],
         'userWallet': AccountAddressFromJSON(json['user_wallet']),
         'router': AccountAddressFromJSON(json['router']),
         'jettonMasterIn': json['jetton_master_in'] == null ? undefined : JettonPreviewFromJSON(json['jetton_master_in']),
@@ -124,11 +140,11 @@ export function JettonSwapActionFromJSONTyped(json: any, ignoreDiscriminator: bo
     };
 }
 
-  export function JettonSwapActionToJSON(json: any): JettonSwapAction {
-      return JettonSwapActionToJSONTyped(json, false);
-  }
+export function JettonSwapActionToJSON(json: any): JettonSwapAction {
+    return JettonSwapActionToJSONTyped(json, false);
+}
 
-  export function JettonSwapActionToJSONTyped(value?: JettonSwapAction | null, ignoreDiscriminator: boolean = false): any {
+export function JettonSwapActionToJSONTyped(value?: JettonSwapAction | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -140,6 +156,8 @@ export function JettonSwapActionFromJSONTyped(json: any, ignoreDiscriminator: bo
         'amount_out': value['amountOut'],
         'ton_in': value['tonIn'],
         'ton_out': value['tonOut'],
+        'gram_in': value['gramIn'],
+        'gram_out': value['gramOut'],
         'user_wallet': AccountAddressToJSON(value['userWallet']),
         'router': AccountAddressToJSON(value['router']),
         'jetton_master_in': JettonPreviewToJSON(value['jettonMasterIn']),

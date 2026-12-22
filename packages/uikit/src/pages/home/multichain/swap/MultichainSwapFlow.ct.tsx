@@ -207,6 +207,20 @@ test('MultichainSwapAmountCard caps fraction digits at the asset decimals', asyn
     await expect(input).toHaveValue('0.5');
 });
 
+test('a press on the card outside the asset button focuses the amount', async ({ mount }) => {
+    const component = await mount(<MultichainSwapAmountCardHarness asset={usdtEth} />);
+    const input = component.getByRole('textbox');
+
+    await component.getByText('You send').click();
+    await expect(input).toBeFocused();
+    await input.blur();
+
+    const box = await component.boundingBox();
+    if (!box) throw new Error('card has no box');
+    await component.click({ position: { x: 24, y: box.height - 8 } });
+    await expect(input).toBeFocused();
+});
+
 // ─── Asset picker ─────────────────────────────────────────────────
 
 screenshotEachMode('MultichainSwapAssetPicker', () => (

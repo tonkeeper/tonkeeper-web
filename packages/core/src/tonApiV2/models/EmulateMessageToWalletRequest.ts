@@ -34,6 +34,12 @@ export interface EmulateMessageToWalletRequest {
      */
     boc: string;
     /**
+     * Override the destination wallet address extracted from the BoC. Useful when the BoC was signed with a throwaway key and the real wallet address must be emulated against.
+     * @type {string}
+     * @memberof EmulateMessageToWalletRequest
+     */
+    addressOverride?: string;
+    /**
      * additional per account configuration
      * @type {Array<EmulateMessageToWalletRequestParamsInner>}
      * @memberof EmulateMessageToWalletRequest
@@ -60,15 +66,16 @@ export function EmulateMessageToWalletRequestFromJSONTyped(json: any, ignoreDisc
     return {
         
         'boc': json['boc'],
+        'addressOverride': json['address_override'] == null ? undefined : json['address_override'],
         'params': json['params'] == null ? undefined : ((json['params'] as Array<any>).map(EmulateMessageToWalletRequestParamsInnerFromJSON)),
     };
 }
 
-  export function EmulateMessageToWalletRequestToJSON(json: any): EmulateMessageToWalletRequest {
-      return EmulateMessageToWalletRequestToJSONTyped(json, false);
-  }
+export function EmulateMessageToWalletRequestToJSON(json: any): EmulateMessageToWalletRequest {
+    return EmulateMessageToWalletRequestToJSONTyped(json, false);
+}
 
-  export function EmulateMessageToWalletRequestToJSONTyped(value?: EmulateMessageToWalletRequest | null, ignoreDiscriminator: boolean = false): any {
+export function EmulateMessageToWalletRequestToJSONTyped(value?: EmulateMessageToWalletRequest | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -76,6 +83,7 @@ export function EmulateMessageToWalletRequestFromJSONTyped(json: any, ignoreDisc
     return {
         
         'boc': value['boc'],
+        'address_override': value['addressOverride'],
         'params': value['params'] == null ? undefined : ((value['params'] as Array<any>).map(EmulateMessageToWalletRequestParamsInnerToJSON)),
     };
 }

@@ -43,5 +43,40 @@ export const chainKitFailureOf = (error: unknown): ChainKitFailure | undefined =
     return undefined;
 };
 
+const TRANSACTION_SEEN = /nonce too low|already known|already imported/i;
+
+/** The codes a TRON node refuses a transaction with. A duplicate is not among them: it is on its way. */
+const TRON_REFUSAL =
+    /^(SIGERROR|CONTRACT_VALIDATE_ERROR|CONTRACT_EXE_ERROR|BANDWITH_ERROR|TAPOS_ERROR|TOO_BIG_TRANSACTION_ERROR|TRANSACTION_EXPIRATION_ERROR|SERVER_BUSY|NO_CONNECTION|NOT_ENOUGH_EFFECTIVE_CONNECTION|BLOCK_UNSOLIDIFIED)\b/;
+
+/**
+ * Whether the transaction may be on chain after `error`, a failure of the broadcast call itself.
+ * chain-kit reports a lost answer in a different shape on every chain, so all but a refusal it
+ * states counts as sent.
+ */
+export const mayHaveReachedChain = (error: unknown): boolean => {
+    const kit = loadedChainkit();
+    if (!kit) return true;
+    let current: unknown = error;
+    for (let depth = 0; depth < 8 && current instanceof kit.NodeError.Unknown; depth++) {
+        current = current.error;
+    }
+    if (current instanceof kit.NodeError.Rejected) {
+        return TRANSACTION_SEEN.test(current.message ?? '');
+    }
+    if (current instanceof kit.NodeError.NetworkWrap) {
+        const cause = current.value;
+        return !(
+            cause instanceof kit.ChainError.BitcoinMemPoolConflict ||
+            TRON_REFUSAL.test(cause?.message ?? '')
+        );
+    }
+    return !(
+        current instanceof kit.NodeError.InsufficientFunds ||
+        current instanceof kit.NodeError.NoAvailableNodes ||
+        current instanceof kit.NodeError.Unauthorized
+    );
+};
+
 export const isChainKitInsufficientFunds = (error: unknown): boolean =>
     chainKitFailureOf(error)?.kind === 'insufficientFunds';

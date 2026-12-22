@@ -131,7 +131,7 @@ export const loadTonWalletKindPreview = async ({
     const usdtToken = tonAssetAddressToString(TON_USDT_ASSET.address);
 
     const [accounts, jettons, nftsCounts, rates] = await Promise.all([
-        accountsApi.getAccounts({ getAccountsRequest: { accountIds: addresses } }),
+        accountsApi.getAccounts({ getBlockchainRawAccountsRequest: { accountIds: addresses } }),
         Promise.all(
             addresses.map(accountId =>
                 accountsApi.getAccountJettonsBalances({ accountId, currencies: [fiat] })

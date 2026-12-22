@@ -67,7 +67,8 @@ export const SwapDetailsModal: FC<{
     const failed = activity.status === 'failed' || activity.status === 'dropped';
     const { sent, received } = swapExplorerLinks(activity);
     const receiving = pending && !received;
-    const feeKnown = Boolean(activity.feeToken && activity.feeAmount);
+    const batteryFee = activity.batteryCharges;
+    const feeKnown = batteryFee !== undefined || Boolean(activity.feeToken && activity.feeAmount);
 
     return (
         <Modal
@@ -108,7 +109,9 @@ export const SwapDetailsModal: FC<{
                         <LabelValueCell
                             label={t('send_network_fee')}
                             value={
-                                feeKnown ? (
+                                batteryFee !== undefined ? (
+                                    t('send_fee_charges', { count: batteryFee })
+                                ) : feeKnown ? (
                                     `${formatHistoryAmount(
                                         activity.feeAmount as string,
                                         activity.feeToken?.decimals ?? 0
@@ -118,10 +121,16 @@ export const SwapDetailsModal: FC<{
                                             : ''
                                     }`
                                 ) : (
-                                    <span {...feePending({ w: 90 })}>0</span>
+                                    <span {...feePending({ w: 90 })} className="inline-block">
+                                        0
+                                    </span>
                                 )
                             }
-                            sub={feeKnown ? fiat(activity.feeAmountUsd) : undefined}
+                            sub={
+                                feeKnown && batteryFee === undefined
+                                    ? fiat(activity.feeAmountUsd)
+                                    : undefined
+                            }
                         />
                     )}
                     <LabelValueCell

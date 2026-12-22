@@ -67,11 +67,11 @@ export function ExecGetMethodArgFromJSONTyped(json: any, ignoreDiscriminator: bo
     };
 }
 
-  export function ExecGetMethodArgToJSON(json: any): ExecGetMethodArg {
-      return ExecGetMethodArgToJSONTyped(json, false);
-  }
+export function ExecGetMethodArgToJSON(json: any): ExecGetMethodArg {
+    return ExecGetMethodArgToJSONTyped(json, false);
+}
 
-  export function ExecGetMethodArgToJSONTyped(value?: ExecGetMethodArg | null, ignoreDiscriminator: boolean = false): any {
+export function ExecGetMethodArgToJSONTyped(value?: ExecGetMethodArg | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

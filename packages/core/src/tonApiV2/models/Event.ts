@@ -71,7 +71,7 @@ export interface Event {
      */
     lt: number;
     /**
-     * Event is not finished yet. Transactions still happening
+     * Event trace is not finished yet. Transactions still happening.
      * @type {boolean}
      * @memberof Event
      */
@@ -82,6 +82,18 @@ export interface Event {
      * @memberof Event
      */
     progress: number;
+    /**
+     * ID of the slice where this event was finalized. Null if not yet finalized.
+     * @type {number}
+     * @memberof Event
+     */
+    lastSliceId?: number;
+    /**
+     * Normalized hash of the root external inbound message (hex).
+     * @type {string}
+     * @memberof Event
+     */
+    extMsgHash?: string;
 }
 
 /**
@@ -117,14 +129,16 @@ export function EventFromJSONTyped(json: any, ignoreDiscriminator: boolean): Eve
         'lt': json['lt'],
         'inProgress': json['in_progress'],
         'progress': json['progress'],
+        'lastSliceId': json['last_slice_id'] == null ? undefined : json['last_slice_id'],
+        'extMsgHash': json['ext_msg_hash'] == null ? undefined : json['ext_msg_hash'],
     };
 }
 
-  export function EventToJSON(json: any): Event {
-      return EventToJSONTyped(json, false);
-  }
+export function EventToJSON(json: any): Event {
+    return EventToJSONTyped(json, false);
+}
 
-  export function EventToJSONTyped(value?: Event | null, ignoreDiscriminator: boolean = false): any {
+export function EventToJSONTyped(value?: Event | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -139,6 +153,8 @@ export function EventFromJSONTyped(json: any, ignoreDiscriminator: boolean): Eve
         'lt': value['lt'],
         'in_progress': value['inProgress'],
         'progress': value['progress'],
+        'last_slice_id': value['lastSliceId'],
+        'ext_msg_hash': value['extMsgHash'],
     };
 }
 

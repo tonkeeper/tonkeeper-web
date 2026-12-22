@@ -56,11 +56,11 @@ export function MetadataFromJSONTyped(json: any, ignoreDiscriminator: boolean): 
     };
 }
 
-  export function MetadataToJSON(json: any): Metadata {
-      return MetadataToJSONTyped(json, false);
-  }
+export function MetadataToJSON(json: any): Metadata {
+    return MetadataToJSONTyped(json, false);
+}
 
-  export function MetadataToJSONTyped(value?: Metadata | null, ignoreDiscriminator: boolean = false): any {
+export function MetadataToJSONTyped(value?: Metadata | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

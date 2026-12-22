@@ -49,11 +49,11 @@ export function BlockchainLibraryFromJSONTyped(json: any, ignoreDiscriminator: b
     };
 }
 
-  export function BlockchainLibraryToJSON(json: any): BlockchainLibrary {
-      return BlockchainLibraryToJSONTyped(json, false);
-  }
+export function BlockchainLibraryToJSON(json: any): BlockchainLibrary {
+    return BlockchainLibraryToJSONTyped(json, false);
+}
 
-  export function BlockchainLibraryToJSONTyped(value?: BlockchainLibrary | null, ignoreDiscriminator: boolean = false): any {
+export function BlockchainLibraryToJSONTyped(value?: BlockchainLibrary | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

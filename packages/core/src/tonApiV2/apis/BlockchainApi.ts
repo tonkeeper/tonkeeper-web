@@ -22,7 +22,9 @@ import type {
   BlockchainConfig,
   BlockchainLibrary,
   BlockchainRawAccount,
+  BlockchainRawAccounts,
   ExecGetMethodWithBodyForBlockchainAccountRequest,
+  GetBlockchainRawAccountsRequest,
   GetOpenapiJsonDefaultResponse,
   MethodExecutionResult,
   RawBlockchainConfig,
@@ -47,8 +49,12 @@ import {
     BlockchainLibraryToJSON,
     BlockchainRawAccountFromJSON,
     BlockchainRawAccountToJSON,
+    BlockchainRawAccountsFromJSON,
+    BlockchainRawAccountsToJSON,
     ExecGetMethodWithBodyForBlockchainAccountRequestFromJSON,
     ExecGetMethodWithBodyForBlockchainAccountRequestToJSON,
+    GetBlockchainRawAccountsRequestFromJSON,
+    GetBlockchainRawAccountsRequestToJSON,
     GetOpenapiJsonDefaultResponseFromJSON,
     GetOpenapiJsonDefaultResponseToJSON,
     MethodExecutionResultFromJSON,
@@ -117,10 +123,16 @@ export interface GetBlockchainMasterchainShardsRequest {
 
 export interface GetBlockchainMasterchainTransactionsRequest {
     masterchainSeqno: number;
+    offset?: number;
+    limit?: number;
 }
 
 export interface GetBlockchainRawAccountRequest {
     accountId: string;
+}
+
+export interface GetBlockchainRawAccountsOperationRequest {
+    getBlockchainRawAccountsRequest?: GetBlockchainRawAccountsRequest;
 }
 
 export interface GetBlockchainTransactionRequest {
@@ -332,6 +344,8 @@ export interface BlockchainApiInterface {
     /**
      * Get all transactions in all shards and workchains between target and previous masterchain block according to shards last blocks snapshot in masterchain. We don\'t recommend to build your app around this method because it has problem with scalability and will work very slow in the future.
      * @param {number} masterchainSeqno masterchain block seqno
+     * @param {number} [offset] 
+     * @param {number} [limit] 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof BlockchainApiInterface
@@ -356,6 +370,20 @@ export interface BlockchainApiInterface {
      * Get low-level information about an account taken directly from the blockchain.
      */
     getBlockchainRawAccount(requestParameters: GetBlockchainRawAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BlockchainRawAccount>;
+
+    /**
+     * Get low-level information about several accounts taken directly from the blockchain.
+     * @param {GetBlockchainRawAccountsRequest} [getBlockchainRawAccountsRequest] a list of account ids
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof BlockchainApiInterface
+     */
+    getBlockchainRawAccountsRaw(requestParameters: GetBlockchainRawAccountsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BlockchainRawAccounts>>;
+
+    /**
+     * Get low-level information about several accounts taken directly from the blockchain.
+     */
+    getBlockchainRawAccounts(requestParameters: GetBlockchainRawAccountsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BlockchainRawAccounts>;
 
     /**
      * Get transaction data
@@ -907,6 +935,14 @@ export class BlockchainApi extends runtime.BaseAPI implements BlockchainApiInter
 
         const queryParameters: any = {};
 
+        if (requestParameters['offset'] != null) {
+            queryParameters['offset'] = requestParameters['offset'];
+        }
+
+        if (requestParameters['limit'] != null) {
+            queryParameters['limit'] = requestParameters['limit'];
+        }
+
         const headerParameters: runtime.HTTPHeaders = {};
 
         const response = await this.request({
@@ -957,6 +993,35 @@ export class BlockchainApi extends runtime.BaseAPI implements BlockchainApiInter
      */
     async getBlockchainRawAccount(requestParameters: GetBlockchainRawAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BlockchainRawAccount> {
         const response = await this.getBlockchainRawAccountRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Get low-level information about several accounts taken directly from the blockchain.
+     */
+    async getBlockchainRawAccountsRaw(requestParameters: GetBlockchainRawAccountsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<BlockchainRawAccounts>> {
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        const response = await this.request({
+            path: `/v2/blockchain/accounts/_bulk`,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: GetBlockchainRawAccountsRequestToJSON(requestParameters['getBlockchainRawAccountsRequest']),
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => BlockchainRawAccountsFromJSON(jsonValue));
+    }
+
+    /**
+     * Get low-level information about several accounts taken directly from the blockchain.
+     */
+    async getBlockchainRawAccounts(requestParameters: GetBlockchainRawAccountsOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<BlockchainRawAccounts> {
+        const response = await this.getBlockchainRawAccountsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

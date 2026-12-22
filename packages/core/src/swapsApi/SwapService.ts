@@ -160,8 +160,10 @@ export function crossSwapErrorCode(error: unknown): string | undefined {
  * Mirrors the native apps' ordering. `undefined` when there are no errors.
  */
 const PROVIDER_ERROR_PRIORITY: CrossSwapProviderErrorCode[] = [
+    'wallet_screened',
     'country_blocked',
     'min_amount_not_met',
+    'insufficient_balance',
     'no_route',
     'asset_not_supported',
     'provider_unavailable',
@@ -252,16 +254,49 @@ export const supportsExactOutput = (source: CrossSwapAsset, destination: CrossSw
 
 /**
  * The one route a quote is priced and sent with, as the native apps pick it:
- * the SwapsXYZ route when one is still live, otherwise the first live one.
- * Route tags are not consulted.
+ * the first live one in the backend's order, which is its provider policy. A
+ * route of an aggregator that screened the wallet is priced but can't be
+ * signed, so it is passed over. Route tags are not consulted.
  */
 export const preferredCrossSwapRoute = (
-    routes: CrossSwapQuotedRoute[],
+    quote: Pick<CrossSwapQuoteV3, 'routes' | 'providerErrors'> | undefined,
     now = Date.now()
 ): CrossSwapQuotedRoute | undefined => {
-    const live = routes.filter(route => new Date(route.dateExpire).getTime() > now);
-    return live.find(route => route.aggregator === CrossSwapAggregator.Swapsxyz) ?? live[0];
+    const screened = new Set(
+        quote?.providerErrors
+            ?.filter(error => error.code === 'wallet_screened')
+            .map(error => error.aggregator)
+    );
+    return quote?.routes.find(
+        route => new Date(route.dateExpire).getTime() > now && !screened.has(route.aggregator)
+    );
 };
+
+const QUOTE_REFRESH_MS = 60_000;
+const QUOTE_REFRESH_MIN_MS = 5_000;
+const EMPTY_QUOTE_REFRESH_MS = 30_000;
+const ROUTE_EXPIRY_MARGIN_MS = 5_000;
+
+/**
+ * How long after `updatedAt` a quote is asked for again: once a minute, or just before its route
+ * expires. A quote without a route is asked again sooner, and never when the wallet was screened.
+ */
+export const crossSwapQuoteRefreshDelay = (
+    quote: Pick<CrossSwapQuoteV3, 'routes' | 'providerErrors'> | undefined,
+    updatedAt: number
+): number | false => {
+    const route = preferredCrossSwapRoute(quote, updatedAt);
+    if (!route) {
+        return crossSwapProviderErrorCode(quote?.providerErrors) === 'wallet_screened'
+            ? false
+            : EMPTY_QUOTE_REFRESH_MS;
+    }
+    const lifetime = new Date(route.dateExpire).getTime() - ROUTE_EXPIRY_MARGIN_MS - updatedAt;
+    return Math.max(Math.min(lifetime, QUOTE_REFRESH_MS), QUOTE_REFRESH_MIN_MS);
+};
+
+/** How soon a quote that failed to refresh is asked for again while the last one still stands. */
+export const CROSS_SWAP_QUOTE_RETRY_MS = 5_000;
 
 export async function createCrossSwapQuote(
     baseUrl: string,

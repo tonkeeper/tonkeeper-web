@@ -72,6 +72,12 @@ export interface JettonOperation {
     destination?: AccountAddress;
     /**
      * 
+     * @type {AccountAddress}
+     * @memberof JettonOperation
+     */
+    owner?: AccountAddress;
+    /**
+     * 
      * @type {string}
      * @memberof JettonOperation
      */
@@ -145,6 +151,7 @@ export function JettonOperationFromJSONTyped(json: any, ignoreDiscriminator: boo
         'transactionHash': json['transaction_hash'],
         'source': json['source'] == null ? undefined : AccountAddressFromJSON(json['source']),
         'destination': json['destination'] == null ? undefined : AccountAddressFromJSON(json['destination']),
+        'owner': json['owner'] == null ? undefined : AccountAddressFromJSON(json['owner']),
         'amount': json['amount'],
         'jetton': JettonPreviewFromJSON(json['jetton']),
         'traceId': json['trace_id'],
@@ -153,11 +160,11 @@ export function JettonOperationFromJSONTyped(json: any, ignoreDiscriminator: boo
     };
 }
 
-  export function JettonOperationToJSON(json: any): JettonOperation {
-      return JettonOperationToJSONTyped(json, false);
-  }
+export function JettonOperationToJSON(json: any): JettonOperation {
+    return JettonOperationToJSONTyped(json, false);
+}
 
-  export function JettonOperationToJSONTyped(value?: JettonOperation | null, ignoreDiscriminator: boolean = false): any {
+export function JettonOperationToJSONTyped(value?: JettonOperation | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -170,6 +177,7 @@ export function JettonOperationFromJSONTyped(json: any, ignoreDiscriminator: boo
         'transaction_hash': value['transactionHash'],
         'source': AccountAddressToJSON(value['source']),
         'destination': AccountAddressToJSON(value['destination']),
+        'owner': AccountAddressToJSON(value['owner']),
         'amount': value['amount'],
         'jetton': JettonPreviewToJSON(value['jetton']),
         'trace_id': value['traceId'],

@@ -100,6 +100,15 @@ export const checkPreparedSwap = (swap: MultichainSwapConfirmation, now = Date.n
         if (payloadNetwork(payload) !== network) {
             throw new SwapOperationRefusedError(`Swap payload ${payload.id} targets another chain`);
         }
+        // chain-kit signs a Bitcoin transfer without its memo, and the provider can't match a
+        // deposit that lost it.
+        if (
+            network === 'btc' &&
+            typeof payload.meta.memo === 'string' &&
+            payload.meta.memo.trim()
+        ) {
+            throw new SwapOperationRefusedError(`Swap payload ${payload.id} needs a memo`);
+        }
     }
 
     const summary = prepared.humanSummary;
@@ -129,6 +138,17 @@ export const checkPreparedSwap = (swap: MultichainSwapConfirmation, now = Date.n
             throw new SwapOperationRefusedError('The prepared swap approves more than confirmed');
         }
     }
+};
+
+/**
+ * The most of an asset a swap can sell when its fee is paid in that same asset. A fifth of the fee
+ * is kept on top for the price to move, unless that alone takes the rest of the balance.
+ * `undefined` when the balance does not cover the fee.
+ */
+export const swapMaxAfterFee = (balance: bigint, fee: bigint): bigint | undefined => {
+    const reserve = (fee * 6n) / 5n;
+    if (balance > reserve) return balance - reserve;
+    return balance > fee ? balance - fee : undefined;
 };
 
 /** chain-kit's model of the prepared operation, bound to the route id it was prepared for. */

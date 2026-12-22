@@ -7,7 +7,14 @@ import {
     toMultichainAssetVerification
 } from './multichainWalletService';
 import { multichainApiOrigin } from './multichainEndpoints';
-import { ActivityType, Chain, Configuration, Network, WalletsApi } from '../multichainApiGenerated';
+import {
+    ActivityFeeType,
+    ActivityType,
+    Chain,
+    Configuration,
+    Network,
+    WalletsApi
+} from '../multichainApiGenerated';
 import type {
     Activity,
     ActivityDirection,
@@ -123,6 +130,11 @@ export interface MultichainActivity {
     feeToken?: MultichainActivityAsset;
     feeAmount?: string;
     feeAmountUsd?: number;
+    /**
+     * Keeper Battery charges spent on the fee, set only when the Battery paid it. `0` is a real
+     * value; undefined means the fee was not paid by the Battery or the count is unknown.
+     */
+    batteryCharges?: number;
     /** DEX/bridge protocol for swaps (e.g. `uniswap_v3`, `stargate`). */
     protocol?: string;
     isRead?: boolean;
@@ -201,6 +213,15 @@ function toAsset(api: AssetInfo | undefined): MultichainActivityAsset | undefine
  * kind, or an unknown chain) is skipped. Perps rows keep their `lighter`
  * venue as the chain.
  */
+/** With a Battery fee, the backend reports the fee amount as a whole number of charges. */
+function batteryCharges(api: Activity): number | undefined {
+    if ((api.fee?.type ?? api.feeType) !== ActivityFeeType.Battery) return undefined;
+    const amount = api.fee?.amount ?? api.feeAmount;
+    if (amount === undefined || amount.trim() === '') return undefined;
+    const count = Number(amount);
+    return Number.isInteger(count) && count >= 0 ? count : undefined;
+}
+
 function toActivity(api: Activity): MultichainActivity | undefined {
     const { activityType, fromChain, toChain } = api;
     if (
@@ -240,6 +261,7 @@ function toActivity(api: Activity): MultichainActivity | undefined {
         feeToken: toAsset(api.feeToken),
         feeAmount: api.feeAmount,
         feeAmountUsd: api.feeAmountUsd,
+        batteryCharges: batteryCharges(api),
         protocol: api.protocol,
         isRead: api.isRead,
         isSpam: api.isSpam,

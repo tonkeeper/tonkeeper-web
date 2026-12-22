@@ -1506,7 +1506,7 @@ export const useTonWalletsBalances = (addresses: string[]) => {
                 await Promise.all(
                     groups.map(accountIds =>
                         accountsApi.getAccounts({
-                            getAccountsRequest: { accountIds }
+                            getBlockchainRawAccountsRequest: { accountIds }
                         })
                     )
                 )

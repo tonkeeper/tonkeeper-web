@@ -128,6 +128,18 @@ export interface NftItem {
      * @memberof NftItem
      */
     trust: TrustType;
+    /**
+     * Hash of the NFT item account code cell (hex)
+     * @type {string}
+     * @memberof NftItem
+     */
+    codeHash?: string;
+    /**
+     * Hash of the NFT item account data cell (hex)
+     * @type {string}
+     * @memberof NftItem
+     */
+    dataHash?: string;
 }
 
 
@@ -176,14 +188,16 @@ export function NftItemFromJSONTyped(json: any, ignoreDiscriminator: boolean): N
         'approvedBy': json['approved_by'],
         'includeCnft': json['include_cnft'] == null ? undefined : json['include_cnft'],
         'trust': TrustTypeFromJSON(json['trust']),
+        'codeHash': json['code_hash'] == null ? undefined : json['code_hash'],
+        'dataHash': json['data_hash'] == null ? undefined : json['data_hash'],
     };
 }
 
-  export function NftItemToJSON(json: any): NftItem {
-      return NftItemToJSONTyped(json, false);
-  }
+export function NftItemToJSON(json: any): NftItem {
+    return NftItemToJSONTyped(json, false);
+}
 
-  export function NftItemToJSONTyped(value?: NftItem | null, ignoreDiscriminator: boolean = false): any {
+export function NftItemToJSONTyped(value?: NftItem | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -202,6 +216,8 @@ export function NftItemFromJSONTyped(json: any, ignoreDiscriminator: boolean): N
         'approved_by': value['approvedBy'],
         'include_cnft': value['includeCnft'],
         'trust': TrustTypeToJSON(value['trust']),
+        'code_hash': value['codeHash'],
+        'data_hash': value['dataHash'],
     };
 }
 

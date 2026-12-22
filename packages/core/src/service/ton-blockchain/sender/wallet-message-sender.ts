@@ -1,4 +1,4 @@
-import { withHttpErrorBody } from '../../../utils/httpError';
+import { broadcastRequestError } from '../../../utils/broadcastOutcome';
 import { APIConfig } from '../../../entries/apis';
 import { walletContractFromState } from '../../wallet/contractService';
 import { externalMessage, getServerTime, getTTL, getWalletSeqNo } from '../utils';
@@ -54,7 +54,7 @@ export class WalletMessageSender implements ISender {
                 sendBlockchainMessageRequest: { boc: external.toBoc().toString('base64') }
             });
         } catch (e) {
-            throw await withHttpErrorBody(e);
+            throw await broadcastRequestError(e);
         }
 
         return external;

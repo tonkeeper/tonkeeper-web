@@ -86,11 +86,11 @@ export function WithdrawTokenStakeRequestActionFromJSONTyped(json: any, ignoreDi
     };
 }
 
-  export function WithdrawTokenStakeRequestActionToJSON(json: any): WithdrawTokenStakeRequestAction {
-      return WithdrawTokenStakeRequestActionToJSONTyped(json, false);
-  }
+export function WithdrawTokenStakeRequestActionToJSON(json: any): WithdrawTokenStakeRequestAction {
+    return WithdrawTokenStakeRequestActionToJSONTyped(json, false);
+}
 
-  export function WithdrawTokenStakeRequestActionToJSONTyped(value?: WithdrawTokenStakeRequestAction | null, ignoreDiscriminator: boolean = false): any {
+export function WithdrawTokenStakeRequestActionToJSONTyped(value?: WithdrawTokenStakeRequestAction | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

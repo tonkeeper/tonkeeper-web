@@ -173,7 +173,7 @@ export const useLedgerWallets = (
         const addresses = walletsIds.map(account => Address.parse(account.address).toRawString());
 
         const response = await new AccountsApi(api.tonApiV2).getAccounts({
-            getAccountsRequest: { accountIds: addresses }
+            getBlockchainRawAccountsRequest: { accountIds: addresses }
         });
 
         const accountId = walletsIds[0].publicKey.toString('hex');

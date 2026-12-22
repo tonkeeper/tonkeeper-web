@@ -15,7 +15,8 @@ export const seeIfTonTransfer = (action: Action) => {
     if (TonActivities.includes(action.type)) {
         return true;
     } else if (action.type === 'JettonSwap') {
-        return action.jettonSwap?.tonIn != null || action.jettonSwap?.tonOut != null;
+        const swap = action.jettonSwap;
+        return (swap?.gramIn ?? swap?.tonIn) != null || (swap?.gramOut ?? swap?.tonOut) != null;
     } else if (action.type === 'ContractDeploy') {
         if (action.contractDeploy?.interfaces?.includes('wallet')) {
             return true;

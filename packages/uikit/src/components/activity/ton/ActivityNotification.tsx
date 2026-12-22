@@ -98,11 +98,21 @@ const ActivityContentTon: FC<ActivityNotificationDataTon> = props => {
         case 'ElectionsRecoverStake':
         case 'AddExtension':
         case 'RemoveExtension':
-        case 'SetSignatureAllowedAction':
+        case 'SetSignatureAllowed':
         case 'GasRelay':
         case 'DepositTokenStake':
         case 'WithdrawTokenStakeRequest':
         case 'LiquidityDeposit':
+        case 'BuyXTR':
+        case 'DepositXTR':
+        case 'WithdrawXTR':
+        case 'CreatePqKeys':
+        case 'FlawedJettonTransfer':
+        case 'LoanRequest':
+        case 'LoanIssue':
+        case 'LoanRepayment':
+        case 'OracleRequest':
+        case 'PoolRoundTransition':
             return <SimplePreviewActionNotification {...props} />;
         default: {
             assertUnreachableSoft(props.action.type);

@@ -75,11 +75,21 @@ export const HistoryAction: FC<{
         case 'ElectionsRecoverStake':
         case 'AddExtension':
         case 'RemoveExtension':
-        case 'SetSignatureAllowedAction':
+        case 'SetSignatureAllowed':
         case 'GasRelay':
         case 'DepositTokenStake':
         case 'WithdrawTokenStakeRequest':
         case 'LiquidityDeposit':
+        case 'BuyXTR':
+        case 'DepositXTR':
+        case 'WithdrawXTR':
+        case 'CreatePqKeys':
+        case 'FlawedJettonTransfer':
+        case 'LoanRequest':
+        case 'LoanIssue':
+        case 'LoanRepayment':
+        case 'OracleRequest':
+        case 'PoolRoundTransition':
             return <SimplePreviewDesktopAction action={action} isScam={isScam} />;
         default: {
             assertUnreachableSoft(action.type);

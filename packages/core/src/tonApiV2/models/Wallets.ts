@@ -57,11 +57,11 @@ export function WalletsFromJSONTyped(json: any, ignoreDiscriminator: boolean): W
     };
 }
 
-  export function WalletsToJSON(json: any): Wallets {
-      return WalletsToJSONTyped(json, false);
-  }
+export function WalletsToJSON(json: any): Wallets {
+    return WalletsToJSONTyped(json, false);
+}
 
-  export function WalletsToJSONTyped(value?: Wallets | null, ignoreDiscriminator: boolean = false): any {
+export function WalletsToJSONTyped(value?: Wallets | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

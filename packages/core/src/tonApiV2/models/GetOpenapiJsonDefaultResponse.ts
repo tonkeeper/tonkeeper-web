@@ -13,6 +13,14 @@
  */
 
 import { mapValues } from '../runtime';
+import type { InsufficientFunds } from './InsufficientFunds';
+import {
+    InsufficientFundsFromJSON,
+    InsufficientFundsFromJSONTyped,
+    InsufficientFundsToJSON,
+    InsufficientFundsToJSONTyped,
+} from './InsufficientFunds';
+
 /**
  * 
  * @export
@@ -31,6 +39,12 @@ export interface GetOpenapiJsonDefaultResponse {
      * @memberof GetOpenapiJsonDefaultResponse
      */
     errorCode?: number;
+    /**
+     * 
+     * @type {InsufficientFunds}
+     * @memberof GetOpenapiJsonDefaultResponse
+     */
+    details?: InsufficientFunds;
 }
 
 /**
@@ -53,14 +67,15 @@ export function GetOpenapiJsonDefaultResponseFromJSONTyped(json: any, ignoreDisc
         
         'error': json['error'],
         'errorCode': json['error_code'] == null ? undefined : json['error_code'],
+        'details': json['details'] == null ? undefined : InsufficientFundsFromJSON(json['details']),
     };
 }
 
-  export function GetOpenapiJsonDefaultResponseToJSON(json: any): GetOpenapiJsonDefaultResponse {
-      return GetOpenapiJsonDefaultResponseToJSONTyped(json, false);
-  }
+export function GetOpenapiJsonDefaultResponseToJSON(json: any): GetOpenapiJsonDefaultResponse {
+    return GetOpenapiJsonDefaultResponseToJSONTyped(json, false);
+}
 
-  export function GetOpenapiJsonDefaultResponseToJSONTyped(value?: GetOpenapiJsonDefaultResponse | null, ignoreDiscriminator: boolean = false): any {
+export function GetOpenapiJsonDefaultResponseToJSONTyped(value?: GetOpenapiJsonDefaultResponse | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -69,6 +84,7 @@ export function GetOpenapiJsonDefaultResponseFromJSONTyped(json: any, ignoreDisc
         
         'error': value['error'],
         'error_code': value['errorCode'],
+        'details': InsufficientFundsToJSON(value['details']),
     };
 }
 

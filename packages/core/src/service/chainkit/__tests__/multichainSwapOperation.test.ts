@@ -23,6 +23,7 @@ import {
     parseSwapOperation,
     swapCoinSpend,
     swapHasApproval,
+    swapMaxAfterFee,
     swapMinimumReceiveAmount,
     acceptedSwapTerms,
     routeAsPrepared,
@@ -139,6 +140,20 @@ const withSummary = (
 ): MultichainSwapConfirmation =>
     withPrepared(swap, { humanSummary: { ...swap.prepared.humanSummary, ...summary } });
 
+describe('swapMaxAfterFee', () => {
+    it('keeps the fee and a fifth more', () => {
+        expect(swapMaxAfterFee(1000n, 100n)).toBe(880n);
+    });
+
+    it('keeps the bare fee when the margin does not fit', () => {
+        expect(swapMaxAfterFee(110n, 100n)).toBe(10n);
+    });
+
+    it('is nothing when the balance does not cover the fee', () => {
+        expect(swapMaxAfterFee(100n, 100n)).toBeUndefined();
+    });
+});
+
 describe('checkPreparedSwap', () => {
     it('passes the prepared route the user confirmed', () => {
         expect(() => checkPreparedSwap(tonSwap(), NOW)).not.toThrow();
@@ -177,6 +192,27 @@ describe('checkPreparedSwap', () => {
                 NOW
             )
         ).toThrow(SwapOperationRefusedError);
+    });
+
+    it('refuses a Bitcoin payload that needs a memo', () => {
+        const btcSwap = (memo?: string) => {
+            const swap = tonSwap(
+                [
+                    {
+                        id: 'p1',
+                        type: 'main',
+                        chain_id: 'btc/mainnet',
+                        version: 1,
+                        meta: { to: 'bc1q', value: '1000', memo }
+                    }
+                ],
+                { sourceAsset: asset('btc/mainnet/coin') }
+            );
+            return withSummary(swap, { spendAsset: 'btc/mainnet/coin' });
+        };
+        expect(() => checkPreparedSwap(btcSwap('=:ETH.ETH:0x1'), NOW)).toThrow(/needs a memo/);
+        expect(() => checkPreparedSwap(btcSwap(), NOW)).not.toThrow();
+        expect(() => checkPreparedSwap(btcSwap(' '), NOW)).not.toThrow();
     });
 
     it('refuses a summary of another pair or recipient', () => {

@@ -1,7 +1,11 @@
 /* eslint-disable import/no-extraneous-dependencies */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { chainKitFailureOf, isChainKitInsufficientFunds } from '../chainKitErrors';
+import {
+    chainKitFailureOf,
+    isChainKitInsufficientFunds,
+    mayHaveReachedChain
+} from '../chainKitErrors';
 
 class NodeInsufficientFunds extends Error {}
 class NodeRejected extends Error {}
@@ -10,7 +14,18 @@ class NodeUnknown extends Error {
         super();
     }
 }
-class NodeNetworkWrap extends Error {}
+class NodeNetworkWrap extends Error {
+    readonly value: Error;
+
+    constructor(value: Error | string) {
+        super();
+        this.value = typeof value === 'string' ? new Error(value) : value;
+    }
+}
+class NodeNonceTaken extends Error {}
+class NodeNoAvailableNodes extends Error {}
+class NodeUnauthorized extends Error {}
+class ChainBitcoinMemPoolConflict extends Error {}
 class ChainInsufficientFunds extends Error {}
 class ChainBitcoinInsufficientInputs extends Error {}
 class WithCause extends Error {
@@ -28,11 +43,15 @@ const fakeKit = {
         InsufficientFunds: NodeInsufficientFunds,
         Rejected: NodeRejected,
         Unknown: NodeUnknown,
-        NetworkWrap: NodeNetworkWrap
+        NetworkWrap: NodeNetworkWrap,
+        NonceTaken: NodeNonceTaken,
+        NoAvailableNodes: NodeNoAvailableNodes,
+        Unauthorized: NodeUnauthorized
     },
     ChainError: {
         InsufficientFunds: ChainInsufficientFunds,
         BitcoinInsufficientInputs: ChainBitcoinInsufficientInputs,
+        BitcoinMemPoolConflict: ChainBitcoinMemPoolConflict,
         Unknown: ChainUnknown
     },
     SignError: { InsufficientInputs: SignInsufficientInputs, Unknown: SignUnknown },
@@ -86,5 +105,36 @@ describe('chainKitFailureOf', () => {
     it('returns undefined before chain-kit has loaded', () => {
         loader.kit = null;
         expect(chainKitFailureOf(new NodeInsufficientFunds('x'))).toBeUndefined();
+    });
+});
+
+describe('mayHaveReachedChain', () => {
+    beforeEach(() => {
+        loader.kit = fakeKit;
+    });
+
+    it.each([
+        ['a lost answer', new NodeNetworkWrap('timeout')],
+        ['a raw failure of the request', new NodeUnknown(new Error('Failed to fetch'))],
+        ['a nonce that is taken', new NodeNonceTaken('nonce too low')],
+        ['a transaction the node has seen', new NodeRejected('already known')],
+        ['a TRON duplicate', new NodeNetworkWrap('DUP_TRANSACTION_ERROR: dup transaction')],
+        ['an error of no known kind', new Error('boom')]
+    ])('holds for %s', (_, error) => {
+        expect(mayHaveReachedChain(error)).toBe(true);
+    });
+
+    it.each([
+        ['a rejection', new NodeRejected('gas required exceeds allowance')],
+        ['a short balance', new NodeUnknown(new NodeInsufficientFunds('short'))],
+        ['no node to send to', new NodeNoAvailableNodes()],
+        ['a missing authorisation', new NodeUnauthorized()],
+        ['a TRON refusal', new NodeNetworkWrap('CONTRACT_VALIDATE_ERROR: no balance')],
+        [
+            'a pending Bitcoin transaction',
+            new NodeNetworkWrap(new ChainBitcoinMemPoolConflict('Previous transaction is pending'))
+        ]
+    ])('does not hold for %s', (_, error) => {
+        expect(mayHaveReachedChain(error)).toBe(false);
     });
 });

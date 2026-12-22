@@ -82,7 +82,8 @@ export const SwapInProgressPillView: FC<{
     return (
         <>
             {visible && (
-                // Zero height: the status floats over the page and moves nothing.
+                // Zero height: the status floats over the page and moves nothing. The hover
+                // highlight is translucent, so it is laid over the fill rather than replacing it.
                 <div
                     className={cn(
                         'pointer-events-none sticky top-6 z-10 flex h-0 justify-center',
@@ -94,7 +95,7 @@ export const SwapInProgressPillView: FC<{
                         aria-label={pending ? t('multichain_swap_in_progress') : title}
                         onClick={() => setOpen(true)}
                         className={cn(
-                            'pointer-events-auto relative flex h-14 shrink-0 cursor-pointer items-center gap-3 rounded-full bg-backgroundContentTint px-3 py-2 shadow-[0_4px_4px_rgba(0,0,0,0.04)] transition-colors duration-100 hover:bg-backgroundHighlighted',
+                            'pointer-events-auto relative flex h-14 shrink-0 cursor-pointer items-center gap-3 rounded-full bg-backgroundContentTint px-3 py-2 shadow-[0_4px_4px_rgba(0,0,0,0.04)] transition-colors duration-100 hover:bg-[linear-gradient(var(--tk-background-highlighted),var(--tk-background-highlighted))]',
                             leaving
                                 ? 'animate-snackbar-out motion-reduce:animate-none'
                                 : 'animate-snackbar-in motion-reduce:animate-snackbar-fade'
@@ -153,10 +154,12 @@ export const SwapInProgressPillView: FC<{
                                     aria-hidden
                                     className="absolute inset-0 rounded-full border-[1.5px] border-white/[0.08]"
                                 />
-                                {/* A beam runs along the border while the swap is in flight. */}
+                                {/* A beam runs along the border while the swap is in flight. Mask longhands
+                                    only: the `mask` shorthand resets mask-composite, and the beam then fills
+                                    the whole pill. */}
                                 <span
                                     aria-hidden
-                                    className="absolute inset-0 overflow-hidden rounded-full p-[2px] [-webkit-mask-composite:xor] [mask-composite:exclude] [mask:linear-gradient(#000,#000)_content-box,linear-gradient(#000,#000)] motion-reduce:hidden"
+                                    className="absolute inset-0 overflow-hidden rounded-full p-[2px] [mask-clip:content-box,border-box] [mask-composite:exclude] [mask-image:linear-gradient(#000,#000),linear-gradient(#000,#000)] motion-reduce:hidden"
                                 >
                                     <span className="absolute left-1/2 top-1/2 -ml-80 -mt-80 size-[640px] animate-snackbar-beam bg-[conic-gradient(from_90deg,transparent_0%,rgba(255,255,255,0.85)_1.5%,rgba(255,255,255,0.28)_12%,transparent_50%,transparent_100%)]" />
                                 </span>

@@ -1,10 +1,20 @@
-import { CSSProperties, FC, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    CSSProperties,
+    FC,
+    MouseEvent as ReactMouseEvent,
+    ReactNode,
+    useEffect,
+    useMemo,
+    useRef,
+    useState
+} from 'react';
 import BigNumber from 'bignumber.js';
 
 import {
     CrossSwapApprovalMode,
     crossSwapErrorCode,
     crossSwapProviderErrorCode,
+    crossSwapQuoteRefreshDelay,
     isPairNotAllowedError,
     preferredCrossSwapRoute,
     supportsExactOutput
@@ -27,6 +37,7 @@ import {
 import {
     swapCoinSpend,
     swapHasApproval,
+    swapMaxAfterFee,
     acceptedSwapTerms,
     routeAsPrepared,
     swapPriceChange,
@@ -38,6 +49,7 @@ import {
 
 import { assetIdChain } from '@tonkeeper/core/dist/analytics/asset-id';
 import { isUserCancellation } from '@tonkeeper/core/dist/errors/UserCancelledError';
+import { isBroadcastOutcomeUnknown } from '@tonkeeper/core/dist/utils/broadcastOutcome';
 
 import { Translation, useTranslation } from '../../../../hooks/translation';
 import {
@@ -73,8 +85,7 @@ import {
     useCrossSwapQuote,
     useEstimateCrossSwap,
     useExecuteCrossSwap,
-    usePrepareCrossSwap,
-    CROSS_SWAP_QUOTE_REFETCH_MS
+    usePrepareCrossSwap
 } from '../../../../state/multichain/swap/useMultichainSwap';
 import { useMultichainWalletAssets } from '../../../../state/multichain/useMultichainWalletAssets';
 import { useActiveAccount } from '../../../../state/wallet';
@@ -83,7 +94,7 @@ import {
     useMultichainSwapTonRelay
 } from '../../../../state/multichain/swap/useMultichainSwapTonRelay';
 import { useMultichainSwapEvmRelay } from '../../../../state/multichain/swap/useMultichainSwapEvmRelay';
-import { evmFeeKey } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessFees';
+import { canPay, evmFeeKey } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessFees';
 import { useEvmFeeMethodView } from '../../../../components/transfer/multichain/useEvmFeeMethodView';
 import {
     isSendFinalError,
@@ -268,6 +279,15 @@ const sourceUnits = (amount: string, decimals: number): string | undefined => {
     return new BigNumber(amount).shiftedBy(decimals).integerValue(BigNumber.ROUND_DOWN).toFixed(0);
 };
 
+/** An amount typed for another asset, cut to the digits `decimals` allows. */
+const fitDecimals = (amount: string, decimals: number): string =>
+    !amount || isValidAmountInput(amount, decimals)
+        ? amount
+        : new BigNumber(amount).decimalPlaces(decimals, BigNumber.ROUND_DOWN).toFixed();
+
+/** A send the user backed out of is not a failure. */
+const failureOf = (error: unknown): unknown => (isUserCancellation(error) ? undefined : error);
+
 const networkCode = (asset: CrossSwapAsset): string => parseAssetIdHead(asset.assetId).network;
 
 const walletBalance = (asset: MultichainWalletAsset | undefined): BigNumber =>
@@ -340,10 +360,21 @@ export const MultichainSwapAmountCard: FC<{
     const isSkeleton = useIsSkeleton();
     const mask = useSkeletonMask();
     const [focused, setFocused] = useState(false);
+    const inputRef = useRef<HTMLInputElement>(null);
+    // A press anywhere on the card but its buttons puts the caret at the end of the amount.
+    const focusAmount = (event: ReactMouseEvent<HTMLDivElement>) => {
+        const input = inputRef.current;
+        if (!input || (event.target as HTMLElement).closest('button, input')) return;
+        event.preventDefault();
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+    };
     return (
         <div
+            onMouseDown={focusAmount}
             className={cn(
                 'rounded-medium border-[1.5px] bg-fieldBackground px-4 pb-4 pt-3 [--tk-skeleton-fill:var(--tk-background-content-tint)]',
+                onAmount && !pending && 'cursor-text',
                 error
                     ? 'border-fieldErrorBorder'
                     : focused
@@ -366,6 +397,7 @@ export const MultichainSwapAmountCard: FC<{
                     </div>
                 ) : onAmount ? (
                     <input
+                        ref={inputRef}
                         aria-label={label}
                         type="text"
                         autoComplete="off"
@@ -375,7 +407,7 @@ export const MultichainSwapAmountCard: FC<{
                         onFocus={() => setFocused(true)}
                         onBlur={() => setFocused(false)}
                         onChange={event => {
-                            const next = fromAmountInput(event.target.value);
+                            const next = fromAmountInput(event.target.value.replace(/\s/g, ''));
                             if (isValidAmountInput(next, asset.decimals)) onAmount(next);
                         }}
                         className="min-w-0 flex-1 border-0 bg-transparent text-num3 text-textPrimary outline-none placeholder:text-textTertiary"
@@ -808,7 +840,10 @@ export const SlippageSelect: FC<{
  */
 const QUOTE_RING_PX = 16;
 const QUOTE_RING_STROKE = 2;
-const QuoteRefreshRing: FC<{ fetching: boolean }> = ({ fetching }) => {
+const QuoteRefreshRing: FC<{ fetching: boolean; durationMs: number }> = ({
+    fetching,
+    durationMs
+}) => {
     if (fetching) return <Loader size="small" className="shrink-0 text-iconSecondary" />;
     const radius = (QUOTE_RING_PX - QUOTE_RING_STROKE) / 2;
     const length = 2 * Math.PI * radius;
@@ -840,7 +875,7 @@ const QuoteRefreshRing: FC<{ fetching: boolean }> = ({ fetching }) => {
                 style={
                     {
                         '--tk-drain-length': `${length}px`,
-                        '--tk-drain-duration': `${CROSS_SWAP_QUOTE_REFETCH_MS}ms`
+                        '--tk-drain-duration': `${durationMs}ms`
                     } as CSSProperties
                 }
             />
@@ -1016,6 +1051,15 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // Counts the swaps asked for: a retry that answers after the amount or the
     // pair changed, or the flow closed, belongs to a swap that is gone.
     const swapGeneration = useRef(0);
+    // From the tap that signs until the send settles, also when the screen is closed meanwhile.
+    const [sending, setSending] = useState(false);
+    const resetSends = useRef<() => void>(() => undefined);
+    useEffect(
+        () => () => {
+            swapGeneration.current += 1;
+        },
+        []
+    );
     // What the quote the user tapped Swap on gives and takes.
     const tappedTerms = useRef<SwapTerms>();
     const quotedFee = useRef<bigint>();
@@ -1095,10 +1139,12 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     useEffect(() => {
         if (isOpen) return;
         swapGeneration.current += 1;
+        resetSends.current();
         setScreen('form');
         setSwapRequested(false);
         setAutoSend(false);
         setAmount('');
+        setMaxFill(undefined);
         setInputSide('source');
         setLastSwitch(undefined);
         setSource(undefined);
@@ -1137,9 +1183,10 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // A new amount, pair or direction is a new swap: the tapped Swap is dropped.
     useEffect(() => {
         swapGeneration.current += 1;
+        resetSends.current();
         setSwapRequested(false);
         setAutoSend(false);
-    }, [amount, inputSide, source, destination]);
+    }, [amount, inputSide, source?.assetId, destination?.assetId]);
 
     const sourceWallet = walletAssetOf(source);
     const sourceBalance = walletBalance(sourceWallet);
@@ -1159,18 +1206,22 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         slippageBps,
         isMax: !outputMode && maxFill !== undefined && debouncedAmount === maxFill,
         // An alert asks about one route: the quote holds still until it is
-        // answered, so the route signed is the one the alert showed.
-        paused: screen === 'warning' || screen === 'price-changed'
+        // answered, so the route signed is the one the alert showed. A swap being sent holds it too.
+        paused: sending || screen === 'warning' || screen === 'price-changed'
     });
     // Emptying the amount disables the query, but `keepPreviousData` still
     // hands back the last route — which would leave the receive card and the
-    // rate line filled in for an input the user has just cleared. A failed
-    // refetch also keeps the previous data, so an errored quote must not keep
-    // pricing the swap off the stale route either.
-    const liveRoute =
-        inputUnits && !quote.isError
-            ? preferredCrossSwapRoute(quote.data?.routes ?? [])
-            : undefined;
+    // rate line filled in for an input the user has just cleared. A refresh
+    // that failed on the way keeps the last route until it expires; one the
+    // backend refused does not.
+    const quoteRefused = quote.isError && crossSwapErrorCode(quote.error) !== undefined;
+    const liveRoute = inputUnits && !quoteRefused ? preferredCrossSwapRoute(quote.data) : undefined;
+    // Every route ran out before the refresh came: a new quote is due, not a missing pair.
+    const quoteExpired =
+        !!inputUnits &&
+        !quoteRefused &&
+        !liveRoute &&
+        !!quote.data?.routes.some(r => new Date(r.dateExpire).getTime() <= Date.now());
     // The confirm step never shows or sends a route past its expiry: back in
     // a tab that sat in the background, the last quote is masked until the
     // refetch on return replaces it.
@@ -1227,14 +1278,19 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     const quoteBusy =
         quote.isFetching ||
         (!!typedAsset && !inputSettled && !!sourceUnits(amount, typedAsset.decimals));
+    // The same swap priced anew: what is on screen stays there until the answer.
+    const repricing = quote.isFetching && !quote.isPreviousData && !!liveRoute;
+    const quotePending =
+        (quoteBusy && !(repricing && inputSettled)) || (quoteExpired && !quote.isError);
     // Settled failure for the currently typed amount — otherwise states
     // flash while the user is still typing or a request is in flight.
     const quoteSettled = !!inputUnits && inputSettled && !quoteBusy;
-    const quoteFailed = quoteSettled && quote.isError;
+    const quoteFailed = quoteSettled && quote.isError && !liveRoute;
     // An empty quote with a provider reason other than `no_route` (amount
     // below the provider minimum, region blocked, provider down) is not a
     // pair that has no route, and the user is told that reason, like on iOS.
-    const emptyQuote = quoteSettled && quote.isFetched && !quote.isError && !route;
+    const emptyQuote =
+        quoteSettled && quote.isFetched && !quote.isError && !liveRoute && !quoteExpired;
     const providerErrorCode = emptyQuote
         ? crossSwapProviderErrorCode(quote.data?.providerErrors)
         : undefined;
@@ -1306,6 +1362,13 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // several messages, which chain-kit can't sign as one transaction; every
     // other swap is priced and broadcast by chain-kit in the chain coin.
     const nativeTon = useNativeAsset('ton');
+    const prepareRetryCount = useRef(0);
+    const prepareFailed =
+        prepared.isError &&
+        !(
+            isPrepareErrorRouteBound(prepared.error) &&
+            prepareRetryCount.current < PREPARE_RETRY_DELAYS_MS.length
+        );
     const sourceNative = useNativeAsset(
         source ? parseAssetIdHead(swapAssetWalletId(source.assetId)).network : ''
     );
@@ -1320,6 +1383,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         authoriseBattery: screen === 'details',
         selectedType: relayFeeType,
         setSelectedType: setRelayFeeType,
+        prepareFailed,
         enabled: prepareOn
     });
     const estimation = useEstimateCrossSwap({
@@ -1343,11 +1407,18 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         coinBalance: sourceNative ? BigInt(new BigNumber(sourceNative.balance).toFixed(0)) : 0n,
         coinSpend: source ? swapCoinSpend(source, prepared.data) : undefined,
         sourceUnits: units ? BigInt(route?.maximumSourceAmount ?? units) : undefined,
+        prepareFailed,
         enabled: prepareOn && !relay.relayed
     });
     // The relayer pays the chain: the coin estimate and the coin shortfall say nothing then.
     const evmRelayerPays = evm.relayed && !!evm.selected && evm.selected.kind !== 'coin';
     const execute = useExecuteCrossSwap();
+    resetSends.current = () => {
+        execute.reset();
+        relay.send.reset();
+        evm.send.reset();
+    };
+    const swapSendError = [execute.error, relay.send.error, evm.send.error].find(failureOf);
     const sendFailureText = useSendFailureText();
     const trackTransactionSent = useTrackTransactionSent();
     const track = useAnalyticsTrack();
@@ -1372,7 +1443,6 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     refetchQuoteRef.current = quote.refetch;
     const refetchPreparedRef = useRef(prepared.refetch);
     refetchPreparedRef.current = prepared.refetch;
-    const prepareRetryCount = useRef(0);
     useEffect(() => {
         if (!prepareOn || prepared.data) {
             prepareRetryCount.current = 0;
@@ -1401,7 +1471,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // - any other failure is transient and stays here behind Try Again.
     const slippageRollbackRef = useRef<{ from: number; to: number }>();
     const selectConfirmSlippage = (bps: number) => {
-        if (bps === slippageBps) return;
+        if (sending || bps === slippageBps) return;
         slippageRollbackRef.current = { from: slippageBps, to: bps };
         setSlippageBps(bps);
     };
@@ -1410,7 +1480,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             slippageRollbackRef.current = undefined;
             return;
         }
-        if (quote.isFetching) return;
+        if (quote.isFetching || quoteExpired) return;
         const rollback = slippageRollbackRef.current;
         slippageRollbackRef.current = undefined;
         if (liveRoute) return;
@@ -1442,6 +1512,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         quote.isFetched,
         quote.error,
         quote.data,
+        quoteExpired,
         liveRoute,
         slippageBps,
         toast,
@@ -1449,15 +1520,15 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     ]);
 
     const pickAsset = (asset: CrossSwapAsset, kind: 'source' | 'destination') => {
-        if (kind === 'source') {
-            if (destination && isSameAssetId(destination.assetId, asset.assetId)) {
-                setDestination(source);
-            }
-            setSource(asset);
-        } else {
-            if (source && isSameAssetId(source.assetId, asset.assetId)) setSource(destination);
-            setDestination(asset);
-        }
+        const other = kind === 'source' ? destination : source;
+        const switched = !!other && isSameAssetId(other.assetId, asset.assetId);
+        const nextSource = kind === 'source' ? asset : switched ? destination : source;
+        const nextDestination = kind === 'destination' ? asset : switched ? source : destination;
+        setSource(nextSource);
+        setDestination(nextDestination);
+        const typed = inputSide === 'destination' ? nextDestination : nextSource;
+        if (typed) setAmount(current => fitDecimals(current, typed.decimals));
+        setMaxFill(undefined);
         setScreen('form');
         setPickerFilter({ query: '' });
     };
@@ -1477,7 +1548,11 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             lastSwitch?.sourceId === source.assetId &&
             lastSwitch.destinationId === destination.assetId &&
             lastSwitch.amount === amount;
-        const next = isSwitchBack ? lastSwitch.replaced : received || sent;
+        const next = fitDecimals(
+            isSwitchBack ? lastSwitch.replaced : received || sent,
+            destination.decimals
+        );
+        setMaxFill(undefined);
         setSource(destination);
         setDestination(source);
         setInputSide('source');
@@ -1490,7 +1565,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         });
     };
 
-    const setMaxAmount = () => {
+    const setPresetAmount = (percent: number) => {
         if (!source || sourceBalance.lte(0)) return;
         const reserve = MAX_RESERVE[source.assetId] ?? 0;
         const max = BigNumber.max(sourceBalance.minus(reserve), 0);
@@ -1506,8 +1581,9 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             return;
         }
         setInputSide('source');
-        setAmount(max.toFixed());
-        setMaxFill(max.toFixed());
+        const filled = presetAmount(max, percent, source.decimals);
+        setAmount(filled);
+        setMaxFill(percent === 100 ? filled : undefined);
     };
 
     const performSwap = () => {
@@ -1542,11 +1618,24 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             fee_paid_in: analyticsRoute.fee_asset,
             provider: analyticsRoute.provider_name
         });
+        // The outcome is read off the send itself: it is reported also when the screen is gone by then.
+        const generation = swapGeneration.current;
+        const isCurrent = () => swapGeneration.current === generation;
         const onFailed = (error: unknown) => {
+            setSending(false);
             finishSwapSendWithError(sendSession, error);
-            if (!isUserCancellation(error)) swapAnalytics.failed(analyticsRoute, error);
+            if (!isUserCancellation(error)) {
+                swapAnalytics.failed(analyticsRoute, error);
+                return;
+            }
+            if (isCurrent()) {
+                resetSends.current();
+                setScreen('form');
+                setSwapRequested(false);
+            }
         };
         const onSent = () => {
+            setSending(false);
             sendSession.finish('success', { stage: 'send' });
             swapAnalytics.success(analyticsRoute);
             const { asset_from: asset, asset_to: to_asset } = analyticsRoute;
@@ -1559,11 +1648,15 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                 amount: new BigNumber(sendAmount || 0).toNumber(),
                 fee_asset: analyticsRoute.fee_asset
             });
-            onClose();
+            if (isCurrent()) onClose();
+        };
+        const run = (send: Promise<unknown>) => {
+            setSending(true);
+            void send.then(onSent, onFailed);
         };
         if (relaySelected?.estimation && relay.payload) {
-            relay.send.mutate(
-                {
+            run(
+                relay.send.mutateAsync({
                     sourceAsset: source,
                     destinationAsset: destination,
                     routeId: prepared.data.routeId,
@@ -1572,14 +1665,13 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                     payload: relay.payload,
                     method: relaySelected.method,
                     estimation: relaySelected.estimation
-                },
-                { onSuccess: onSent, onError: onFailed }
+                })
             );
             return;
         }
         if (evmRelayerPays && evm.selected && evm.request) {
-            evm.send.mutate(
-                {
+            run(
+                evm.send.mutateAsync({
                     sourceAsset: source,
                     destinationAsset: destination,
                     routeId: prepared.data.routeId,
@@ -1588,14 +1680,13 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                     request: evm.request,
                     method: evm.selected,
                     coinFee: evm.usable.find(m => m.kind === 'coin')?.fee
-                },
-                { onSuccess: onSent, onError: onFailed }
+                })
             );
             return;
         }
         if (!estimation.data) return;
-        execute.mutate(
-            {
+        run(
+            execute.mutateAsync({
                 sourceAsset: source,
                 destinationAsset: destination,
                 prepared: prepared.data,
@@ -1608,8 +1699,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                     quotedFee.current !== undefined && quotedFee.current < estimation.data.feeAmount
                         ? quotedFee.current
                         : estimation.data.feeAmount
-            },
-            { onSuccess: onSent, onError: onFailed }
+            })
         );
     };
 
@@ -1668,6 +1758,42 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         };
     })();
     const nativeFeeShort = coinShortfall !== undefined;
+    // MAX sells the whole balance, so a fee due in the same asset has to come out of the amount.
+    const maxAfterFee = ((): string | undefined => {
+        if (!isMax || !source || !inputUnits || !inputSettled || relay.relayed) return undefined;
+        // A sent swap changes the balance: its amount stays the one the user confirmed.
+        if (sending || swapSendError) return undefined;
+        const balance = BigInt(
+            sourceBalance.shiftedBy(source.decimals).toFixed(0, BigNumber.ROUND_DOWN)
+        );
+        const sold = BigInt(inputUnits);
+        const walletId = swapAssetWalletId(source.assetId);
+        const tokenFee =
+            !evm.relayed || evm.pending || evm.usable.some(canPay)
+                ? undefined
+                : evm.usable.find(
+                      m =>
+                          m.kind === 'token' &&
+                          m.available &&
+                          !!m.walletAssetId &&
+                          isSameAssetId(m.walletAssetId, walletId)
+                  );
+        let max: bigint | undefined;
+        if (tokenFee) {
+            max = swapMaxAfterFee(balance, tokenFee.fee);
+        } else if (coinShortfall && isChainCoin(source) && estimation.data?.estimated) {
+            const attached = coinSpend !== undefined && coinSpend > sold ? coinSpend - sold : 0n;
+            max = swapMaxAfterFee(balance - attached, estimation.data.feeAmount);
+        }
+        return max !== undefined && max < sold
+            ? new BigNumber(max.toString()).shiftedBy(-source.decimals).toFixed()
+            : undefined;
+    })();
+    useEffect(() => {
+        if (maxAfterFee === undefined) return;
+        setMaxFill(undefined);
+        setAmount(maxAfterFee);
+    }, [maxAfterFee]);
     // A fee chain-kit couldn't estimate is not shown: the flat default that
     // stands in is a multiple of the real cost and would be what the swap is
     // broadcast with. As on iOS the estimate counts as failed, except for a
@@ -1678,17 +1804,16 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     // the confirm control to Try Again. Retrying resets the failure and
     // refreshes the quote (and the failed step) behind it — re-submitting the
     // same prepared payloads would fail deterministically once they expire.
-    const quoteRefreshFailed = confirming && quote.isError && !isPairNotAllowedError(quote.error);
+    const quoteRefreshFailed =
+        confirming && quote.isError && !liveRoute && !isPairNotAllowedError(quote.error);
     const confirmFailed = !!(
         quoteRefreshFailed ||
         prepared.error ||
         (estimation.error && !nativeFeeShort && !evmRelayerPays) ||
         feeUnestimated ||
-        execute.error ||
         relay.allFailed ||
-        relay.send.error ||
         evm.allFailed ||
-        evm.send.error
+        swapSendError
     );
     // A relayed swap that failed its checks before signing names the refusal
     // rather than a fee it could not price.
@@ -1696,15 +1821,25 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         error => error instanceof SwapOperationRefusedError
     );
     const sendError =
-        execute.error ||
-        relay.send.error ||
-        evm.send.error ||
+        swapSendError ||
         refusedRelay ||
         (evmRelayerPays ? undefined : estimation.error) ||
         prepared.error;
     const sendErrorKey = prepareErrorMessageKey(sendError);
-    const sending = execute.isLoading || relay.send.isLoading || evm.send.isLoading;
-    const swapFinal = isSendFinalError(evm.send.error);
+    // Nothing went out when the quote, prepare or fee step failed, so that failure is not called a failed transaction.
+    const sendAttempted = !!swapSendError;
+    const feeFailed =
+        (!!estimation.error && !nativeFeeShort && !evmRelayerPays) ||
+        feeUnestimated ||
+        relay.allFailed ||
+        evm.allFailed;
+    const preSendFailure = sendAttempted
+        ? undefined
+        : feeFailed
+        ? t('send_fee_error_banner')
+        : t('multichain_swap_provider_error_unknown');
+    // The swap may be on chain already, so it is not offered again for these inputs.
+    const swapFinal = isSendFinalError(swapSendError) || isBroadcastOutcomeUnknown(swapSendError);
     // While a refresh is in flight the route on screen may be about to change
     // under the user, so nothing is sent until the new answer lands — the
     // fresh route then holds the controls until its own fee is priced.
@@ -1720,9 +1855,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         const preparedFailed = prepared.isError;
         const estimationFailed = estimation.isError || feeUnestimated;
         const relayFailed = relay.allFailed || evm.allFailed;
-        execute.reset();
-        relay.send.reset();
-        evm.send.reset();
+        resetSends.current();
         await quote.refetch();
         if (preparedFailed) await refetchPreparedRef.current();
         else if (estimationFailed) await estimation.refetch();
@@ -1799,7 +1932,8 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                   sourceWallet.price.div(destinationWallet.price)
               )} ${destination.symbol}`
             : undefined;
-    const feeLoading = !estimation.data && (estimation.isLoading || prepared.isLoading);
+    const feeLoading =
+        !estimation.data && !prepareFailed && (estimation.isLoading || prepared.isLoading);
     const fee =
         estimation.data && !feeUnestimated
             ? `≈ ${formatAmount(
@@ -1847,6 +1981,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         setAutoSend(true);
     };
     const cancelSwap = () => {
+        if (sending) return;
         swapGeneration.current += 1;
         setScreen('form');
         setSwapRequested(false);
@@ -1916,23 +2051,19 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         source ? parseAssetIdHead(swapAssetWalletId(source.assetId)).network : ''
     );
     const addFunds = useLeaveForAddFunds(onClose);
-    // The shortfall sheet opens once per visit to the confirm step, and only
-    // when no fee method can pay: a short coin balance is no dead end while
-    // the Battery or a fee token covers the fee, or while the methods are
-    // still priced or none is picked yet. It keeps the figures it opened
-    // with, so a re-prepare behind it doesn't blink it shut.
+    // A short coin balance is no dead end while the Battery or a fee token
+    // covers the fee, or while the methods are still priced or none is picked
+    // yet: the fee methods are offered then, and the shortfall sheet otherwise.
     const feeMethodMayPay =
         evm.relayed &&
         (evm.pending ||
             (evm.usable.length > 0 && !evm.selected) ||
             evm.usable.some(m => !m.insufficient && m.available));
-    const [shownShortfall, setShownShortfall] = useState<CoinShortfall | null>();
+    // The sheet keeps the figures it opened with, so a new price behind it doesn't change or close it.
+    const [shownShortfall, setShownShortfall] = useState<CoinShortfall>();
     useEffect(() => {
-        if (!confirming) setShownShortfall(undefined);
-        else if (coinShortfall && !feeMethodMayPay && shownShortfall === undefined) {
-            setShownShortfall(coinShortfall);
-        }
-    }, [confirming, coinShortfall, feeMethodMayPay, shownShortfall]);
+        if (!isOpen) setShownShortfall(undefined);
+    }, [isOpen]);
 
     const relayFee = relay.selected?.estimation
         ? feeText(relay.selected.estimation.fee)
@@ -2061,17 +2192,31 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         ? fee
         : undefined;
     // A query that is off reports itself as loading, so the fee counts as on its way only while it is priced.
+    // Pricing runs as one wait: the prepare, the fee methods and their estimates, and the second
+    // prepare once the Battery is picked. The relay's own pending flag spans all of them.
     const feeSummaryLoading =
         !feeSummary &&
         prepareOn &&
-        (relay.relayed
-            ? relay.estimates.some(e => e.isLoading)
-            : evm.relayed
-            ? evm.pending
-            : feeLoading);
+        (relay.relayed ? relay.pending : evm.relayed ? evm.pending : feeLoading);
     const batteryFee = relay.relayed
         ? relay.selected?.method.type === 'battery'
         : evm.relayed && evm.selected?.kind === 'battery';
+    // A quote refresh re-prices the same swap: the last fee shown for this pair, amount and fee
+    // method stays on screen until the new one lands, instead of a loader every refresh.
+    const pricedInput = [
+        source?.assetId,
+        destination?.assetId,
+        inputSide,
+        debouncedAmount,
+        relay.selectedType ?? evm.selectedKey
+    ].join('|');
+    const lastFee = useRef<{ input: string; summary: string; battery: boolean }>();
+    if (feeSummary)
+        lastFee.current = { input: pricedInput, summary: feeSummary, battery: !!batteryFee };
+    const heldFee =
+        !feeSummary && lastFee.current?.input === pricedInput ? lastFee.current : undefined;
+    const shownFee = feeSummary ?? heldFee?.summary;
+    const shownBatteryFee = feeSummary ? batteryFee : !!heldFee?.battery;
     const batteryShort = relay.relayed
         ? relay.selected?.method.type === 'battery' && !!relay.selected.insufficient
         : evm.relayed && evm.selected?.kind === 'battery' && !!evm.selected.insufficient;
@@ -2094,9 +2239,14 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
         action: () => void;
     } => {
         const blocked = (label: string) => ({ label, enabled: false, action: () => undefined });
+        if (sending) {
+            return { ...blocked(t('multichain_swap_confirming')), busy: true };
+        }
         if (!source || !destination) return blocked(t('swap_title'));
+        if (swapFinal) return blocked(t('multichain_swap_status_unknown'));
         if (!online) return blocked(t('swap_title'));
         if (!hasAmount) return blocked(t('multichain_swap_enter_amount'));
+        if (insufficient) return blocked(t('send_screen_steps_amount_insufficient_balance'));
         if (belowMinimum && minimumAmount !== undefined) {
             return blocked(
                 t('multichain_swap_minimum_amount', {
@@ -2104,10 +2254,8 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                 })
             );
         }
-        if (insufficient) return blocked(t('send_screen_steps_amount_insufficient_balance'));
         if (quoteUnavailable) return blocked(t('swap_title'));
         if (quoteBusy || !route) return blocked(t('swap_title'));
-        if (swapFinal) return { label: t('close'), enabled: true, action: onClose };
         if (swapRequested && confirmFailed) {
             return {
                 label: t('try_again'),
@@ -2118,7 +2266,6 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                 // the swap is only made ready again: sending takes a new tap.
                 action: () => {
                     const generation = swapGeneration.current;
-                    const sendAttempted = !!(execute.error || relay.send.error || evm.send.error);
                     quotedFee.current = undefined;
                     setRetrying(true);
                     void retryConfirm().then(
@@ -2139,8 +2286,25 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                 label: t('multichain_swap_insufficient_fee_token', {
                     symbol: coinShortfall.symbol
                 }),
-                enabled: !swapRequested,
-                action: onSwapTap
+                enabled: true,
+                action: () =>
+                    feeMethodMayPay ? setScreen('details') : setShownShortfall(coinShortfall)
+            };
+        }
+        if (relay.selected?.method.type === 'external' && relay.selected.insufficient) {
+            return {
+                label: t('multichain_swap_insufficient_fee_token', {
+                    symbol: nativeTon?.symbol ?? BRAND_CONFIG.coinSymbol
+                }),
+                enabled: true,
+                action: () => addFunds(nativeTon?.assetId ?? 'ton/mainnet/coin')
+            };
+        }
+        if (batteryShort && !swapRequested) {
+            return {
+                label: t('multichain_swap_top_up_battery'),
+                enabled: true,
+                action: () => setBatteryOpen(true)
             };
         }
         if (swapRequested) {
@@ -2194,17 +2358,12 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                 </button>
             ) : !hasAmount && marketRate ? (
                 <span>{marketRate}</span>
-            ) : (quoteBusy || (!!route && feeSummaryLoading)) && hasAmount ? (
-                <span className="flex items-center gap-2">
-                    <Loader size="small" />
-                    {t('multichain_swap_quote_fetching')}
-                </span>
             ) : quoteUnavailable && hasAmount ? (
                 <span className="flex items-center gap-1.5 text-center text-accentRed">
                     <IcExclamationmarkCircle16 className="size-4 shrink-0" />
                     {quoteUnavailableMessage}
                 </span>
-            ) : sendFailed ? (
+            ) : sendFailed || swapFinal ? (
                 <span className="text-center text-accentRed">
                     {quoteRefreshFailed && !sendError
                         ? t('multichain_swap_quote_refresh_failed')
@@ -2215,33 +2374,42 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                               estimation.data && {
                                   symbol: estimation.data.feeSymbol,
                                   decimals: estimation.data.feeDecimals
-                              }
+                              },
+                              preSendFailure
                           )}
+                </span>
+            ) : (quotePending || (!!route && feeSummaryLoading && !heldFee)) && hasAmount ? (
+                <span className="flex items-center gap-2">
+                    <Loader size="small" />
+                    {t('multichain_swap_quote_fetching')}
+                </span>
+            ) : (feeFailed || prepareFailed) && route && hasAmount ? (
+                <span className="flex items-center gap-1.5 text-center text-accentRed">
+                    <IcExclamationmarkCircle16 className="size-4 shrink-0" />
+                    {t(
+                        sendErrorKey ??
+                            (prepareFailed
+                                ? 'multichain_swap_provider_error_unknown'
+                                : 'send_fee_error_banner')
+                    )}
                 </span>
             ) : route && hasAmount ? (
                 <button
                     type="button"
                     onClick={() => setScreen('details')}
-                    className="flex cursor-pointer items-center gap-1.5 transition-colors duration-100 hover:text-textPrimary"
-                >
-                    {isFullWidth ? (
-                        <>
-                            {batteryFee && <IcBattery28 className="size-4" />}
-                            {feeSummary
-                                ? batteryFee
-                                    ? `${t('send_network_fee')}: ${feeSummary}`
-                                    : `${t('send_network_fee')} ≈ ${feeSummary.replace(
-                                          /^≈\s*/,
-                                          ''
-                                      )}`
-                                : t('multichain_swap_settings_title')}
-                        </>
-                    ) : (
-                        <>
-                            {`${t('swap_slippage')} ${formatPercent(slippageBps / 100)}`}
-                            {feeSummary && ` · ${t('send_network_fee')} ${feeSummary}`}
-                        </>
+                    className={cn(
+                        'flex cursor-pointer items-center gap-1.5 transition-colors duration-100',
+                        batteryShort ? 'text-accentRed hover:opacity-80' : 'hover:text-textPrimary'
                     )}
+                >
+                    {shownBatteryFee && <IcBattery28 className="size-4" />}
+                    {batteryShort
+                        ? t('multichain_swap_not_enough_charges')
+                        : shownFee
+                        ? shownBatteryFee
+                            ? `${t('send_network_fee')}: ${shownFee}`
+                            : `${t('send_network_fee')} ≈ ${shownFee.replace(/^≈\s*/, '')}`
+                        : t('multichain_swap_settings_title')}
                     <IcChevronRight16 className="size-4" />
                 </button>
             ) : null}
@@ -2321,25 +2489,36 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                     asset={source}
                                     amount={
                                         outputMode
-                                            ? quoteBusy || quoteUnavailable
+                                            ? quotePending || quoteUnavailable
                                                 ? ''
                                                 : sendAmount
                                             : amount
                                     }
-                                    onAmount={value => {
-                                        setInputSide('source');
-                                        setAmount(value);
+                                    onAmount={
+                                        sending
+                                            ? undefined
+                                            : value => {
+                                                  setInputSide('source');
+                                                  setMaxFill(undefined);
+                                                  setAmount(value);
+                                              }
+                                    }
+                                    onAsset={() => {
+                                        if (!sending) setScreen('pick-source');
                                     }}
-                                    onAsset={() => setScreen('pick-source')}
                                     balance={sourceBalance}
-                                    fiat={sourceFiat ?? formatFiatCurrency(fiat, 0)}
-                                    error={insufficient && !belowMinimum}
+                                    fiat={
+                                        sourceFiat ??
+                                        (hasAmount ? undefined : formatFiatCurrency(fiat, 0))
+                                    }
+                                    error={insufficient}
                                 />
                                 <button
                                     type="button"
                                     aria-label={t('multichain_swap_switch_assets')}
+                                    disabled={sending}
                                     onClick={swapAssets}
-                                    className="absolute left-1/2 top-[calc(50%-20px)] z-10 flex size-10 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full bg-buttonTertiaryBackground text-buttonTertiaryForeground transition-colors duration-100 hover:bg-buttonTertiaryBackgroundHighlighted"
+                                    className="disabled:cursor-default disabled:opacity-50 absolute left-1/2 top-[calc(50%-20px)] z-10 flex size-10 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full bg-buttonTertiaryBackground text-buttonTertiaryForeground transition-colors duration-100 hover:bg-buttonTertiaryBackgroundHighlighted"
                                 >
                                     <IcSwapVertical16 className="size-4" />
                                 </button>
@@ -2349,24 +2528,30 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                     amount={
                                         outputMode
                                             ? amount
-                                            : quoteBusy || quoteUnavailable
+                                            : quotePending || quoteUnavailable
                                             ? ''
                                             : canEditReceive && receiveValue
                                             ? receiveValue.toFixed()
                                             : receiveAmount
                                     }
                                     onAmount={
-                                        canEditReceive
+                                        canEditReceive && !sending
                                             ? value => {
                                                   setInputSide('destination');
+                                                  setMaxFill(undefined);
                                                   setAmount(value);
                                               }
                                             : undefined
                                     }
-                                    pending={quoteBusy && hasAmount && !outputMode}
-                                    onAsset={() => setScreen('pick-destination')}
+                                    pending={quotePending && hasAmount && !outputMode}
+                                    onAsset={() => {
+                                        if (!sending) setScreen('pick-destination');
+                                    }}
                                     balance={destinationBalance}
-                                    fiat={destinationFiat ?? formatFiatCurrency(fiat, 0)}
+                                    fiat={
+                                        destinationFiat ??
+                                        (receiveValue ? undefined : formatFiatCurrency(fiat, 0))
+                                    }
                                     fiatNote={
                                         destinationFiat &&
                                         severity !== 'none' &&
@@ -2386,15 +2571,9 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                 />
                             </div>
                             <SwapPresets
-                                disabled={sourceBalance.lte(0)}
-                                onPercent={percent => {
-                                    setInputSide('source');
-                                    setMaxFill(undefined);
-                                    setAmount(
-                                        presetAmount(sourceBalance, percent, source.decimals)
-                                    );
-                                }}
-                                onMax={setMaxAmount}
+                                disabled={sending || sourceBalance.lte(0)}
+                                onPercent={setPresetAmount}
+                                onMax={() => setPresetAmount(100)}
                             />
                             {pricingRow}
                         </div>
@@ -2428,9 +2607,18 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                         afterClose={() => {
                             void batteryBalance.refetch();
                         }}
-                        from="wallet"
+                        from="battery_banner"
                         layered
                     />
+                    {(relay.relayed || evm.relayed) && (
+                        <BatteryModal
+                            isOpen={isOpen && batteryOpen}
+                            onClose={() => setBatteryOpen(false)}
+                            afterClose={relay.relayed ? relay.refetchAll : evm.refetchAll}
+                            from="insufficient_funds"
+                            layered
+                        />
+                    )}
                 </div>
             )}
 
@@ -2481,6 +2669,12 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                 <QuoteRefreshRing
                                     key={`${quote.dataUpdatedAt}-${quote.errorUpdatedAt}`}
                                     fetching={quote.isFetching}
+                                    durationMs={
+                                        crossSwapQuoteRefreshDelay(
+                                            quote.data,
+                                            quote.dataUpdatedAt
+                                        ) || 0
+                                    }
                                 />
                             }
                         />
@@ -2538,7 +2732,9 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                             relay.canPick ? relayFee?.row.value : relayFee?.amount
                                         }
                                         unit={relay.canPick ? relayFee?.row.unit : undefined}
-                                        onChange={relay.canPick ? openFeePicker : undefined}
+                                        onChange={
+                                            relay.canPick && !sending ? openFeePicker : undefined
+                                        }
                                     />
                                 }
                                 description={relayFeeDescription}
@@ -2557,7 +2753,9 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                         onRetry={evm.refetchAll}
                                         value={evm.canPick ? evmParts?.row.value : evmParts?.amount}
                                         unit={evm.canPick ? evmParts?.row.unit : undefined}
-                                        onChange={evm.canPick ? openEvmFeePicker : undefined}
+                                        onChange={
+                                            evm.canPick && !sending ? openEvmFeePicker : undefined
+                                        }
                                     />
                                 }
                                 description={evmFeeDescription}
@@ -2612,7 +2810,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                 isOpen={isOpen && batteryOpen}
                                 onClose={() => setBatteryOpen(false)}
                                 afterClose={relay.refetchAll}
-                                from="wallet"
+                                from="insufficient_funds"
                                 layered
                             />
                         </>
@@ -2631,7 +2829,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                                 isOpen={isOpen && batteryOpen}
                                 onClose={() => setBatteryOpen(false)}
                                 afterClose={evm.refetchAll}
-                                from="wallet"
+                                from="insufficient_funds"
                                 layered
                             />
                         </>
@@ -2685,7 +2883,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             {shownShortfall && (
                 <InsufficientFundsSheet
                     isOpen={isOpen && (screen === 'form' || screen === 'details')}
-                    onClose={() => setShownShortfall(null)}
+                    onClose={() => setShownShortfall(undefined)}
                     required={shownShortfall.required}
                     balance={shownShortfall.balance}
                     buySymbol={shownShortfall.symbol}
@@ -2709,6 +2907,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                     primaryLoading={sending}
                     primaryDisabled={quoteRefreshing || !prepared.data || !feeReady || insufficient}
                     onPrimary={() => sendIfPriceHolds(performSwap)}
+                    secondaryDisabled={sending}
                     onSecondary={cancelSwap}
                 />
             )}
@@ -2767,6 +2966,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
                         }
                         proceed();
                     }}
+                    secondaryDisabled={sending}
                     onSecondary={cancelSwap}
                 />
             )}

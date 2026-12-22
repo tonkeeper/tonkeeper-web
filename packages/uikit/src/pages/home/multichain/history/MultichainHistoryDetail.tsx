@@ -87,7 +87,9 @@ const ChainActivityDetail: FC<HistoryDetailProps> = ({ activity, isOpen, onClose
     // settles. Those fields mask (they are genuinely in flight); everything
     // already known stays live, per the mockup.
     const pendingInAmount = isSwap && isPending && !activity.inAmount;
-    const pendingFee = isPending && !(activity.feeToken && activity.feeAmount);
+    const batteryFee = isReceive ? undefined : activity.batteryCharges;
+    const pendingFee =
+        isPending && batteryFee === undefined && !(activity.feeToken && activity.feeAmount);
 
     const dateKey = isSwap
         ? 'multichain_history_swapped_date'
@@ -104,6 +106,8 @@ const ChainActivityDetail: FC<HistoryDetailProps> = ({ activity, isOpen, onClose
         : 'transaction_sent_date';
 
     const counterparty = isReceive ? activity.fromAddress : activity.toAddress;
+    // A swap pays out on its destination chain, so the recipient is formatted for that chain.
+    const counterpartyChain = isReceive ? activity.fromChain : activity.toChain;
     const counterpartyName = isReceive ? activity.fromName : activity.toName;
     const addressLabel = isReceive
         ? t('multichain_history_sender_address')
@@ -119,7 +123,7 @@ const ChainActivityDetail: FC<HistoryDetailProps> = ({ activity, isOpen, onClose
     );
     const networkSub = isSwap ? undefined : tokenStandardLabel(primaryToken);
 
-    const feeVisible = Boolean(activity.feeToken && activity.feeAmount);
+    const feeVisible = batteryFee === undefined && Boolean(activity.feeToken && activity.feeAmount);
     const comment = activityComment(activity);
 
     const explorer = explorerLinkForActivity(activity);
@@ -305,7 +309,7 @@ const ChainActivityDetail: FC<HistoryDetailProps> = ({ activity, isOpen, onClose
                                         sdk.copyToClipboard(
                                             formatMultichainAddress(
                                                 counterparty,
-                                                activity.fromChain
+                                                counterpartyChain
                                             ),
                                             t('copied')
                                         )
@@ -316,7 +320,7 @@ const ChainActivityDetail: FC<HistoryDetailProps> = ({ activity, isOpen, onClose
                                         {addressLabel}
                                     </span>
                                     <span className="break-all text-label1 text-textPrimary">
-                                        {detailAddress(counterparty, activity.fromChain)}
+                                        {detailAddress(counterparty, counterpartyChain)}
                                     </span>
                                 </button>
                             </Cell>
@@ -325,7 +329,13 @@ const ChainActivityDetail: FC<HistoryDetailProps> = ({ activity, isOpen, onClose
                             label={t('send_confirm_network')}
                             value={networkValue}
                             sub={networkSub}
-                            last={!feeVisible && !pendingFee && !comment && !protocolName}
+                            last={
+                                !feeVisible &&
+                                batteryFee === undefined &&
+                                !pendingFee &&
+                                !comment &&
+                                !protocolName
+                            }
                         />
                         {pendingFee && (
                             <Cell last={!comment && !protocolName}>
@@ -344,6 +354,13 @@ const ChainActivityDetail: FC<HistoryDetailProps> = ({ activity, isOpen, onClose
                                     </span>
                                 </div>
                             </Cell>
+                        )}
+                        {batteryFee !== undefined && (
+                            <LabelValueCell
+                                label={t('send_network_fee')}
+                                value={t('send_fee_charges', { count: batteryFee })}
+                                last={!comment && !protocolName}
+                            />
                         )}
                         {feeVisible && (
                             <LabelValueCell

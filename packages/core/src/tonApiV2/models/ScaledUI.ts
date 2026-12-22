@@ -57,11 +57,11 @@ export function ScaledUIFromJSONTyped(json: any, ignoreDiscriminator: boolean): 
     };
 }
 
-  export function ScaledUIToJSON(json: any): ScaledUI {
-      return ScaledUIToJSONTyped(json, false);
-  }
+export function ScaledUIToJSON(json: any): ScaledUI {
+    return ScaledUIToJSONTyped(json, false);
+}
 
-  export function ScaledUIToJSONTyped(value?: ScaledUI | null, ignoreDiscriminator: boolean = false): any {
+export function ScaledUIToJSONTyped(value?: ScaledUI | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
+import type { JettonAssetInfo } from './JettonAssetInfo';
+import {
+    JettonAssetInfoFromJSON,
+    JettonAssetInfoFromJSONTyped,
+    JettonAssetInfoToJSON,
+    JettonAssetInfoToJSONTyped,
+} from './JettonAssetInfo';
 import type { JettonPreview } from './JettonPreview';
 import {
     JettonPreviewFromJSON,
@@ -74,10 +81,22 @@ export interface JettonBalance {
     jetton: JettonPreview;
     /**
      * 
+     * @type {JettonAssetInfo}
+     * @memberof JettonBalance
+     */
+    defiAsset?: JettonAssetInfo;
+    /**
+     * 
      * @type {Array<string>}
      * @memberof JettonBalance
      */
     extensions?: Array<string>;
+    /**
+     * logical time of the jetton wallet's transaction the balance is as of; absent when unknown, such as for an unclaimed mintless balance
+     * @type {number}
+     * @memberof JettonBalance
+     */
+    balanceLt?: number;
     /**
      * 
      * @type {JettonBalanceLock}
@@ -110,16 +129,18 @@ export function JettonBalanceFromJSONTyped(json: any, ignoreDiscriminator: boole
         'price': json['price'] == null ? undefined : TokenRatesFromJSON(json['price']),
         'walletAddress': AccountAddressFromJSON(json['wallet_address']),
         'jetton': JettonPreviewFromJSON(json['jetton']),
+        'defiAsset': json['defi_asset'] == null ? undefined : JettonAssetInfoFromJSON(json['defi_asset']),
         'extensions': json['extensions'] == null ? undefined : json['extensions'],
+        'balanceLt': json['balance_lt'] == null ? undefined : json['balance_lt'],
         'lock': json['lock'] == null ? undefined : JettonBalanceLockFromJSON(json['lock']),
     };
 }
 
-  export function JettonBalanceToJSON(json: any): JettonBalance {
-      return JettonBalanceToJSONTyped(json, false);
-  }
+export function JettonBalanceToJSON(json: any): JettonBalance {
+    return JettonBalanceToJSONTyped(json, false);
+}
 
-  export function JettonBalanceToJSONTyped(value?: JettonBalance | null, ignoreDiscriminator: boolean = false): any {
+export function JettonBalanceToJSONTyped(value?: JettonBalance | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -130,7 +151,9 @@ export function JettonBalanceFromJSONTyped(json: any, ignoreDiscriminator: boole
         'price': TokenRatesToJSON(value['price']),
         'wallet_address': AccountAddressToJSON(value['walletAddress']),
         'jetton': JettonPreviewToJSON(value['jetton']),
+        'defi_asset': JettonAssetInfoToJSON(value['defiAsset']),
         'extensions': value['extensions'],
+        'balance_lt': value['balanceLt'],
         'lock': JettonBalanceLockToJSON(value['lock']),
     };
 }

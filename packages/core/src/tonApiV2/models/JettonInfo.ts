@@ -96,6 +96,36 @@ export interface JettonInfo {
      * @memberof JettonInfo
      */
     scaledUi?: ScaledUI;
+    /**
+     * base64-encoded hash of jetton master code cell
+     * @type {string}
+     * @memberof JettonInfo
+     */
+    codeHash?: string;
+    /**
+     * base64-encoded hash of jetton master data cell
+     * @type {string}
+     * @memberof JettonInfo
+     */
+    dataHash?: string;
+    /**
+     * last transaction lt of the jetton master account
+     * @type {string}
+     * @memberof JettonInfo
+     */
+    lastTransactionLt?: string;
+    /**
+     * DNS name resolving to this address (e.g. admin.ton)
+     * @type {string}
+     * @memberof JettonInfo
+     */
+    name?: string | null;
+    /**
+     * Contract interfaces implemented by the account (e.g. multisig_v2, wallet_v3r2)
+     * @type {Array<string>}
+     * @memberof JettonInfo
+     */
+    interfaces?: Array<string>;
 }
 
 
@@ -131,14 +161,19 @@ export function JettonInfoFromJSONTyped(json: any, ignoreDiscriminator: boolean)
         'verification': JettonVerificationTypeFromJSON(json['verification']),
         'holdersCount': json['holders_count'],
         'scaledUi': json['scaled_ui'] == null ? undefined : ScaledUIFromJSON(json['scaled_ui']),
+        'codeHash': json['code_hash'] == null ? undefined : json['code_hash'],
+        'dataHash': json['data_hash'] == null ? undefined : json['data_hash'],
+        'lastTransactionLt': json['last_transaction_lt'] == null ? undefined : json['last_transaction_lt'],
+        'name': json['name'] == null ? undefined : json['name'],
+        'interfaces': json['interfaces'] == null ? undefined : json['interfaces'],
     };
 }
 
-  export function JettonInfoToJSON(json: any): JettonInfo {
-      return JettonInfoToJSONTyped(json, false);
-  }
+export function JettonInfoToJSON(json: any): JettonInfo {
+    return JettonInfoToJSONTyped(json, false);
+}
 
-  export function JettonInfoToJSONTyped(value?: JettonInfo | null, ignoreDiscriminator: boolean = false): any {
+export function JettonInfoToJSONTyped(value?: JettonInfo | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -153,6 +188,11 @@ export function JettonInfoFromJSONTyped(json: any, ignoreDiscriminator: boolean)
         'verification': JettonVerificationTypeToJSON(value['verification']),
         'holders_count': value['holdersCount'],
         'scaled_ui': ScaledUIToJSON(value['scaledUi']),
+        'code_hash': value['codeHash'],
+        'data_hash': value['dataHash'],
+        'last_transaction_lt': value['lastTransactionLt'],
+        'name': value['name'],
+        'interfaces': value['interfaces'],
     };
 }
 

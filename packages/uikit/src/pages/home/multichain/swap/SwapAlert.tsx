@@ -12,6 +12,7 @@ export const SwapAlert: FC<{
     secondaryLabel: string;
     primaryLoading?: boolean;
     primaryDisabled?: boolean;
+    secondaryDisabled?: boolean;
     onPrimary: () => void;
     onSecondary: () => void;
 }> = ({
@@ -22,6 +23,7 @@ export const SwapAlert: FC<{
     secondaryLabel,
     primaryLoading,
     primaryDisabled,
+    secondaryDisabled,
     onPrimary,
     onSecondary
 }) => (
@@ -41,7 +43,13 @@ export const SwapAlert: FC<{
                 >
                     {primaryLabel}
                 </Button>
-                <Button variant="secondary" size="large" fullWidth onClick={onSecondary}>
+                <Button
+                    variant="secondary"
+                    size="large"
+                    fullWidth
+                    disabled={secondaryDisabled}
+                    onClick={onSecondary}
+                >
                     {secondaryLabel}
                 </Button>
             </ModalFooter>

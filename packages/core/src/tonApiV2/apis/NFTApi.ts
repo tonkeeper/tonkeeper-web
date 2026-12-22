@@ -16,7 +16,7 @@
 import * as runtime from '../runtime';
 import type {
   AccountEvents,
-  GetAccountsRequest,
+  GetBlockchainRawAccountsRequest,
   GetOpenapiJsonDefaultResponse,
   NftCollection,
   NftCollections,
@@ -27,8 +27,8 @@ import type {
 import {
     AccountEventsFromJSON,
     AccountEventsToJSON,
-    GetAccountsRequestFromJSON,
-    GetAccountsRequestToJSON,
+    GetBlockchainRawAccountsRequestFromJSON,
+    GetBlockchainRawAccountsRequestToJSON,
     GetOpenapiJsonDefaultResponseFromJSON,
     GetOpenapiJsonDefaultResponseToJSON,
     NftCollectionFromJSON,
@@ -61,7 +61,7 @@ export interface GetNftCollectionRequest {
 }
 
 export interface GetNftCollectionItemsByAddressesRequest {
-    getAccountsRequest?: GetAccountsRequest;
+    getBlockchainRawAccountsRequest?: GetBlockchainRawAccountsRequest;
 }
 
 export interface GetNftCollectionsRequest {
@@ -83,7 +83,7 @@ export interface GetNftItemByAddressRequest {
 }
 
 export interface GetNftItemsByAddressesRequest {
-    getAccountsRequest?: GetAccountsRequest;
+    getBlockchainRawAccountsRequest?: GetBlockchainRawAccountsRequest;
 }
 
 /**
@@ -142,7 +142,7 @@ export interface NFTApiInterface {
 
     /**
      * Get NFT collection items by their addresses
-     * @param {GetAccountsRequest} [getAccountsRequest] a list of account ids
+     * @param {GetBlockchainRawAccountsRequest} [getBlockchainRawAccountsRequest] a list of account ids
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof NFTApiInterface
@@ -206,7 +206,7 @@ export interface NFTApiInterface {
 
     /**
      * Get NFT items by their addresses
-     * @param {GetAccountsRequest} [getAccountsRequest] a list of account ids
+     * @param {GetBlockchainRawAccountsRequest} [getBlockchainRawAccountsRequest] a list of account ids
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof NFTApiInterface
@@ -366,7 +366,7 @@ export class NFTApi extends runtime.BaseAPI implements NFTApiInterface {
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-            body: GetAccountsRequestToJSON(requestParameters['getAccountsRequest']),
+            body: GetBlockchainRawAccountsRequestToJSON(requestParameters['getBlockchainRawAccountsRequest']),
         }, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => NftCollectionsFromJSON(jsonValue));
@@ -524,7 +524,7 @@ export class NFTApi extends runtime.BaseAPI implements NFTApiInterface {
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-            body: GetAccountsRequestToJSON(requestParameters['getAccountsRequest']),
+            body: GetBlockchainRawAccountsRequestToJSON(requestParameters['getBlockchainRawAccountsRequest']),
         }, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => NftItemsFromJSON(jsonValue));

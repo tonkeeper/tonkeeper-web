@@ -32,7 +32,7 @@ import { BatteryRechargeFlow } from './BatteryRechargeFlow';
 import { formatCount } from '@tonkeeper/core/dist/utils/numberFormat';
 
 /** Surface the battery screen was opened from, reported to analytics. */
-export type BatteryOpenedFrom = 'wallet' | 'settings';
+export type BatteryOpenedFrom = 'wallet' | 'settings' | 'insufficient_funds' | 'battery_banner';
 
 export interface BatteryRechargeMethodRow {
     key: string;

@@ -25,6 +25,12 @@ export interface GaslessTx {
      * @memberof GaslessTx
      */
     protocolName: string;
+    /**
+     * Normalized hash of the external message.
+     * @type {string}
+     * @memberof GaslessTx
+     */
+    external?: string;
 }
 
 /**
@@ -46,14 +52,15 @@ export function GaslessTxFromJSONTyped(json: any, ignoreDiscriminator: boolean):
     return {
         
         'protocolName': json['protocol_name'],
+        'external': json['external'] == null ? undefined : json['external'],
     };
 }
 
-  export function GaslessTxToJSON(json: any): GaslessTx {
-      return GaslessTxToJSONTyped(json, false);
-  }
+export function GaslessTxToJSON(json: any): GaslessTx {
+    return GaslessTxToJSONTyped(json, false);
+}
 
-  export function GaslessTxToJSONTyped(value?: GaslessTx | null, ignoreDiscriminator: boolean = false): any {
+export function GaslessTxToJSONTyped(value?: GaslessTx | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -61,6 +68,7 @@ export function GaslessTxFromJSONTyped(json: any, ignoreDiscriminator: boolean):
     return {
         
         'protocol_name': value['protocolName'],
+        'external': value['external'],
     };
 }
 

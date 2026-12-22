@@ -11,7 +11,10 @@ import {
     buildCrossSwapQuoteRequest,
     createCrossSwapQuote,
     CrossSwapApprovalMode,
+    crossSwapQuoteRefreshDelay,
+    CROSS_SWAP_QUOTE_RETRY_MS,
     fetchCrossSwapConfig,
+    isPairNotAllowedError,
     prepareCrossSwapRoute
 } from '@tonkeeper/core/dist/swapsApi';
 import type {
@@ -45,6 +48,7 @@ import {
 import { getAssetDetails } from '@tonkeeper/core/dist/service/tradingService';
 import { ResponseError } from '@tonkeeper/core/dist/tradingApiGenerated';
 import type { Account } from '@tonkeeper/core/dist/entries/account';
+import { isBroadcastOutcomeUnknown } from '@tonkeeper/core/dist/utils/broadcastOutcome';
 
 import { useAppSdk } from '../../../hooks/appSdk';
 import { useAnalyticsTrack } from '../../../hooks/analytics';
@@ -254,12 +258,9 @@ export interface CrossSwapQuoteArgs {
      * of the source amount quote the whole balance rather than fail on it.
      */
     isMax?: boolean;
-    /** Freeze the quote (no fetch, no 30s refresh) — e.g. once the swap is sent. */
+    /** Freeze the quote (no fetch, no refresh) — e.g. while the swap is being sent. */
     paused?: boolean;
 }
-
-/** A quote is re-requested this often while the swap is being set up. */
-export const CROSS_SWAP_QUOTE_REFETCH_MS = 30_000;
 
 export const useCrossSwapQuote = (args: CrossSwapQuoteArgs) => {
     const { baseUrl, queryParams } = useSwapsConfig();
@@ -328,13 +329,22 @@ export const useCrossSwapQuote = (args: CrossSwapQuoteArgs) => {
                 !!request &&
                 (request.sourceAmount ?? request.destinationAmount) !== '0',
             keepPreviousData: true,
-            refetchInterval: args.paused ? false : CROSS_SWAP_QUOTE_REFETCH_MS,
+            refetchInterval: (data, query) =>
+                args.paused || isPairNotAllowedError(query.state.error)
+                    ? false
+                    : query.state.status === 'error' && data
+                    ? CROSS_SWAP_QUOTE_RETRY_MS
+                    : crossSwapQuoteRefreshDelay(data, query.state.dataUpdatedAt),
             // The interval skips its ticks while the tab is hidden, so a quote
             // that aged past one interval meanwhile is renewed on return
             // rather than up to a full interval later.
-            refetchOnWindowFocus: query =>
-                Date.now() - Math.max(query.state.dataUpdatedAt, query.state.errorUpdatedAt) >=
-                CROSS_SWAP_QUOTE_REFETCH_MS,
+            refetchOnWindowFocus: query => {
+                const { data, dataUpdatedAt, errorUpdatedAt } = query.state;
+                const delay = crossSwapQuoteRefreshDelay(data, dataUpdatedAt);
+                return (
+                    delay !== false && Date.now() - Math.max(dataUpdatedAt, errorUpdatedAt) >= delay
+                );
+            },
             retry: false
         }
     );
@@ -493,11 +503,22 @@ export const reportPendingSwap = (
     }
 ): void => {
     const providerRouteId = args.providerRouteId ?? args.route?.providerRouteId;
+    const credentials = multichainApiWalletCredentials(account);
+    const { assetId } = args.sourceAsset;
     void Promise.all(
-        args.hashes.map(hash =>
-            registerPendingActivity({
-                credentials: multichainApiWalletCredentials(account),
-                assetId: args.sourceAsset.assetId,
+        args.hashes.map((hash, index) => {
+            // Only the last transaction is the swap; the ones before it approve the token.
+            if (index < args.hashes.length - 1) {
+                return registerPendingActivity({
+                    credentials,
+                    assetId,
+                    txHash: hash,
+                    activityType: 'contract_call'
+                });
+            }
+            return registerPendingActivity({
+                credentials,
+                assetId,
                 txHash: hash,
                 activityType: 'swap',
                 payload: {
@@ -512,8 +533,8 @@ export const reportPendingSwap = (
                         to_amount: args.route.estimatedDestinationAmount
                     })
                 }
-            })
-        )
+            });
+        })
     ).then(() => client.invalidateQueries(anyOfKeysParts(QueryKey.multichainActivity)));
 };
 
@@ -560,6 +581,7 @@ export const useExecuteCrossSwap = () => {
             if (error instanceof SwapFeeRepricedError) {
                 void client.invalidateQueries(anyOfKeysParts(QueryKey.estimate));
             }
+            if (isBroadcastOutcomeUnknown(error)) schedulePostBroadcastRefresh(client);
             throw error;
         }
 

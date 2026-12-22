@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
+import type { PictureDNS } from './PictureDNS';
+import {
+    PictureDNSFromJSON,
+    PictureDNSFromJSONTyped,
+    PictureDNSToJSON,
+    PictureDNSToJSONTyped,
+} from './PictureDNS';
 import type { WalletDNS } from './WalletDNS';
 import {
     WalletDNSFromJSON,
@@ -51,6 +58,12 @@ export interface DnsRecord {
      * @memberof DnsRecord
      */
     storage?: string;
+    /**
+     * 
+     * @type {PictureDNS}
+     * @memberof DnsRecord
+     */
+    picture?: PictureDNS;
 }
 
 /**
@@ -75,14 +88,15 @@ export function DnsRecordFromJSONTyped(json: any, ignoreDiscriminator: boolean):
         'nextResolver': json['next_resolver'] == null ? undefined : json['next_resolver'],
         'sites': json['sites'],
         'storage': json['storage'] == null ? undefined : json['storage'],
+        'picture': json['picture'] == null ? undefined : PictureDNSFromJSON(json['picture']),
     };
 }
 
-  export function DnsRecordToJSON(json: any): DnsRecord {
-      return DnsRecordToJSONTyped(json, false);
-  }
+export function DnsRecordToJSON(json: any): DnsRecord {
+    return DnsRecordToJSONTyped(json, false);
+}
 
-  export function DnsRecordToJSONTyped(value?: DnsRecord | null, ignoreDiscriminator: boolean = false): any {
+export function DnsRecordToJSONTyped(value?: DnsRecord | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -93,6 +107,7 @@ export function DnsRecordFromJSONTyped(json: any, ignoreDiscriminator: boolean):
         'next_resolver': value['nextResolver'],
         'sites': value['sites'],
         'storage': value['storage'],
+        'picture': PictureDNSToJSON(value['picture']),
     };
 }
 

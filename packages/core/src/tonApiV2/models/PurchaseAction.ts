@@ -103,11 +103,11 @@ export function PurchaseActionFromJSONTyped(json: any, ignoreDiscriminator: bool
     };
 }
 
-  export function PurchaseActionToJSON(json: any): PurchaseAction {
-      return PurchaseActionToJSONTyped(json, false);
-  }
+export function PurchaseActionToJSON(json: any): PurchaseAction {
+    return PurchaseActionToJSONTyped(json, false);
+}
 
-  export function PurchaseActionToJSONTyped(value?: PurchaseAction | null, ignoreDiscriminator: boolean = false): any {
+export function PurchaseActionToJSONTyped(value?: PurchaseAction | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

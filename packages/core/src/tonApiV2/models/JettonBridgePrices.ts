@@ -32,11 +32,18 @@ export interface JettonBridgePrices {
      */
     bridgeMintFee: number;
     /**
+     * this field will gone after Sept. 2026, use wallet_min_gram_for_storage instead
+     * @type {number}
+     * @memberof JettonBridgePrices
+     * @deprecated
+     */
+    walletMinTonsForStorage?: number;
+    /**
      * 
      * @type {number}
      * @memberof JettonBridgePrices
      */
-    walletMinTonsForStorage: number;
+    walletMinGramForStorage: number;
     /**
      * 
      * @type {number}
@@ -44,11 +51,18 @@ export interface JettonBridgePrices {
      */
     walletGasConsumption: number;
     /**
+     * this field will gone after Sept. 2026, use wallet_min_gram_for_storage instead
+     * @type {number}
+     * @memberof JettonBridgePrices
+     * @deprecated
+     */
+    minterMinTonsForStorage?: number;
+    /**
      * 
      * @type {number}
      * @memberof JettonBridgePrices
      */
-    minterMinTonsForStorage: number;
+    minterMinGramForStorage: number;
     /**
      * 
      * @type {number}
@@ -63,9 +77,9 @@ export interface JettonBridgePrices {
 export function instanceOfJettonBridgePrices(value: object): value is JettonBridgePrices {
     if (!('bridgeBurnFee' in value) || value['bridgeBurnFee'] === undefined) return false;
     if (!('bridgeMintFee' in value) || value['bridgeMintFee'] === undefined) return false;
-    if (!('walletMinTonsForStorage' in value) || value['walletMinTonsForStorage'] === undefined) return false;
+    if (!('walletMinGramForStorage' in value) || value['walletMinGramForStorage'] === undefined) return false;
     if (!('walletGasConsumption' in value) || value['walletGasConsumption'] === undefined) return false;
-    if (!('minterMinTonsForStorage' in value) || value['minterMinTonsForStorage'] === undefined) return false;
+    if (!('minterMinGramForStorage' in value) || value['minterMinGramForStorage'] === undefined) return false;
     if (!('discoverGasConsumption' in value) || value['discoverGasConsumption'] === undefined) return false;
     return true;
 }
@@ -82,18 +96,20 @@ export function JettonBridgePricesFromJSONTyped(json: any, ignoreDiscriminator: 
         
         'bridgeBurnFee': json['bridge_burn_fee'],
         'bridgeMintFee': json['bridge_mint_fee'],
-        'walletMinTonsForStorage': json['wallet_min_tons_for_storage'],
+        'walletMinTonsForStorage': json['wallet_min_tons_for_storage'] == null ? undefined : json['wallet_min_tons_for_storage'],
+        'walletMinGramForStorage': json['wallet_min_gram_for_storage'],
         'walletGasConsumption': json['wallet_gas_consumption'],
-        'minterMinTonsForStorage': json['minter_min_tons_for_storage'],
+        'minterMinTonsForStorage': json['minter_min_tons_for_storage'] == null ? undefined : json['minter_min_tons_for_storage'],
+        'minterMinGramForStorage': json['minter_min_gram_for_storage'],
         'discoverGasConsumption': json['discover_gas_consumption'],
     };
 }
 
-  export function JettonBridgePricesToJSON(json: any): JettonBridgePrices {
-      return JettonBridgePricesToJSONTyped(json, false);
-  }
+export function JettonBridgePricesToJSON(json: any): JettonBridgePrices {
+    return JettonBridgePricesToJSONTyped(json, false);
+}
 
-  export function JettonBridgePricesToJSONTyped(value?: JettonBridgePrices | null, ignoreDiscriminator: boolean = false): any {
+export function JettonBridgePricesToJSONTyped(value?: JettonBridgePrices | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -103,8 +119,10 @@ export function JettonBridgePricesFromJSONTyped(json: any, ignoreDiscriminator: 
         'bridge_burn_fee': value['bridgeBurnFee'],
         'bridge_mint_fee': value['bridgeMintFee'],
         'wallet_min_tons_for_storage': value['walletMinTonsForStorage'],
+        'wallet_min_gram_for_storage': value['walletMinGramForStorage'],
         'wallet_gas_consumption': value['walletGasConsumption'],
         'minter_min_tons_for_storage': value['minterMinTonsForStorage'],
+        'minter_min_gram_for_storage': value['minterMinGramForStorage'],
         'discover_gas_consumption': value['discoverGasConsumption'],
     };
 }

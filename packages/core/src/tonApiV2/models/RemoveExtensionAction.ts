@@ -65,11 +65,11 @@ export function RemoveExtensionActionFromJSONTyped(json: any, ignoreDiscriminato
     };
 }
 
-  export function RemoveExtensionActionToJSON(json: any): RemoveExtensionAction {
-      return RemoveExtensionActionToJSONTyped(json, false);
-  }
+export function RemoveExtensionActionToJSON(json: any): RemoveExtensionAction {
+    return RemoveExtensionActionToJSONTyped(json, false);
+}
 
-  export function RemoveExtensionActionToJSONTyped(value?: RemoveExtensionAction | null, ignoreDiscriminator: boolean = false): any {
+export function RemoveExtensionActionToJSONTyped(value?: RemoveExtensionAction | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

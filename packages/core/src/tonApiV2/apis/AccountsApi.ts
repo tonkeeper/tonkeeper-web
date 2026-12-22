@@ -19,18 +19,20 @@ import type {
   AccountEvent,
   AccountEvents,
   Accounts,
+  DefiAssets,
   DnsExpiring,
   DomainNames,
   FoundAccounts,
   GetAccountDiff200Response,
   GetAccountPublicKey200Response,
-  GetAccountsRequest,
+  GetBlockchainRawAccountsRequest,
   GetOpenapiJsonDefaultResponse,
   JettonBalance,
   JettonOperations,
   JettonsBalances,
   Multisigs,
   NftItems,
+  OmnistonVaults,
   Subscriptions,
   TraceIDs,
 } from '../models/index';
@@ -43,6 +45,8 @@ import {
     AccountEventsToJSON,
     AccountsFromJSON,
     AccountsToJSON,
+    DefiAssetsFromJSON,
+    DefiAssetsToJSON,
     DnsExpiringFromJSON,
     DnsExpiringToJSON,
     DomainNamesFromJSON,
@@ -53,8 +57,8 @@ import {
     GetAccountDiff200ResponseToJSON,
     GetAccountPublicKey200ResponseFromJSON,
     GetAccountPublicKey200ResponseToJSON,
-    GetAccountsRequestFromJSON,
-    GetAccountsRequestToJSON,
+    GetBlockchainRawAccountsRequestFromJSON,
+    GetBlockchainRawAccountsRequestToJSON,
     GetOpenapiJsonDefaultResponseFromJSON,
     GetOpenapiJsonDefaultResponseToJSON,
     JettonBalanceFromJSON,
@@ -67,6 +71,8 @@ import {
     MultisigsToJSON,
     NftItemsFromJSON,
     NftItemsToJSON,
+    OmnistonVaultsFromJSON,
+    OmnistonVaultsToJSON,
     SubscriptionsFromJSON,
     SubscriptionsToJSON,
     TraceIDsFromJSON,
@@ -78,6 +84,10 @@ export interface AccountDnsBackResolveRequest {
 }
 
 export interface GetAccountRequest {
+    accountId: string;
+}
+
+export interface GetAccountDefiAssetsRequest {
     accountId: string;
 }
 
@@ -105,9 +115,11 @@ export interface GetAccountEventsRequest {
     acceptLanguage?: string;
     initiator?: boolean;
     subjectOnly?: boolean;
+    afterLt?: number;
     beforeLt?: number;
     startDate?: number;
     endDate?: number;
+    sortOrder?: GetAccountEventsSortOrderEnum;
 }
 
 export interface GetAccountExtraCurrencyHistoryByIDRequest {
@@ -141,6 +153,8 @@ export interface GetAccountJettonsBalancesRequest {
     accountId: string;
     currencies?: Array<string>;
     supportedExtensions?: Array<string>;
+    limit?: number;
+    offset?: number;
 }
 
 export interface GetAccountJettonsHistoryRequest {
@@ -161,6 +175,18 @@ export interface GetAccountNftItemsRequest {
     indirectOwnership?: boolean;
 }
 
+export interface GetAccountOmnistonEscrowVaultsRequest {
+    accountId: string;
+    limit?: number;
+    offset?: number;
+}
+
+export interface GetAccountOmnistonVaultsRequest {
+    accountId: string;
+    limit?: number;
+    offset?: number;
+}
+
 export interface GetAccountPublicKeyRequest {
     accountId: string;
 }
@@ -175,9 +201,9 @@ export interface GetAccountTracesRequest {
     limit?: number;
 }
 
-export interface GetAccountsOperationRequest {
+export interface GetAccountsRequest {
     currency?: string;
-    getAccountsRequest?: GetAccountsRequest;
+    getBlockchainRawAccountsRequest?: GetBlockchainRawAccountsRequest;
 }
 
 export interface GetJettonAccountHistoryByIDRequest {
@@ -231,6 +257,20 @@ export interface AccountsApiInterface {
      * Get human-friendly information about an account without low-level details.
      */
     getAccount(requestParameters: GetAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Account>;
+
+    /**
+     * Return DeFi assets locked in custom smart contracts: currently returns TON Whales staking and EVAA lending positions. 
+     * @param {string} accountId account ID
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApiInterface
+     */
+    getAccountDefiAssetsRaw(requestParameters: GetAccountDefiAssetsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DefiAssets>>;
+
+    /**
+     * Return DeFi assets locked in custom smart contracts: currently returns TON Whales staking and EVAA lending positions. 
+     */
+    getAccountDefiAssets(requestParameters: GetAccountDefiAssetsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DefiAssets>;
 
     /**
      * Get account\'s balance change
@@ -287,9 +327,11 @@ export interface AccountsApiInterface {
      * @param {string} [acceptLanguage] 
      * @param {boolean} [initiator] Show only events that are initiated by this account
      * @param {boolean} [subjectOnly] filter actions where requested account is not real subject (for example sender or receiver jettons)
+     * @param {number} [afterLt] omit this parameter to get last events
      * @param {number} [beforeLt] omit this parameter to get last events
      * @param {number} [startDate] 
      * @param {number} [endDate] 
+     * @param {'desc' | 'asc'} [sortOrder] 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof AccountsApiInterface
@@ -325,7 +367,7 @@ export interface AccountsApiInterface {
      * Get Jetton balance by owner address
      * @param {string} accountId account ID
      * @param {string} jettonId jetton ID
-     * @param {Array<string>} [currencies] accept ton and all possible fiat currencies, separated by commas
+     * @param {Array<string>} [currencies] accept gram and all possible fiat currencies, separated by commas
      * @param {Array<string>} [supportedExtensions] comma separated list supported extensions
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
@@ -363,8 +405,10 @@ export interface AccountsApiInterface {
     /**
      * Get all Jettons balances by owner address
      * @param {string} accountId account ID
-     * @param {Array<string>} [currencies] accept ton and all possible fiat currencies, separated by commas
+     * @param {Array<string>} [currencies] accept gram and all possible fiat currencies, separated by commas
      * @param {Array<string>} [supportedExtensions] comma separated list supported extensions
+     * @param {number} [limit] 
+     * @param {number} [offset] 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof AccountsApiInterface
@@ -412,7 +456,7 @@ export interface AccountsApiInterface {
      * @param {string} [collection] nft collection
      * @param {number} [limit] 
      * @param {number} [offset] 
-     * @param {boolean} [indirectOwnership] Selling nft items in ton implemented usually via transfer items to special selling account. This option enables including items which owned not directly.
+     * @param {boolean} [indirectOwnership] Selling nft items in TON implemented usually via transfer items to special selling account. This option enables including items which owned not directly.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof AccountsApiInterface
@@ -423,6 +467,38 @@ export interface AccountsApiInterface {
      * Get all NFT items by owner address
      */
     getAccountNftItems(requestParameters: GetAccountNftItemsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<NftItems>;
+
+    /**
+     * Get the STON.fi escrow vaults the account owns, where the referral fees of Omniston\'s escrow (RFQ) orders accrue, with the fees accrued in each. A vault is any contract whose getVaultData answers as an escrow vault\'s does and names the account as its owner, whatever its code or minter, so the vaults of a minter deployed anew are listed as well; check that the minter is STON.fi\'s and computes the vault\'s address before paying to withdraw from it.
+     * @param {string} accountId account ID
+     * @param {number} [limit] 
+     * @param {number} [offset] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApiInterface
+     */
+    getAccountOmnistonEscrowVaultsRaw(requestParameters: GetAccountOmnistonEscrowVaultsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OmnistonVaults>>;
+
+    /**
+     * Get the STON.fi escrow vaults the account owns, where the referral fees of Omniston\'s escrow (RFQ) orders accrue, with the fees accrued in each. A vault is any contract whose getVaultData answers as an escrow vault\'s does and names the account as its owner, whatever its code or minter, so the vaults of a minter deployed anew are listed as well; check that the minter is STON.fi\'s and computes the vault\'s address before paying to withdraw from it.
+     */
+    getAccountOmnistonEscrowVaults(requestParameters: GetAccountOmnistonEscrowVaultsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OmnistonVaults>;
+
+    /**
+     * Get the Omniston referral fee vaults the account owns, with the fees accrued in each.
+     * @param {string} accountId account ID
+     * @param {number} [limit] 
+     * @param {number} [offset] 
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof AccountsApiInterface
+     */
+    getAccountOmnistonVaultsRaw(requestParameters: GetAccountOmnistonVaultsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OmnistonVaults>>;
+
+    /**
+     * Get the Omniston referral fee vaults the account owns, with the fees accrued in each.
+     */
+    getAccountOmnistonVaults(requestParameters: GetAccountOmnistonVaultsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OmnistonVaults>;
 
     /**
      * Get public key by account id
@@ -471,17 +547,17 @@ export interface AccountsApiInterface {
     /**
      * Get human-friendly information about several accounts without low-level details.
      * @param {string} [currency] 
-     * @param {GetAccountsRequest} [getAccountsRequest] a list of account ids
+     * @param {GetBlockchainRawAccountsRequest} [getBlockchainRawAccountsRequest] a list of account ids
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof AccountsApiInterface
      */
-    getAccountsRaw(requestParameters: GetAccountsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Accounts>>;
+    getAccountsRaw(requestParameters: GetAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Accounts>>;
 
     /**
      * Get human-friendly information about several accounts without low-level details.
      */
-    getAccounts(requestParameters: GetAccountsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Accounts>;
+    getAccounts(requestParameters: GetAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Accounts>;
 
     /**
      * Get the transfer jetton history for account and jetton
@@ -600,6 +676,39 @@ export class AccountsApi extends runtime.BaseAPI implements AccountsApiInterface
      */
     async getAccount(requestParameters: GetAccountRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Account> {
         const response = await this.getAccountRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Return DeFi assets locked in custom smart contracts: currently returns TON Whales staking and EVAA lending positions. 
+     */
+    async getAccountDefiAssetsRaw(requestParameters: GetAccountDefiAssetsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DefiAssets>> {
+        if (requestParameters['accountId'] == null) {
+            throw new runtime.RequiredError(
+                'accountId',
+                'Required parameter "accountId" was null or undefined when calling getAccountDefiAssets().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        const response = await this.request({
+            path: `/v2/accounts/{account_id}/defi/assets`.replace(`{${"account_id"}}`, encodeURIComponent(String(requestParameters['accountId']))),
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => DefiAssetsFromJSON(jsonValue));
+    }
+
+    /**
+     * Return DeFi assets locked in custom smart contracts: currently returns TON Whales staking and EVAA lending positions. 
+     */
+    async getAccountDefiAssets(requestParameters: GetAccountDefiAssetsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DefiAssets> {
+        const response = await this.getAccountDefiAssetsRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -771,6 +880,10 @@ export class AccountsApi extends runtime.BaseAPI implements AccountsApiInterface
             queryParameters['subject_only'] = requestParameters['subjectOnly'];
         }
 
+        if (requestParameters['afterLt'] != null) {
+            queryParameters['after_lt'] = requestParameters['afterLt'];
+        }
+
         if (requestParameters['beforeLt'] != null) {
             queryParameters['before_lt'] = requestParameters['beforeLt'];
         }
@@ -785,6 +898,10 @@ export class AccountsApi extends runtime.BaseAPI implements AccountsApiInterface
 
         if (requestParameters['endDate'] != null) {
             queryParameters['end_date'] = requestParameters['endDate'];
+        }
+
+        if (requestParameters['sortOrder'] != null) {
+            queryParameters['sort_order'] = requestParameters['sortOrder'];
         }
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -1016,6 +1133,14 @@ export class AccountsApi extends runtime.BaseAPI implements AccountsApiInterface
             queryParameters['supported_extensions'] = requestParameters['supportedExtensions']!.join(runtime.COLLECTION_FORMATS["csv"]);
         }
 
+        if (requestParameters['limit'] != null) {
+            queryParameters['limit'] = requestParameters['limit'];
+        }
+
+        if (requestParameters['offset'] != null) {
+            queryParameters['offset'] = requestParameters['offset'];
+        }
+
         const headerParameters: runtime.HTTPHeaders = {};
 
         const response = await this.request({
@@ -1167,6 +1292,88 @@ export class AccountsApi extends runtime.BaseAPI implements AccountsApiInterface
     }
 
     /**
+     * Get the STON.fi escrow vaults the account owns, where the referral fees of Omniston\'s escrow (RFQ) orders accrue, with the fees accrued in each. A vault is any contract whose getVaultData answers as an escrow vault\'s does and names the account as its owner, whatever its code or minter, so the vaults of a minter deployed anew are listed as well; check that the minter is STON.fi\'s and computes the vault\'s address before paying to withdraw from it.
+     */
+    async getAccountOmnistonEscrowVaultsRaw(requestParameters: GetAccountOmnistonEscrowVaultsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OmnistonVaults>> {
+        if (requestParameters['accountId'] == null) {
+            throw new runtime.RequiredError(
+                'accountId',
+                'Required parameter "accountId" was null or undefined when calling getAccountOmnistonEscrowVaults().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['limit'] != null) {
+            queryParameters['limit'] = requestParameters['limit'];
+        }
+
+        if (requestParameters['offset'] != null) {
+            queryParameters['offset'] = requestParameters['offset'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        const response = await this.request({
+            path: `/v2/accounts/{account_id}/omniston/escrow-vaults`.replace(`{${"account_id"}}`, encodeURIComponent(String(requestParameters['accountId']))),
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => OmnistonVaultsFromJSON(jsonValue));
+    }
+
+    /**
+     * Get the STON.fi escrow vaults the account owns, where the referral fees of Omniston\'s escrow (RFQ) orders accrue, with the fees accrued in each. A vault is any contract whose getVaultData answers as an escrow vault\'s does and names the account as its owner, whatever its code or minter, so the vaults of a minter deployed anew are listed as well; check that the minter is STON.fi\'s and computes the vault\'s address before paying to withdraw from it.
+     */
+    async getAccountOmnistonEscrowVaults(requestParameters: GetAccountOmnistonEscrowVaultsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OmnistonVaults> {
+        const response = await this.getAccountOmnistonEscrowVaultsRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Get the Omniston referral fee vaults the account owns, with the fees accrued in each.
+     */
+    async getAccountOmnistonVaultsRaw(requestParameters: GetAccountOmnistonVaultsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OmnistonVaults>> {
+        if (requestParameters['accountId'] == null) {
+            throw new runtime.RequiredError(
+                'accountId',
+                'Required parameter "accountId" was null or undefined when calling getAccountOmnistonVaults().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['limit'] != null) {
+            queryParameters['limit'] = requestParameters['limit'];
+        }
+
+        if (requestParameters['offset'] != null) {
+            queryParameters['offset'] = requestParameters['offset'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        const response = await this.request({
+            path: `/v2/accounts/{account_id}/omniston/vaults`.replace(`{${"account_id"}}`, encodeURIComponent(String(requestParameters['accountId']))),
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => OmnistonVaultsFromJSON(jsonValue));
+    }
+
+    /**
+     * Get the Omniston referral fee vaults the account owns, with the fees accrued in each.
+     */
+    async getAccountOmnistonVaults(requestParameters: GetAccountOmnistonVaultsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OmnistonVaults> {
+        const response = await this.getAccountOmnistonVaultsRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
      * Get public key by account id
      */
     async getAccountPublicKeyRaw(requestParameters: GetAccountPublicKeyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetAccountPublicKey200Response>> {
@@ -1276,7 +1483,7 @@ export class AccountsApi extends runtime.BaseAPI implements AccountsApiInterface
     /**
      * Get human-friendly information about several accounts without low-level details.
      */
-    async getAccountsRaw(requestParameters: GetAccountsOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Accounts>> {
+    async getAccountsRaw(requestParameters: GetAccountsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Accounts>> {
         const queryParameters: any = {};
 
         if (requestParameters['currency'] != null) {
@@ -1292,7 +1499,7 @@ export class AccountsApi extends runtime.BaseAPI implements AccountsApiInterface
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-            body: GetAccountsRequestToJSON(requestParameters['getAccountsRequest']),
+            body: GetBlockchainRawAccountsRequestToJSON(requestParameters['getBlockchainRawAccountsRequest']),
         }, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => AccountsFromJSON(jsonValue));
@@ -1301,7 +1508,7 @@ export class AccountsApi extends runtime.BaseAPI implements AccountsApiInterface
     /**
      * Get human-friendly information about several accounts without low-level details.
      */
-    async getAccounts(requestParameters: GetAccountsOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Accounts> {
+    async getAccounts(requestParameters: GetAccountsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Accounts> {
         const response = await this.getAccountsRaw(requestParameters, initOverrides);
         return await response.value();
     }
@@ -1439,3 +1646,12 @@ export class AccountsApi extends runtime.BaseAPI implements AccountsApiInterface
     }
 
 }
+
+/**
+ * @export
+ */
+export const GetAccountEventsSortOrderEnum = {
+    Desc: 'desc',
+    Asc: 'asc'
+} as const;
+export type GetAccountEventsSortOrderEnum = typeof GetAccountEventsSortOrderEnum[keyof typeof GetAccountEventsSortOrderEnum];

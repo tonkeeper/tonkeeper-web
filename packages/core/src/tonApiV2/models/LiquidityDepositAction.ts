@@ -87,11 +87,11 @@ export function LiquidityDepositActionFromJSONTyped(json: any, ignoreDiscriminat
     };
 }
 
-  export function LiquidityDepositActionToJSON(json: any): LiquidityDepositAction {
-      return LiquidityDepositActionToJSONTyped(json, false);
-  }
+export function LiquidityDepositActionToJSON(json: any): LiquidityDepositAction {
+    return LiquidityDepositActionToJSONTyped(json, false);
+}
 
-  export function LiquidityDepositActionToJSONTyped(value?: LiquidityDepositAction | null, ignoreDiscriminator: boolean = false): any {
+export function LiquidityDepositActionToJSONTyped(value?: LiquidityDepositAction | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

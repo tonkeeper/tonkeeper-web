@@ -30,15 +30,13 @@ export const useSyncPubkeysBulk = () => {
 
             const persistentUserId = await sdk.userIdentity.getPersistentUserId();
 
-            // Fire-and-forget for analytics purposes only. The generated
-            // client's response decoder crashes when the backend returns
-            // a `Wallets` payload without a `wallets` array (a no-result
-            // shape), so swallow the decode error rather than rejecting.
+            // Fire-and-forget: the backend links these keys to the
+            // installation named in header `F`; the answer is not used.
             try {
-                await new WalletApi(getTonClientV2(mainnetConfig)).getWalletsByPublicKeysBulk({
-                    publicKeys: pubkeys,
-                    persistentUserId
-                });
+                await new WalletApi(getTonClientV2(mainnetConfig)).getWalletsByPublicKeyBulk(
+                    { getWalletsByPublicKeyBulkRequest: { publicKeys: pubkeys } },
+                    async ({ init }) => ({ headers: { ...init.headers, F: persistentUserId } })
+                );
             } catch (err) {
                 console.warn('pubkeysBulkSync: ignored', err);
             }

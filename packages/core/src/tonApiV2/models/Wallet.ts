@@ -115,6 +115,12 @@ export interface Wallet {
      */
     signatureDisabled?: boolean;
     /**
+     * the wallet has published hashes of its post-quantum keys
+     * @type {boolean}
+     * @memberof Wallet
+     */
+    hasPqKeys?: boolean;
+    /**
      * 
      * @type {Array<string>}
      * @memberof Wallet
@@ -168,16 +174,17 @@ export function WalletFromJSONTyped(json: any, ignoreDiscriminator: boolean): Wa
         'getMethods': json['get_methods'],
         'isSuspended': json['is_suspended'] == null ? undefined : json['is_suspended'],
         'signatureDisabled': json['signature_disabled'] == null ? undefined : json['signature_disabled'],
+        'hasPqKeys': json['has_pq_keys'] == null ? undefined : json['has_pq_keys'],
         'interfaces': json['interfaces'] == null ? undefined : json['interfaces'],
         'lastLt': json['last_lt'],
     };
 }
 
-  export function WalletToJSON(json: any): Wallet {
-      return WalletToJSONTyped(json, false);
-  }
+export function WalletToJSON(json: any): Wallet {
+    return WalletToJSONTyped(json, false);
+}
 
-  export function WalletToJSONTyped(value?: Wallet | null, ignoreDiscriminator: boolean = false): any {
+export function WalletToJSONTyped(value?: Wallet | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -196,6 +203,7 @@ export function WalletFromJSONTyped(json: any, ignoreDiscriminator: boolean): Wa
         'get_methods': value['getMethods'],
         'is_suspended': value['isSuspended'],
         'signature_disabled': value['signatureDisabled'],
+        'has_pq_keys': value['hasPqKeys'],
         'interfaces': value['interfaces'],
         'last_lt': value['lastLt'],
     };

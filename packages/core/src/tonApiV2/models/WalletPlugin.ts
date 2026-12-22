@@ -75,11 +75,11 @@ export function WalletPluginFromJSONTyped(json: any, ignoreDiscriminator: boolea
     };
 }
 
-  export function WalletPluginToJSON(json: any): WalletPlugin {
-      return WalletPluginToJSONTyped(json, false);
-  }
+export function WalletPluginToJSON(json: any): WalletPlugin {
+    return WalletPluginToJSONTyped(json, false);
+}
 
-  export function WalletPluginToJSONTyped(value?: WalletPlugin | null, ignoreDiscriminator: boolean = false): any {
+export function WalletPluginToJSONTyped(value?: WalletPlugin | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

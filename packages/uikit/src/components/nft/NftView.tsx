@@ -290,7 +290,7 @@ export const NftPreview: FC<{
                     {collectionName && (
                         <Body open margin="small">
                             {collectionName}
-                            {nftItem.approvedBy && nftItem.approvedBy.length > 0 && (
+                            {nftItem.trust === TrustType.Whitelist && (
                                 <Icon>
                                     <VerificationIcon />
                                 </Icon>

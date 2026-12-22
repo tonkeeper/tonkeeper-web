@@ -768,7 +768,7 @@ async function getRelevantMAMTonAccountsToImport(
         );
 
         const response = await new AccountsApi(api.tonApiV2).getAccounts({
-            getAccountsRequest: { accountIds: addresses }
+            getBlockchainRawAccountsRequest: { accountIds: addresses }
         });
 
         return response.accounts.map(acc => acc.balance);
@@ -846,7 +846,7 @@ export async function getStandardTonWalletVersions({
     const api = getContextApiByNetwork(appContext, network);
 
     const response = await new AccountsApi(api.tonApiV2).getAccounts({
-        getAccountsRequest: { accountIds: versions.map(v => v.address.toRawString()) }
+        getBlockchainRawAccountsRequest: { accountIds: versions.map(v => v.address.toRawString()) }
     });
 
     const walletsJettonsBalances = await Promise.all(
@@ -893,7 +893,7 @@ export async function getMAMAccountWalletsInfo({
     const api = getContextApiByNetwork(appContext, network);
 
     const response = await new AccountsApi(api.tonApiV2).getAccounts({
-        getAccountsRequest: { accountIds: versions.map(v => v.address.toRawString()) }
+        getBlockchainRawAccountsRequest: { accountIds: versions.map(v => v.address.toRawString()) }
     });
 
     const walletsJettonsBalances = await Promise.all(

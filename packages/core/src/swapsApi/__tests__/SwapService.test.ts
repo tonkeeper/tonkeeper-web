@@ -10,6 +10,7 @@ import {
     fetchCrossSwapAssets,
     fetchCrossSwapConfig,
     normalizeCrossSwapAsset,
+    crossSwapQuoteRefreshDelay,
     preferredCrossSwapRoute,
     prepareCrossSwapRoute,
     supportsExactOutput
@@ -268,20 +269,65 @@ describe('preferredCrossSwapRoute', () => {
             tags: ['recommended']
         } as unknown as CrossSwapQuotedRoute);
 
-    it('prefers the live SwapsXYZ route over the first one', () => {
-        const routes = [route('a', 'swapkit'), route('b', 'swapsxyz')];
-        expect(preferredCrossSwapRoute(routes, now)?.routeId).toBe('b');
+    it('takes the first live route in the order of the backend', () => {
+        const routes = [route('a', 'omniston'), route('b', 'swapsxyz')];
+        expect(preferredCrossSwapRoute({ routes }, now)?.routeId).toBe('a');
     });
 
-    it('falls back to the first live route of another aggregator', () => {
-        const routes = [route('a', 'swapkit'), route('b', 'omniston')];
-        expect(preferredCrossSwapRoute(routes, now)?.routeId).toBe('a');
+    it('passes over a route whose aggregator screened the wallet', () => {
+        const quote = {
+            routes: [route('a', 'swapsxyz'), route('b', 'swapkit')],
+            providerErrors: [
+                { aggregator: 'swapsxyz' as const, code: 'wallet_screened' as const, message: '' }
+            ]
+        };
+        expect(preferredCrossSwapRoute(quote, now)?.routeId).toBe('b');
+        expect(
+            preferredCrossSwapRoute({ ...quote, routes: quote.routes.slice(0, 1) }, now)
+        ).toBeUndefined();
     });
 
     it('skips expired routes and yields nothing when all are expired', () => {
         const expired = route('a', 'swapsxyz', '2026-09-16T11:59:00Z');
-        expect(preferredCrossSwapRoute([expired, route('b', 'swapkit')], now)?.routeId).toBe('b');
-        expect(preferredCrossSwapRoute([expired], now)).toBeUndefined();
+        expect(
+            preferredCrossSwapRoute({ routes: [expired, route('b', 'swapkit')] }, now)?.routeId
+        ).toBe('b');
+        expect(preferredCrossSwapRoute({ routes: [expired] }, now)).toBeUndefined();
+        expect(preferredCrossSwapRoute(undefined, now)).toBeUndefined();
+    });
+});
+
+describe('crossSwapQuoteRefreshDelay', () => {
+    const now = Date.parse('2026-09-16T12:00:00Z');
+    const quote = (lifetimeMs: number) => ({
+        routes: [
+            {
+                routeId: 'a',
+                aggregator: 'swapkit',
+                dateExpire: new Date(now + lifetimeMs).toISOString()
+            } as unknown as CrossSwapQuotedRoute
+        ]
+    });
+
+    it('refreshes once a minute, or just before the route expires', () => {
+        expect(crossSwapQuoteRefreshDelay(quote(300_000), now)).toBe(60_000);
+        expect(crossSwapQuoteRefreshDelay(quote(40_000), now)).toBe(35_000);
+        expect(crossSwapQuoteRefreshDelay(quote(6_000), now)).toBe(5_000);
+    });
+
+    it('asks again for a pair without a route, but not for a screened wallet', () => {
+        expect(crossSwapQuoteRefreshDelay({ routes: [] }, now)).toBe(30_000);
+        expect(
+            crossSwapQuoteRefreshDelay(
+                {
+                    routes: [],
+                    providerErrors: [
+                        { aggregator: 'swapsxyz', code: 'wallet_screened', message: '' }
+                    ]
+                },
+                now
+            )
+        ).toBe(false);
     });
 });
 

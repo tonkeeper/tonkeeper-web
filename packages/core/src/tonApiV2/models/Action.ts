@@ -20,6 +20,13 @@ import {
     UnSubscriptionActionToJSON,
     UnSubscriptionActionToJSONTyped,
 } from './UnSubscriptionAction';
+import type { BuyXTRAction } from './BuyXTRAction';
+import {
+    BuyXTRActionFromJSON,
+    BuyXTRActionFromJSONTyped,
+    BuyXTRActionToJSON,
+    BuyXTRActionToJSONTyped,
+} from './BuyXTRAction';
 import type { ExtraCurrencyTransferAction } from './ExtraCurrencyTransferAction';
 import {
     ExtraCurrencyTransferActionFromJSON,
@@ -27,6 +34,20 @@ import {
     ExtraCurrencyTransferActionToJSON,
     ExtraCurrencyTransferActionToJSONTyped,
 } from './ExtraCurrencyTransferAction';
+import type { LoanRepaymentAction } from './LoanRepaymentAction';
+import {
+    LoanRepaymentActionFromJSON,
+    LoanRepaymentActionFromJSONTyped,
+    LoanRepaymentActionToJSON,
+    LoanRepaymentActionToJSONTyped,
+} from './LoanRepaymentAction';
+import type { LoanRequestAction } from './LoanRequestAction';
+import {
+    LoanRequestActionFromJSON,
+    LoanRequestActionFromJSONTyped,
+    LoanRequestActionToJSON,
+    LoanRequestActionToJSONTyped,
+} from './LoanRequestAction';
 import type { DepositStakeAction } from './DepositStakeAction';
 import {
     DepositStakeActionFromJSON,
@@ -111,6 +132,27 @@ import {
     JettonBurnActionToJSON,
     JettonBurnActionToJSONTyped,
 } from './JettonBurnAction';
+import type { FlawedJettonTransferAction } from './FlawedJettonTransferAction';
+import {
+    FlawedJettonTransferActionFromJSON,
+    FlawedJettonTransferActionFromJSONTyped,
+    FlawedJettonTransferActionToJSON,
+    FlawedJettonTransferActionToJSONTyped,
+} from './FlawedJettonTransferAction';
+import type { WithdrawXTRAction } from './WithdrawXTRAction';
+import {
+    WithdrawXTRActionFromJSON,
+    WithdrawXTRActionFromJSONTyped,
+    WithdrawXTRActionToJSON,
+    WithdrawXTRActionToJSONTyped,
+} from './WithdrawXTRAction';
+import type { OracleRequestAction } from './OracleRequestAction';
+import {
+    OracleRequestActionFromJSON,
+    OracleRequestActionFromJSONTyped,
+    OracleRequestActionToJSON,
+    OracleRequestActionToJSONTyped,
+} from './OracleRequestAction';
 import type { PurchaseAction } from './PurchaseAction';
 import {
     PurchaseActionFromJSON,
@@ -146,6 +188,13 @@ import {
     JettonSwapActionToJSON,
     JettonSwapActionToJSONTyped,
 } from './JettonSwapAction';
+import type { DepositXTRAction } from './DepositXTRAction';
+import {
+    DepositXTRActionFromJSON,
+    DepositXTRActionFromJSONTyped,
+    DepositXTRActionToJSON,
+    DepositXTRActionToJSONTyped,
+} from './DepositXTRAction';
 import type { ElectionsDepositStakeAction } from './ElectionsDepositStakeAction';
 import {
     ElectionsDepositStakeActionFromJSON,
@@ -160,6 +209,13 @@ import {
     GasRelayActionToJSON,
     GasRelayActionToJSONTyped,
 } from './GasRelayAction';
+import type { LoanIssueAction } from './LoanIssueAction';
+import {
+    LoanIssueActionFromJSON,
+    LoanIssueActionFromJSONTyped,
+    LoanIssueActionToJSON,
+    LoanIssueActionToJSONTyped,
+} from './LoanIssueAction';
 import type { AddExtensionAction } from './AddExtensionAction';
 import {
     AddExtensionActionFromJSON,
@@ -174,6 +230,13 @@ import {
     SetSignatureAllowedActionToJSON,
     SetSignatureAllowedActionToJSONTyped,
 } from './SetSignatureAllowedAction';
+import type { PoolRoundTransitionAction } from './PoolRoundTransitionAction';
+import {
+    PoolRoundTransitionActionFromJSON,
+    PoolRoundTransitionActionFromJSONTyped,
+    PoolRoundTransitionActionToJSON,
+    PoolRoundTransitionActionToJSONTyped,
+} from './PoolRoundTransitionAction';
 import type { SmartContractAction } from './SmartContractAction';
 import {
     SmartContractActionFromJSON,
@@ -188,6 +251,13 @@ import {
     ActionSimplePreviewToJSON,
     ActionSimplePreviewToJSONTyped,
 } from './ActionSimplePreview';
+import type { CreatePqKeysAction } from './CreatePqKeysAction';
+import {
+    CreatePqKeysActionFromJSON,
+    CreatePqKeysActionFromJSONTyped,
+    CreatePqKeysActionToJSON,
+    CreatePqKeysActionToJSONTyped,
+} from './CreatePqKeysAction';
 import type { AuctionBidAction } from './AuctionBidAction';
 import {
     AuctionBidActionFromJSON,
@@ -252,6 +322,12 @@ export interface Action {
      * @memberof Action
      */
     jettonTransfer?: JettonTransferAction;
+    /**
+     * 
+     * @type {FlawedJettonTransferAction}
+     * @memberof Action
+     */
+    flawedJettonTransfer?: FlawedJettonTransferAction;
     /**
      * 
      * @type {JettonBurnAction}
@@ -392,6 +468,60 @@ export interface Action {
     liquidityDeposit?: LiquidityDepositAction;
     /**
      * 
+     * @type {OracleRequestAction}
+     * @memberof Action
+     */
+    oracleRequest?: OracleRequestAction;
+    /**
+     * 
+     * @type {WithdrawXTRAction}
+     * @memberof Action
+     */
+    withdrawXTR?: WithdrawXTRAction;
+    /**
+     * 
+     * @type {DepositXTRAction}
+     * @memberof Action
+     */
+    depositXTR?: DepositXTRAction;
+    /**
+     * 
+     * @type {BuyXTRAction}
+     * @memberof Action
+     */
+    buyXTR?: BuyXTRAction;
+    /**
+     * 
+     * @type {LoanRequestAction}
+     * @memberof Action
+     */
+    loanRequest?: LoanRequestAction;
+    /**
+     * 
+     * @type {LoanIssueAction}
+     * @memberof Action
+     */
+    loanIssue?: LoanIssueAction;
+    /**
+     * 
+     * @type {LoanRepaymentAction}
+     * @memberof Action
+     */
+    loanRepayment?: LoanRepaymentAction;
+    /**
+     * 
+     * @type {PoolRoundTransitionAction}
+     * @memberof Action
+     */
+    poolRoundTransition?: PoolRoundTransitionAction;
+    /**
+     * 
+     * @type {CreatePqKeysAction}
+     * @memberof Action
+     */
+    createPqKeys?: CreatePqKeysAction;
+    /**
+     * 
      * @type {ActionSimplePreview}
      * @memberof Action
      */
@@ -413,6 +543,7 @@ export const ActionTypeEnum = {
     ExtraCurrencyTransfer: 'ExtraCurrencyTransfer',
     ContractDeploy: 'ContractDeploy',
     JettonTransfer: 'JettonTransfer',
+    FlawedJettonTransfer: 'FlawedJettonTransfer',
     JettonBurn: 'JettonBurn',
     JettonMint: 'JettonMint',
     NftItemTransfer: 'NftItemTransfer',
@@ -431,11 +562,20 @@ export const ActionTypeEnum = {
     Purchase: 'Purchase',
     AddExtension: 'AddExtension',
     RemoveExtension: 'RemoveExtension',
-    SetSignatureAllowedAction: 'SetSignatureAllowedAction',
+    SetSignatureAllowed: 'SetSignatureAllowed',
     GasRelay: 'GasRelay',
     DepositTokenStake: 'DepositTokenStake',
     WithdrawTokenStakeRequest: 'WithdrawTokenStakeRequest',
     LiquidityDeposit: 'LiquidityDeposit',
+    OracleRequest: 'OracleRequest',
+    BuyXtr: 'BuyXTR',
+    DepositXtr: 'DepositXTR',
+    WithdrawXtr: 'WithdrawXTR',
+    LoanRequest: 'LoanRequest',
+    LoanIssue: 'LoanIssue',
+    LoanRepayment: 'LoanRepayment',
+    PoolRoundTransition: 'PoolRoundTransition',
+    CreatePqKeys: 'CreatePqKeys',
     Unknown: 'Unknown'
 } as const;
 export type ActionTypeEnum = typeof ActionTypeEnum[keyof typeof ActionTypeEnum];
@@ -477,6 +617,7 @@ export function ActionFromJSONTyped(json: any, ignoreDiscriminator: boolean): Ac
         'extraCurrencyTransfer': json['ExtraCurrencyTransfer'] == null ? undefined : ExtraCurrencyTransferActionFromJSON(json['ExtraCurrencyTransfer']),
         'contractDeploy': json['ContractDeploy'] == null ? undefined : ContractDeployActionFromJSON(json['ContractDeploy']),
         'jettonTransfer': json['JettonTransfer'] == null ? undefined : JettonTransferActionFromJSON(json['JettonTransfer']),
+        'flawedJettonTransfer': json['FlawedJettonTransfer'] == null ? undefined : FlawedJettonTransferActionFromJSON(json['FlawedJettonTransfer']),
         'jettonBurn': json['JettonBurn'] == null ? undefined : JettonBurnActionFromJSON(json['JettonBurn']),
         'jettonMint': json['JettonMint'] == null ? undefined : JettonMintActionFromJSON(json['JettonMint']),
         'nftItemTransfer': json['NftItemTransfer'] == null ? undefined : NftItemTransferActionFromJSON(json['NftItemTransfer']),
@@ -500,16 +641,25 @@ export function ActionFromJSONTyped(json: any, ignoreDiscriminator: boolean): Ac
         'depositTokenStake': json['DepositTokenStake'] == null ? undefined : DepositTokenStakeActionFromJSON(json['DepositTokenStake']),
         'withdrawTokenStakeRequest': json['WithdrawTokenStakeRequest'] == null ? undefined : WithdrawTokenStakeRequestActionFromJSON(json['WithdrawTokenStakeRequest']),
         'liquidityDeposit': json['LiquidityDeposit'] == null ? undefined : LiquidityDepositActionFromJSON(json['LiquidityDeposit']),
+        'oracleRequest': json['OracleRequest'] == null ? undefined : OracleRequestActionFromJSON(json['OracleRequest']),
+        'withdrawXTR': json['WithdrawXTR'] == null ? undefined : WithdrawXTRActionFromJSON(json['WithdrawXTR']),
+        'depositXTR': json['DepositXTR'] == null ? undefined : DepositXTRActionFromJSON(json['DepositXTR']),
+        'buyXTR': json['BuyXTR'] == null ? undefined : BuyXTRActionFromJSON(json['BuyXTR']),
+        'loanRequest': json['LoanRequest'] == null ? undefined : LoanRequestActionFromJSON(json['LoanRequest']),
+        'loanIssue': json['LoanIssue'] == null ? undefined : LoanIssueActionFromJSON(json['LoanIssue']),
+        'loanRepayment': json['LoanRepayment'] == null ? undefined : LoanRepaymentActionFromJSON(json['LoanRepayment']),
+        'poolRoundTransition': json['PoolRoundTransition'] == null ? undefined : PoolRoundTransitionActionFromJSON(json['PoolRoundTransition']),
+        'createPqKeys': json['CreatePqKeys'] == null ? undefined : CreatePqKeysActionFromJSON(json['CreatePqKeys']),
         'simplePreview': ActionSimplePreviewFromJSON(json['simple_preview']),
         'baseTransactions': json['base_transactions'],
     };
 }
 
-  export function ActionToJSON(json: any): Action {
-      return ActionToJSONTyped(json, false);
-  }
+export function ActionToJSON(json: any): Action {
+    return ActionToJSONTyped(json, false);
+}
 
-  export function ActionToJSONTyped(value?: Action | null, ignoreDiscriminator: boolean = false): any {
+export function ActionToJSONTyped(value?: Action | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -522,6 +672,7 @@ export function ActionFromJSONTyped(json: any, ignoreDiscriminator: boolean): Ac
         'ExtraCurrencyTransfer': ExtraCurrencyTransferActionToJSON(value['extraCurrencyTransfer']),
         'ContractDeploy': ContractDeployActionToJSON(value['contractDeploy']),
         'JettonTransfer': JettonTransferActionToJSON(value['jettonTransfer']),
+        'FlawedJettonTransfer': FlawedJettonTransferActionToJSON(value['flawedJettonTransfer']),
         'JettonBurn': JettonBurnActionToJSON(value['jettonBurn']),
         'JettonMint': JettonMintActionToJSON(value['jettonMint']),
         'NftItemTransfer': NftItemTransferActionToJSON(value['nftItemTransfer']),
@@ -545,6 +696,15 @@ export function ActionFromJSONTyped(json: any, ignoreDiscriminator: boolean): Ac
         'DepositTokenStake': DepositTokenStakeActionToJSON(value['depositTokenStake']),
         'WithdrawTokenStakeRequest': WithdrawTokenStakeRequestActionToJSON(value['withdrawTokenStakeRequest']),
         'LiquidityDeposit': LiquidityDepositActionToJSON(value['liquidityDeposit']),
+        'OracleRequest': OracleRequestActionToJSON(value['oracleRequest']),
+        'WithdrawXTR': WithdrawXTRActionToJSON(value['withdrawXTR']),
+        'DepositXTR': DepositXTRActionToJSON(value['depositXTR']),
+        'BuyXTR': BuyXTRActionToJSON(value['buyXTR']),
+        'LoanRequest': LoanRequestActionToJSON(value['loanRequest']),
+        'LoanIssue': LoanIssueActionToJSON(value['loanIssue']),
+        'LoanRepayment': LoanRepaymentActionToJSON(value['loanRepayment']),
+        'PoolRoundTransition': PoolRoundTransitionActionToJSON(value['poolRoundTransition']),
+        'CreatePqKeys': CreatePqKeysActionToJSON(value['createPqKeys']),
         'simple_preview': ActionSimplePreviewToJSON(value['simplePreview']),
         'base_transactions': value['baseTransactions'],
     };

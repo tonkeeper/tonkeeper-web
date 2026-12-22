@@ -24,7 +24,7 @@ export interface GaslessSendRequest {
      * @type {string}
      * @memberof GaslessSendRequest
      */
-    walletPublicKey: string;
+    walletPublicKey?: string;
     /**
      * 
      * @type {string}
@@ -37,7 +37,6 @@ export interface GaslessSendRequest {
  * Check if a given object implements the GaslessSendRequest interface.
  */
 export function instanceOfGaslessSendRequest(value: object): value is GaslessSendRequest {
-    if (!('walletPublicKey' in value) || value['walletPublicKey'] === undefined) return false;
     if (!('boc' in value) || value['boc'] === undefined) return false;
     return true;
 }
@@ -52,16 +51,16 @@ export function GaslessSendRequestFromJSONTyped(json: any, ignoreDiscriminator: 
     }
     return {
         
-        'walletPublicKey': json['wallet_public_key'],
+        'walletPublicKey': json['wallet_public_key'] == null ? undefined : json['wallet_public_key'],
         'boc': json['boc'],
     };
 }
 
-  export function GaslessSendRequestToJSON(json: any): GaslessSendRequest {
-      return GaslessSendRequestToJSONTyped(json, false);
-  }
+export function GaslessSendRequestToJSON(json: any): GaslessSendRequest {
+    return GaslessSendRequestToJSONTyped(json, false);
+}
 
-  export function GaslessSendRequestToJSONTyped(value?: GaslessSendRequest | null, ignoreDiscriminator: boolean = false): any {
+export function GaslessSendRequestToJSONTyped(value?: GaslessSendRequest | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

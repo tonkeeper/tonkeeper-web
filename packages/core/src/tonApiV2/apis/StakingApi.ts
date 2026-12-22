@@ -40,6 +40,8 @@ export interface GetAccountNominatorsPoolsRequest {
 
 export interface GetStakingPoolHistoryRequest {
     accountId: string;
+    beforeLt?: number;
+    limit?: number;
 }
 
 export interface GetStakingPoolInfoRequest {
@@ -77,6 +79,8 @@ export interface StakingApiInterface {
     /**
      * Pool history
      * @param {string} accountId account ID
+     * @param {number} [beforeLt] omit this parameter to get last log entries
+     * @param {number} [limit] 
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof StakingApiInterface
@@ -171,6 +175,14 @@ export class StakingApi extends runtime.BaseAPI implements StakingApiInterface {
         }
 
         const queryParameters: any = {};
+
+        if (requestParameters['beforeLt'] != null) {
+            queryParameters['before_lt'] = requestParameters['beforeLt'];
+        }
+
+        if (requestParameters['limit'] != null) {
+            queryParameters['limit'] = requestParameters['limit'];
+        }
 
         const headerParameters: runtime.HTTPHeaders = {};
 

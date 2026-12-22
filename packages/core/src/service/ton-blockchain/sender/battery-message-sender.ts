@@ -12,7 +12,7 @@ import { AssetAmount } from '../../../entries/crypto/asset/asset-amount';
 import { TON_ASSET } from '../../../entries/crypto/asset/constants';
 import { TonEstimation } from '../../../entries/send';
 import { NotEnoughBatteryBalanceError } from '../../../errors/NotEnoughBatteryBalanceError';
-import { withHttpErrorBody } from '../../../utils/httpError';
+import { broadcastRequestError } from '../../../utils/broadcastOutcome';
 import { rememberRelayerMessageHash } from './sent-message-hash';
 
 const isHeaderFalse = (headers: Headers, name: string) =>
@@ -53,7 +53,7 @@ export class BatteryMessageSender implements ISender {
             });
             rememberRelayerMessageHash(external, response);
         } catch (e) {
-            throw await withHttpErrorBody(e);
+            throw await broadcastRequestError(e);
         }
 
         return external;

@@ -20,6 +20,20 @@ import {
     ImagePreviewToJSON,
     ImagePreviewToJSONTyped,
 } from './ImagePreview';
+import type { TrustType } from './TrustType';
+import {
+    TrustTypeFromJSON,
+    TrustTypeFromJSONTyped,
+    TrustTypeToJSON,
+    TrustTypeToJSONTyped,
+} from './TrustType';
+import type { NftCollectionMetadataStatus } from './NftCollectionMetadataStatus';
+import {
+    NftCollectionMetadataStatusFromJSON,
+    NftCollectionMetadataStatusFromJSONTyped,
+    NftCollectionMetadataStatusToJSON,
+    NftCollectionMetadataStatusToJSONTyped,
+} from './NftCollectionMetadataStatus';
 import type { AccountAddress } from './AccountAddress';
 import {
     AccountAddressFromJSON,
@@ -76,6 +90,18 @@ export interface NftCollection {
      * @memberof NftCollection
      */
     approvedBy: Array<NftCollectionApprovedByEnum>;
+    /**
+     * 
+     * @type {TrustType}
+     * @memberof NftCollection
+     */
+    trust: TrustType;
+    /**
+     * 
+     * @type {NftCollectionMetadataStatus}
+     * @memberof NftCollection
+     */
+    metadataStatus?: NftCollectionMetadataStatus;
 }
 
 
@@ -97,6 +123,7 @@ export function instanceOfNftCollection(value: object): value is NftCollection {
     if (!('nextItemIndex' in value) || value['nextItemIndex'] === undefined) return false;
     if (!('rawCollectionContent' in value) || value['rawCollectionContent'] === undefined) return false;
     if (!('approvedBy' in value) || value['approvedBy'] === undefined) return false;
+    if (!('trust' in value) || value['trust'] === undefined) return false;
     return true;
 }
 
@@ -117,14 +144,16 @@ export function NftCollectionFromJSONTyped(json: any, ignoreDiscriminator: boole
         'metadata': json['metadata'] == null ? undefined : json['metadata'],
         'previews': json['previews'] == null ? undefined : ((json['previews'] as Array<any>).map(ImagePreviewFromJSON)),
         'approvedBy': json['approved_by'],
+        'trust': TrustTypeFromJSON(json['trust']),
+        'metadataStatus': json['metadata_status'] == null ? undefined : NftCollectionMetadataStatusFromJSON(json['metadata_status']),
     };
 }
 
-  export function NftCollectionToJSON(json: any): NftCollection {
-      return NftCollectionToJSONTyped(json, false);
-  }
+export function NftCollectionToJSON(json: any): NftCollection {
+    return NftCollectionToJSONTyped(json, false);
+}
 
-  export function NftCollectionToJSONTyped(value?: NftCollection | null, ignoreDiscriminator: boolean = false): any {
+export function NftCollectionToJSONTyped(value?: NftCollection | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -138,6 +167,8 @@ export function NftCollectionFromJSONTyped(json: any, ignoreDiscriminator: boole
         'metadata': value['metadata'],
         'previews': value['previews'] == null ? undefined : ((value['previews'] as Array<any>).map(ImagePreviewToJSON)),
         'approved_by': value['approvedBy'],
+        'trust': TrustTypeToJSON(value['trust']),
+        'metadata_status': NftCollectionMetadataStatusToJSON(value['metadataStatus']),
     };
 }
 

@@ -117,7 +117,7 @@ export async function loadMigrationVerificationContext({
         }),
         nftAddresses.size > 0
             ? new NFTApi(api.tonApiV2).getNftItemsByAddresses({
-                  getAccountsRequest: { accountIds: [...nftAddresses] }
+                  getBlockchainRawAccountsRequest: { accountIds: [...nftAddresses] }
               })
             : Promise.resolve({ nftItems: [] as NftItem[] })
     ]);

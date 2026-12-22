@@ -279,6 +279,11 @@ create-account hook."
 Reach for a full fork when the divergence spans more than a few lines or when the two versions touch
 independent surfaces that could drift over time.
 
+## Dev Menu
+
+**Never add a feature toggle or any other new item to the Dev Menu**
+(`packages/uikit/src/pages/home/multichain/settings/SettingsDevPage.tsx`).
+
 ## Architecture: page layout
 
 Every app shell renders its routes inside a single shared primitive:

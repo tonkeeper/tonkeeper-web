@@ -41,11 +41,18 @@ export interface ValueFlow {
      */
     account: AccountAddress;
     /**
+     * this field will gone after Sept. 2026, use gram instead
+     * @type {number}
+     * @memberof ValueFlow
+     * @deprecated
+     */
+    ton?: number;
+    /**
      * 
      * @type {number}
      * @memberof ValueFlow
      */
-    ton: number;
+    gram: number;
     /**
      * 
      * @type {number}
@@ -65,7 +72,7 @@ export interface ValueFlow {
  */
 export function instanceOfValueFlow(value: object): value is ValueFlow {
     if (!('account' in value) || value['account'] === undefined) return false;
-    if (!('ton' in value) || value['ton'] === undefined) return false;
+    if (!('gram' in value) || value['gram'] === undefined) return false;
     if (!('fees' in value) || value['fees'] === undefined) return false;
     return true;
 }
@@ -81,17 +88,18 @@ export function ValueFlowFromJSONTyped(json: any, ignoreDiscriminator: boolean):
     return {
         
         'account': AccountAddressFromJSON(json['account']),
-        'ton': json['ton'],
+        'ton': json['ton'] == null ? undefined : json['ton'],
+        'gram': json['gram'],
         'fees': json['fees'],
         'jettons': json['jettons'] == null ? undefined : ((json['jettons'] as Array<any>).map(ValueFlowJettonsInnerFromJSON)),
     };
 }
 
-  export function ValueFlowToJSON(json: any): ValueFlow {
-      return ValueFlowToJSONTyped(json, false);
-  }
+export function ValueFlowToJSON(json: any): ValueFlow {
+    return ValueFlowToJSONTyped(json, false);
+}
 
-  export function ValueFlowToJSONTyped(value?: ValueFlow | null, ignoreDiscriminator: boolean = false): any {
+export function ValueFlowToJSONTyped(value?: ValueFlow | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -100,6 +108,7 @@ export function ValueFlowFromJSONTyped(json: any, ignoreDiscriminator: boolean):
         
         'account': AccountAddressToJSON(value['account']),
         'ton': value['ton'],
+        'gram': value['gram'],
         'fees': value['fees'],
         'jettons': value['jettons'] == null ? undefined : ((value['jettons'] as Array<any>).map(ValueFlowJettonsInnerToJSON)),
     };

@@ -1,4 +1,4 @@
-import { Action, ActionStatusEnum, NftItem, Price } from '@tonkeeper/core/dist/tonApiV2';
+import { Action, ActionStatusEnum, NftItem, Price, TrustType } from '@tonkeeper/core/dist/tonApiV2';
 import { getPriceSymbol } from './priceSymbol';
 import { formatDecimals } from '@tonkeeper/core/dist/utils/balance';
 import { formatAddress } from '@tonkeeper/core/dist/utils/common';
@@ -354,7 +354,7 @@ const NftActivityHeader: FC<{
                         ) : (
                             <>
                                 {data.collection?.name ?? data.metadata.description}
-                                {data && data.approvedBy && data.approvedBy.length > 0 && (
+                                {data?.trust === TrustType.Whitelist && (
                                     <Icon>
                                         <VerificationIcon />
                                     </Icon>

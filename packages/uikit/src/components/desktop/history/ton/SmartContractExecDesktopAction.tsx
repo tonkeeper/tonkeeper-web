@@ -38,7 +38,7 @@ export const SmartContractExecDesktopAction: FC<{
             <ActionRow>
                 <HistoryCellComment />
                 <HistoryCellAmount
-                    amount={smartContractExec.tonAttached}
+                    amount={smartContractExec.gramAttached}
                     symbol={BRAND_CONFIG.coinSymbol}
                     decimals={9}
                     isFailed={action.status === 'failed'}

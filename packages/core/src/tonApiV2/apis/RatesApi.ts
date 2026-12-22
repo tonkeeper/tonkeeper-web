@@ -70,7 +70,7 @@ export interface RatesApiInterface {
     getChartRates(requestParameters: GetChartRatesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetChartRates200Response>;
 
     /**
-     * Get the TON price from markets
+     * Get the Gram price from markets
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof RatesApiInterface
@@ -78,14 +78,14 @@ export interface RatesApiInterface {
     getMarketsRatesRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetMarketsRates200Response>>;
 
     /**
-     * Get the TON price from markets
+     * Get the Gram price from markets
      */
     getMarketsRates(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetMarketsRates200Response>;
 
     /**
      * Get the token price in the chosen currency for display only. Don’t use this for financial transactions.
-     * @param {Array<string>} tokens accept ton and jetton master addresses, separated by commas
-     * @param {Array<string>} currencies accept ton and all possible fiat currencies, separated by commas
+     * @param {Array<string>} tokens accept gram and jetton master addresses, separated by commas
+     * @param {Array<string>} currencies accept gram and all possible fiat currencies, separated by commas
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof RatesApiInterface
@@ -158,7 +158,7 @@ export class RatesApi extends runtime.BaseAPI implements RatesApiInterface {
     }
 
     /**
-     * Get the TON price from markets
+     * Get the Gram price from markets
      */
     async getMarketsRatesRaw(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<GetMarketsRates200Response>> {
         const queryParameters: any = {};
@@ -176,7 +176,7 @@ export class RatesApi extends runtime.BaseAPI implements RatesApiInterface {
     }
 
     /**
-     * Get the TON price from markets
+     * Get the Gram price from markets
      */
     async getMarketsRates(initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<GetMarketsRates200Response> {
         const response = await this.getMarketsRatesRaw(initOverrides);

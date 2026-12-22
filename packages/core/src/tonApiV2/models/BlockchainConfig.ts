@@ -209,6 +209,13 @@ import {
     BlockchainConfig10ToJSON,
     BlockchainConfig10ToJSONTyped,
 } from './BlockchainConfig10';
+import type { BlockchainConfig30 } from './BlockchainConfig30';
+import {
+    BlockchainConfig30FromJSON,
+    BlockchainConfig30FromJSONTyped,
+    BlockchainConfig30ToJSON,
+    BlockchainConfig30ToJSONTyped,
+} from './BlockchainConfig30';
 import type { BlockchainConfig71 } from './BlockchainConfig71';
 import {
     BlockchainConfig71FromJSON,
@@ -400,6 +407,12 @@ export interface BlockchainConfig {
     _29?: BlockchainConfig29;
     /**
      * 
+     * @type {BlockchainConfig30}
+     * @memberof BlockchainConfig
+     */
+    _30?: BlockchainConfig30;
+    /**
+     * 
      * @type {BlockchainConfig31}
      * @memberof BlockchainConfig
      */
@@ -553,6 +566,7 @@ export function BlockchainConfigFromJSONTyped(json: any, ignoreDiscriminator: bo
         '_25': json['25'] == null ? undefined : BlockchainConfig25FromJSON(json['25']),
         '_28': json['28'] == null ? undefined : BlockchainConfig28FromJSON(json['28']),
         '_29': json['29'] == null ? undefined : BlockchainConfig29FromJSON(json['29']),
+        '_30': json['30'] == null ? undefined : BlockchainConfig30FromJSON(json['30']),
         '_31': json['31'] == null ? undefined : BlockchainConfig31FromJSON(json['31']),
         '_32': json['32'] == null ? undefined : ValidatorsSetFromJSON(json['32']),
         '_33': json['33'] == null ? undefined : ValidatorsSetFromJSON(json['33']),
@@ -573,11 +587,11 @@ export function BlockchainConfigFromJSONTyped(json: any, ignoreDiscriminator: bo
     };
 }
 
-  export function BlockchainConfigToJSON(json: any): BlockchainConfig {
-      return BlockchainConfigToJSONTyped(json, false);
-  }
+export function BlockchainConfigToJSON(json: any): BlockchainConfig {
+    return BlockchainConfigToJSONTyped(json, false);
+}
 
-  export function BlockchainConfigToJSONTyped(value?: BlockchainConfig | null, ignoreDiscriminator: boolean = false): any {
+export function BlockchainConfigToJSONTyped(value?: BlockchainConfig | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -612,6 +626,7 @@ export function BlockchainConfigFromJSONTyped(json: any, ignoreDiscriminator: bo
         '25': BlockchainConfig25ToJSON(value['_25']),
         '28': BlockchainConfig28ToJSON(value['_28']),
         '29': BlockchainConfig29ToJSON(value['_29']),
+        '30': BlockchainConfig30ToJSON(value['_30']),
         '31': BlockchainConfig31ToJSON(value['_31']),
         '32': ValidatorsSetToJSON(value['_32']),
         '33': ValidatorsSetToJSON(value['_33']),

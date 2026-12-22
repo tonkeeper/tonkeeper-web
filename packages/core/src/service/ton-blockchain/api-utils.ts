@@ -63,7 +63,7 @@ export class BatchedAccountsFetcher {
         let accounts: Account[];
         try {
             const response = await new AccountsApi(this.api.tonApiV2).getAccounts({
-                getAccountsRequest: {
+                getBlockchainRawAccountsRequest: {
                     accountIds: this.accountsFetchRequest.map(item =>
                         Address.parse(item.address).toRawString()
                     )

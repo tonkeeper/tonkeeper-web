@@ -65,11 +65,11 @@ export function MultisigOrderChangingParametersFromJSONTyped(json: any, ignoreDi
     };
 }
 
-  export function MultisigOrderChangingParametersToJSON(json: any): MultisigOrderChangingParameters {
-      return MultisigOrderChangingParametersToJSONTyped(json, false);
-  }
+export function MultisigOrderChangingParametersToJSON(json: any): MultisigOrderChangingParameters {
+    return MultisigOrderChangingParametersToJSONTyped(json, false);
+}
 
-  export function MultisigOrderChangingParametersToJSONTyped(value?: MultisigOrderChangingParameters | null, ignoreDiscriminator: boolean = false): any {
+export function MultisigOrderChangingParametersToJSONTyped(value?: MultisigOrderChangingParameters | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

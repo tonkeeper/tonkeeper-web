@@ -29,7 +29,8 @@ import {
 } from './AccountAddress';
 
 /**
- * An event is built on top of a trace which is a series of transactions caused by one inbound message. TonAPI looks for known patterns inside the trace and splits the trace into actions, where a single action represents a meaningful high-level operation like a Jetton Transfer or an NFT Purchase. Actions are expected to be shown to users. It is advised not to build any logic on top of actions because actions can be changed at any time.
+ * High-level view over a transaction trace caused by a single inbound message. TonAPI analyses the trace, detects known patterns and groups low-level transactions into user-facing actions (Jetton transfer, NFT purchase, etc.). Actions are a best-effort UI abstraction and may change; do not rely on them for protocol-critical logic.
+ * 
  * @export
  * @interface AccountEvent
  */
@@ -71,23 +72,30 @@ export interface AccountEvent {
      */
     lt: number;
     /**
-     * Event is not finished yet. Transactions still happening
+     * Event trace is not finished yet. Transactions still happening.
      * @type {boolean}
      * @memberof AccountEvent
      */
     inProgress: boolean;
     /**
-     * TODO
+     * Net Gram change for this account not explained by actions, in nanograms: extra = final_balance - initial_balance - sum(explicit Gram changes from actions). extra < 0 - implicit fee, extra > 0 - refund. For UI display only
+     * 
      * @type {number}
      * @memberof AccountEvent
      */
     extra: number;
     /**
-     * 
+     * Event completion ratio in [0,1]
      * @type {number}
      * @memberof AccountEvent
      */
     progress: number;
+    /**
+     * Normalized hash of the root external inbound message (hex).
+     * @type {string}
+     * @memberof AccountEvent
+     */
+    extMsgHash?: string;
 }
 
 /**
@@ -125,14 +133,15 @@ export function AccountEventFromJSONTyped(json: any, ignoreDiscriminator: boolea
         'inProgress': json['in_progress'],
         'extra': json['extra'],
         'progress': json['progress'],
+        'extMsgHash': json['ext_msg_hash'] == null ? undefined : json['ext_msg_hash'],
     };
 }
 
-  export function AccountEventToJSON(json: any): AccountEvent {
-      return AccountEventToJSONTyped(json, false);
-  }
+export function AccountEventToJSON(json: any): AccountEvent {
+    return AccountEventToJSONTyped(json, false);
+}
 
-  export function AccountEventToJSONTyped(value?: AccountEvent | null, ignoreDiscriminator: boolean = false): any {
+export function AccountEventToJSONTyped(value?: AccountEvent | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -148,6 +157,7 @@ export function AccountEventFromJSONTyped(json: any, ignoreDiscriminator: boolea
         'in_progress': value['inProgress'],
         'extra': value['extra'],
         'progress': value['progress'],
+        'ext_msg_hash': value['extMsgHash'],
     };
 }
 

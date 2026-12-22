@@ -157,7 +157,10 @@ export const SmartContractExecActionDetails: FC<ActionData> = ({ action, timesta
     const { smartContractExec } = action;
     const format = useFormatCoinValue();
     const { data } = useRate(CryptoCurrency.TON);
-    const { fiatAmount } = useFormatFiat(data, formatDecimals(smartContractExec?.tonAttached ?? 0));
+    const { fiatAmount } = useFormatFiat(
+        data,
+        formatDecimals(smartContractExec?.gramAttached ?? 0)
+    );
 
     if (!smartContractExec) {
         return <ErrorActivityNotification event={event} />;
@@ -167,7 +170,7 @@ export const SmartContractExecActionDetails: FC<ActionData> = ({ action, timesta
         <ActionDetailsBlock event={event}>
             <div>
                 <Title>
-                    -&thinsp;{format(smartContractExec.tonAttached)} {BRAND_CONFIG.coinSymbol}
+                    -&thinsp;{format(smartContractExec.gramAttached)} {BRAND_CONFIG.coinSymbol}
                 </Title>
                 {fiatAmount && <Amount>≈&thinsp;{fiatAmount}</Amount>}
                 <ActionDate kind="call" timestamp={timestamp} />

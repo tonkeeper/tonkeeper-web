@@ -127,11 +127,11 @@ export function PurchaseFromJSONTyped(json: any, ignoreDiscriminator: boolean): 
     };
 }
 
-  export function PurchaseToJSON(json: any): Purchase {
-      return PurchaseToJSONTyped(json, false);
-  }
+export function PurchaseToJSON(json: any): Purchase {
+    return PurchaseToJSONTyped(json, false);
+}
 
-  export function PurchaseToJSONTyped(value?: Purchase | null, ignoreDiscriminator: boolean = false): any {
+export function PurchaseToJSONTyped(value?: Purchase | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

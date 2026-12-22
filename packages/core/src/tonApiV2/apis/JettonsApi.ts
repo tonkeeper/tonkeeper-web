@@ -16,7 +16,7 @@
 import * as runtime from '../runtime';
 import type {
   Event,
-  GetAccountsRequest,
+  GetBlockchainRawAccountsRequest,
   GetOpenapiJsonDefaultResponse,
   JettonHolders,
   JettonInfo,
@@ -26,8 +26,8 @@ import type {
 import {
     EventFromJSON,
     EventToJSON,
-    GetAccountsRequestFromJSON,
-    GetAccountsRequestToJSON,
+    GetBlockchainRawAccountsRequestFromJSON,
+    GetBlockchainRawAccountsRequestToJSON,
     GetOpenapiJsonDefaultResponseFromJSON,
     GetOpenapiJsonDefaultResponseToJSON,
     JettonHoldersFromJSON,
@@ -44,6 +44,8 @@ export interface GetJettonHoldersRequest {
     accountId: string;
     limit?: number;
     offset?: number;
+    sortBy?: GetJettonHoldersSortByEnum;
+    lastAccountId?: string;
 }
 
 export interface GetJettonInfoRequest {
@@ -51,7 +53,7 @@ export interface GetJettonInfoRequest {
 }
 
 export interface GetJettonInfosByAddressesRequest {
-    getAccountsRequest?: GetAccountsRequest;
+    getBlockchainRawAccountsRequest?: GetBlockchainRawAccountsRequest;
 }
 
 export interface GetJettonTransferPayloadRequest {
@@ -62,6 +64,7 @@ export interface GetJettonTransferPayloadRequest {
 export interface GetJettonsRequest {
     limit?: number;
     offset?: number;
+    lastAccountId?: string;
 }
 
 export interface GetJettonsEventsRequest {
@@ -80,7 +83,9 @@ export interface JettonsApiInterface {
      * Get jetton\'s holders
      * @param {string} accountId account ID
      * @param {number} [limit] 
-     * @param {number} [offset] 
+     * @param {number} [offset] used only with sort_by&#x3D;balance; has limit of 9000 rows
+     * @param {'balance' | 'address'} [sortBy] 
+     * @param {string} [lastAccountId] used only with sort_by&#x3D;address: the account_id of the last holder from the previous page, to fetch the next page after it
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof JettonsApiInterface
@@ -108,7 +113,7 @@ export interface JettonsApiInterface {
 
     /**
      * Get jetton metadata items by jetton master addresses
-     * @param {GetAccountsRequest} [getAccountsRequest] a list of account ids
+     * @param {GetBlockchainRawAccountsRequest} [getBlockchainRawAccountsRequest] a list of account ids
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof JettonsApiInterface
@@ -138,7 +143,8 @@ export interface JettonsApiInterface {
     /**
      * Get a list of all indexed jetton masters in the blockchain.
      * @param {number} [limit] 
-     * @param {number} [offset] 
+     * @param {number} [offset] Deprecated: pagination is based on a daily snapshot, so some new jettons may not appear yet. Use &#x60;last_account_id&#x60; for real-time pagination instead.
+     * @param {string} [lastAccountId] Cursor for pagination, always resolved live. Pass the &#x60;metadata.address&#x60; of the last jetton master from the previous page to get the next page. Preferred over &#x60;offset&#x60;.
      * @param {*} [options] Override http request option.
      * @throws {RequiredError}
      * @memberof JettonsApiInterface
@@ -191,6 +197,14 @@ export class JettonsApi extends runtime.BaseAPI implements JettonsApiInterface {
 
         if (requestParameters['offset'] != null) {
             queryParameters['offset'] = requestParameters['offset'];
+        }
+
+        if (requestParameters['sortBy'] != null) {
+            queryParameters['sort_by'] = requestParameters['sortBy'];
+        }
+
+        if (requestParameters['lastAccountId'] != null) {
+            queryParameters['last_account_id'] = requestParameters['lastAccountId'];
         }
 
         const headerParameters: runtime.HTTPHeaders = {};
@@ -261,7 +275,7 @@ export class JettonsApi extends runtime.BaseAPI implements JettonsApiInterface {
             method: 'POST',
             headers: headerParameters,
             query: queryParameters,
-            body: GetAccountsRequestToJSON(requestParameters['getAccountsRequest']),
+            body: GetBlockchainRawAccountsRequestToJSON(requestParameters['getBlockchainRawAccountsRequest']),
         }, initOverrides);
 
         return new runtime.JSONApiResponse(response, (jsonValue) => JettonsFromJSON(jsonValue));
@@ -329,6 +343,10 @@ export class JettonsApi extends runtime.BaseAPI implements JettonsApiInterface {
             queryParameters['offset'] = requestParameters['offset'];
         }
 
+        if (requestParameters['lastAccountId'] != null) {
+            queryParameters['last_account_id'] = requestParameters['lastAccountId'];
+        }
+
         const headerParameters: runtime.HTTPHeaders = {};
 
         const response = await this.request({
@@ -387,3 +405,12 @@ export class JettonsApi extends runtime.BaseAPI implements JettonsApiInterface {
     }
 
 }
+
+/**
+ * @export
+ */
+export const GetJettonHoldersSortByEnum = {
+    Balance: 'balance',
+    Address: 'address'
+} as const;
+export type GetJettonHoldersSortByEnum = typeof GetJettonHoldersSortByEnum[keyof typeof GetJettonHoldersSortByEnum];

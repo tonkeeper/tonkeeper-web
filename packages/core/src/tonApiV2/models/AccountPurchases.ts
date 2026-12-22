@@ -65,11 +65,11 @@ export function AccountPurchasesFromJSONTyped(json: any, ignoreDiscriminator: bo
     };
 }
 
-  export function AccountPurchasesToJSON(json: any): AccountPurchases {
-      return AccountPurchasesToJSONTyped(json, false);
-  }
+export function AccountPurchasesToJSON(json: any): AccountPurchases {
+    return AccountPurchasesToJSONTyped(json, false);
+}
 
-  export function AccountPurchasesToJSONTyped(value?: AccountPurchases | null, ignoreDiscriminator: boolean = false): any {
+export function AccountPurchasesToJSONTyped(value?: AccountPurchases | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

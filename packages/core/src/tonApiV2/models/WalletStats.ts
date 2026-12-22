@@ -73,11 +73,11 @@ export function WalletStatsFromJSONTyped(json: any, ignoreDiscriminator: boolean
     };
 }
 
-  export function WalletStatsToJSON(json: any): WalletStats {
-      return WalletStatsToJSONTyped(json, false);
-  }
+export function WalletStatsToJSON(json: any): WalletStats {
+    return WalletStatsToJSONTyped(json, false);
+}
 
-  export function WalletStatsToJSONTyped(value?: WalletStats | null, ignoreDiscriminator: boolean = false): any {
+export function WalletStatsToJSONTyped(value?: WalletStats | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

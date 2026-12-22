@@ -59,7 +59,7 @@ const loadScaledUiMultipliers = async (api: APIConfig, addresses: string[]) => {
     const missing = addresses.filter(address => !scaledUiCache.has(address));
     if (missing.length === 0) return;
     const { jettons } = await new JettonsApi(api.tonApiV2).getJettonInfosByAddresses({
-        getAccountsRequest: { accountIds: missing }
+        getBlockchainRawAccountsRequest: { accountIds: missing }
     });
     const found = new Map(
         jettons.map(j => [Address.parse(j.metadata.address).toRawString(), j.scaledUi])

@@ -206,6 +206,24 @@ test('swap shows both legs and their networks', async ({ mount, page }) => {
     await expect(page.getByText('Base → BSC')).toBeVisible();
 });
 
+test('a cross-chain swap shows the recipient on the destination chain and the Battery fee', async ({
+    mount,
+    page
+}) => {
+    const solToTon: MultichainActivity = {
+        ...swap,
+        fromChain: 'sol',
+        toChain: 'ton',
+        toAddress: tonSent.toAddress,
+        feeAmount: '1',
+        batteryCharges: 1
+    };
+    await mount(<MultichainHistoryDetail activity={solToTon} isOpen onClose={noop} />);
+    await expect(page.getByText('Network fee')).toBeVisible();
+    await expect(page.getByText('1 charge', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^0:83df/)).toHaveCount(0);
+});
+
 test('pending shows the status without a cancel affordance', async ({ mount, page }) => {
     await mount(<MultichainHistoryDetail activity={pending} isOpen onClose={noop} />);
     await expect(page.getByText('Pending')).toBeVisible();

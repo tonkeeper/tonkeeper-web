@@ -131,7 +131,9 @@ export const useWalletMultisigWallets = (walletAddressRaw: string) => {
 
         try {
             const contractsInfo = await new AccountsApi(api.tonApiV2).getAccounts({
-                getAccountsRequest: { accountIds: response.multisigs.map(m => m.address) }
+                getBlockchainRawAccountsRequest: {
+                    accountIds: response.multisigs.map(m => m.address)
+                }
             });
 
             return response.multisigs.map(m => ({

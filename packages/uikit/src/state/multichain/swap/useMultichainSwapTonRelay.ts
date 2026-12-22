@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Cell } from '@ton/core';
 import BigNumber from 'bignumber.js';
@@ -55,6 +55,7 @@ import {
     useMultichainSwapAddresses,
     useSwapSourcePublicKey
 } from './useMultichainSwap';
+import { isBroadcastOutcomeUnknown } from '@tonkeeper/core/dist/utils/broadcastOutcome';
 import { sentMessageHash } from '@tonkeeper/core/dist/service/ton-blockchain/sender/sent-message-hash';
 
 /**
@@ -263,8 +264,8 @@ const useMultichainSwapFeeEstimates = ({
 
 /**
  * Default method, as on iOS: Battery when it has the charges, else the chain
- * coin when the wallet can afford it, else whatever is affordable, else the
- * first method (so the row still shows the shortfall).
+ * coin when the wallet can afford it, else whatever is affordable. When
+ * nothing can pay it is Battery again, whose shortfall a top-up fixes.
  */
 export const pickDefaultSwapFeeMethod = (
     estimates: MultichainSwapFeeEstimate[]
@@ -275,7 +276,7 @@ export const pickDefaultSwapFeeMethod = (
     const coin = estimates.find(e => e.method.type === 'external');
     if (coin?.estimation && !coin.insufficient) return 'external';
     const affordable = estimates.find(e => e.estimation && !e.insufficient);
-    return affordable?.method.type ?? estimates[0].method.type;
+    return (affordable ?? battery ?? estimates[0]).method.type;
 };
 
 export interface MultichainSwapRelaySendInput {
@@ -298,21 +299,29 @@ const useMultichainSwapRelaySend = () => {
     const service = useTonConnectTransactionService();
 
     return useMutation<{ hashes: string[] }, Error, MultichainSwapRelaySendInput>(async input => {
-        const boc = await service.send(
-            await getSender(input.method),
-            input.estimation,
-            input.payload
-        );
-        const hash = sentMessageHash(Cell.fromBase64(boc));
+        let boc;
+        try {
+            boc = await service.send(
+                await getSender(input.method),
+                input.estimation,
+                input.payload
+            );
+        } catch (error) {
+            if (isBroadcastOutcomeUnknown(error)) schedulePostBroadcastRefresh(client);
+            throw error;
+        }
+        const external = Cell.fromBase64(boc);
+        const hash = sentMessageHash(external);
 
-        // Battery carries a W5 swap on chain inside the relayer's own message, so
-        // the message signed here never appears there: a pending record under
-        // its hash would never settle.
+        // Battery carries a W5 swap on chain inside the relayer's own message. Where the relayer
+        // did not name that message, the hash known here is of the one signed by the wallet, which
+        // never appears on chain: a pending record under it would never settle.
         const wallet = account.activeTonWallet;
         const relayedInside =
             input.method.type === 'battery' &&
             isStandardTonWallet(wallet) &&
-            isW5Version(wallet.version);
+            isW5Version(wallet.version) &&
+            hash === external.hash().toString('hex');
         if (!relayedInside) {
             reportPendingSwap(client, account, {
                 sourceAsset: input.sourceAsset,
@@ -350,6 +359,7 @@ export const useMultichainSwapTonRelay = ({
     authoriseBattery,
     selectedType,
     setSelectedType,
+    prepareFailed,
     enabled
 }: {
     source: CrossSwapAsset | undefined;
@@ -369,6 +379,8 @@ export const useMultichainSwapTonRelay = ({
      */
     selectedType: MultichainSwapFeeMethodType | undefined;
     setSelectedType: (type: MultichainSwapFeeMethodType | undefined) => void;
+    /** The route could not be prepared, so there is nothing to price. */
+    prepareFailed: boolean;
     enabled: boolean;
 }) => {
     const account = useActiveAccount();
@@ -465,24 +477,30 @@ export const useMultichainSwapTonRelay = ({
             : estimates.filter(e => !e.isError && (e.estimation || e.insufficient));
     const pending =
         active &&
+        !prepareFailed &&
         !overMessageCap &&
         !invalid &&
         (methodsLoading || !payload || estimates.some(e => e.isLoading));
     const allFailed =
         active &&
+        !prepareFailed &&
         !pending &&
         (overMessageCap || invalid || (estimates.length > 0 && usable.length === 0));
 
     // The default is chosen once every method is priced, so the row doesn't
-    // hop between methods as estimates land. A manual pick sticks; the
-    // default is re-chosen only if the current method drops out.
+    // hop between methods as estimates land. A manual pick outlives the
+    // amount it was made for, and returns whenever it can pay.
+    const [preferredType, setPreferredType] = useState<MultichainSwapFeeMethodType>();
     const usableSignature = usable.map(e => `${e.method.type}:${e.insufficient}`).join('|');
     useEffect(() => {
-        if (!active || pending) return;
+        if (!active || pending || prepareFailed) return;
         if (selectedType && usable.some(e => e.method.type === selectedType)) return;
-        setSelectedType(pickDefaultSwapFeeMethod(usable));
+        const preferred = usable.find(
+            e => e.method.type === preferredType && e.estimation && !e.insufficient
+        );
+        setSelectedType(preferred?.method.type ?? pickDefaultSwapFeeMethod(usable));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [active, pending, usableSignature, selectedType]);
+    }, [active, pending, prepareFailed, usableSignature, selectedType]);
     useEffect(() => {
         if (!active) setSelectedType(undefined);
     }, [active, setSelectedType]);
@@ -499,7 +517,10 @@ export const useMultichainSwapTonRelay = ({
         usable,
         selected,
         selectedType,
-        setSelectedType,
+        setSelectedType: (type: MultichainSwapFeeMethodType) => {
+            setPreferredType(type);
+            setSelectedType(type);
+        },
         pending,
         allFailed,
         // As on iOS the picker also opens for a lone method that can't pay,

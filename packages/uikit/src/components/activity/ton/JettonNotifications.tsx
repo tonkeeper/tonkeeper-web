@@ -109,8 +109,12 @@ export const useSwapValue = (jettonSwap: JettonSwapAction | undefined) => {
 
         const result: string[] = [];
 
-        if (jettonSwap.tonIn) {
-            result.push(`${format(jettonSwap.tonIn)} ${BRAND_CONFIG.coinSymbol}`);
+        // tonapi still sends only the deprecated ton_in / ton_out for swaps.
+        const gramIn = jettonSwap.gramIn ?? jettonSwap.tonIn;
+        const gramOut = jettonSwap.gramOut ?? jettonSwap.tonOut;
+
+        if (gramIn) {
+            result.push(`${format(gramIn)} ${BRAND_CONFIG.coinSymbol}`);
         } else {
             result.push(
                 `${format(
@@ -123,8 +127,8 @@ export const useSwapValue = (jettonSwap: JettonSwapAction | undefined) => {
             );
         }
 
-        if (jettonSwap.tonOut) {
-            result.push(`${format(jettonSwap.tonOut)} ${BRAND_CONFIG.coinSymbol}`);
+        if (gramOut) {
+            result.push(`${format(gramOut)} ${BRAND_CONFIG.coinSymbol}`);
         } else {
             result.push(
                 `${format(

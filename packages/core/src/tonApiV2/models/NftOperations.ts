@@ -64,11 +64,11 @@ export function NftOperationsFromJSONTyped(json: any, ignoreDiscriminator: boole
     };
 }
 
-  export function NftOperationsToJSON(json: any): NftOperations {
-      return NftOperationsToJSONTyped(json, false);
-  }
+export function NftOperationsToJSON(json: any): NftOperations {
+    return NftOperationsToJSONTyped(json, false);
+}
 
-  export function NftOperationsToJSONTyped(value?: NftOperations | null, ignoreDiscriminator: boolean = false): any {
+export function NftOperationsToJSONTyped(value?: NftOperations | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

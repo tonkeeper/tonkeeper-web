@@ -163,7 +163,7 @@ export const SmartContractExecAction: FC<{
                 </ActivityIcon>
                 <ColumnLayout
                     title={t('transactions_smartcontract_exec')}
-                    amount={<>+&thinsp;{format(smartContractExec.tonAttached)}</>}
+                    amount={<>+&thinsp;{format(smartContractExec.gramAttached)}</>}
                     green
                     entry={BRAND_CONFIG.coinSymbol}
                     address={formatAddress(smartContractExec.contract.address, network)}
@@ -180,7 +180,7 @@ export const SmartContractExecAction: FC<{
                 </ActivityIcon>
                 <ColumnLayout
                     title={t('transactions_smartcontract_exec')}
-                    amount={<>-&thinsp;{format(smartContractExec.tonAttached)}</>}
+                    amount={<>-&thinsp;{format(smartContractExec.gramAttached)}</>}
                     entry={BRAND_CONFIG.coinSymbol}
                     address={formatAddress(smartContractExec.contract.address, network, true)}
                     date={date}
@@ -394,11 +394,21 @@ export const ActivityAction: FC<{
         case 'ElectionsRecoverStake':
         case 'AddExtension':
         case 'RemoveExtension':
-        case 'SetSignatureAllowedAction':
+        case 'SetSignatureAllowed':
         case 'GasRelay':
         case 'DepositTokenStake':
         case 'WithdrawTokenStakeRequest':
         case 'LiquidityDeposit':
+        case 'BuyXTR':
+        case 'DepositXTR':
+        case 'WithdrawXTR':
+        case 'CreatePqKeys':
+        case 'FlawedJettonTransfer':
+        case 'LoanRequest':
+        case 'LoanIssue':
+        case 'LoanRepayment':
+        case 'OracleRequest':
+        case 'PoolRoundTransition':
             return <SimplePreviewAction action={action} date={date} isScam={isScam} />;
         case 'Unknown':
             return <ErrorAction>{t('txActions_signRaw_types_unknownTransaction')}</ErrorAction>;

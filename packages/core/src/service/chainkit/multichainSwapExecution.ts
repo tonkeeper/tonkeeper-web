@@ -11,6 +11,7 @@ import type {
 } from '@tonkeeper/chainkit';
 import { chainkit, loadChainkit } from '../../chains/chainkitLoader';
 import { unwrap } from '../../chains/result';
+import { markBroadcastOutcomeUnknown } from '../../utils/broadcastOutcome';
 import type { CrossSwapAsset, CrossSwapPrepared } from '../../swapsApi/SwapService';
 import {
     ChainKitNetwork,
@@ -18,6 +19,7 @@ import {
     getChainKitMediator,
     getChainKitTransactionHelper
 } from './chainKitClient';
+import { mayHaveReachedChain } from './chainKitErrors';
 import {
     checkPreparedSwap,
     isPreparedSwapExpired,
@@ -391,11 +393,21 @@ export const executeMultichainSwap = async (
     const hashes: string[] = [];
     let nonce = unwrap(await mediator.account.estimateNonce(plan.signer));
     for (const { payload, fee } of plan.payloads) {
-        const signed = unwrap(
-            await mediator.operation.sign(payload, plan.signer, fee, nonce, wallet)
-        );
-        const raw = rawTransactionOf(signed, payload.id, network);
-        hashes.push(unwrap(await mediator.transaction.sendRawTransaction(plan.signer, raw)));
+        let broadcasting = false;
+        try {
+            const signed = unwrap(
+                await mediator.operation.sign(payload, plan.signer, fee, nonce, wallet)
+            );
+            const raw = rawTransactionOf(signed, payload.id, network);
+            broadcasting = true;
+            hashes.push(unwrap(await mediator.transaction.sendRawTransaction(plan.signer, raw)));
+        } catch (error) {
+            // Part of the swap is out already, or this transaction may be.
+            if (hashes.length > 0 || (broadcasting && mayHaveReachedChain(error))) {
+                throw markBroadcastOutcomeUnknown(error);
+            }
+            throw error;
+        }
         nonce += 1n;
     }
     return { hashes };

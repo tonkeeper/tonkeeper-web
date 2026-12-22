@@ -9,6 +9,7 @@ import {
     safeHttpReason,
     BATTERY_PENDING_MESSAGES_ERROR_KEY
 } from '@tonkeeper/core/dist/utils/httpError';
+import { isBroadcastOutcomeUnknown } from '@tonkeeper/core/dist/utils/broadcastOutcome';
 import { chainKitFailureOf } from '@tonkeeper/core/dist/service/chainkit/chainKitErrors';
 import { SwapOperationRefusedError } from '@tonkeeper/core/dist/service/chainkit/multichainSwapOperation';
 import { SwapFeeRepricedError } from '@tonkeeper/core/dist/service/chainkit/multichainSwapExecution';
@@ -32,12 +33,13 @@ export const isSendFinalError = (error: unknown): boolean =>
 /**
  * The line a failed send or swap shows: the short balance or the node's own
  * rejection when chain-kit names one, the relayer's own reason for a refusal, the generic failure otherwise.
+ * `failed` replaces the generic failure for a step that ran before anything was sent.
  */
 export const useSendFailureText = () => {
     const { t } = useTranslation();
     return useCallback(
-        (error: unknown, fee?: { symbol: string; decimals: number }): string => {
-            if (isSendFinalError(error)) {
+        (error: unknown, fee?: { symbol: string; decimals: number }, failed?: string): string => {
+            if (isSendFinalError(error) || isBroadcastOutcomeUnknown(error)) {
                 return t('send_may_have_been_sent');
             }
             if (error instanceof SwapOperationRefusedError) {
@@ -65,7 +67,7 @@ export const useSendFailureText = () => {
             }
             const reason = http && safeHttpReason(http);
             if (reason) {
-                return `${t('send_failed')}. ${reason}`;
+                return `${failed ?? t('send_failed')}. ${reason}`;
             }
             const failure = chainKitFailureOf(error);
             if (failure?.kind === 'insufficientFunds') {
@@ -74,7 +76,7 @@ export const useSendFailureText = () => {
             if (failure?.kind === 'rejected' && failure.message) {
                 return failure.message;
             }
-            return t('send_failed');
+            return failed ?? t('send_failed');
         },
         [t]
     );

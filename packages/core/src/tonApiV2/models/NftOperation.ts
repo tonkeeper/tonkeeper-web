@@ -110,11 +110,11 @@ export function NftOperationFromJSONTyped(json: any, ignoreDiscriminator: boolea
     };
 }
 
-  export function NftOperationToJSON(json: any): NftOperation {
-      return NftOperationToJSONTyped(json, false);
-  }
+export function NftOperationToJSON(json: any): NftOperation {
+    return NftOperationToJSONTyped(json, false);
+}
 
-  export function NftOperationToJSONTyped(value?: NftOperation | null, ignoreDiscriminator: boolean = false): any {
+export function NftOperationToJSONTyped(value?: NftOperation | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

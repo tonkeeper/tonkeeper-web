@@ -88,6 +88,12 @@ export interface JettonPreview {
      * @memberof JettonPreview
      */
     scaledUi?: ScaledUI;
+    /**
+     * 
+     * @type {string}
+     * @memberof JettonPreview
+     */
+    description?: string;
 }
 
 
@@ -125,14 +131,15 @@ export function JettonPreviewFromJSONTyped(json: any, ignoreDiscriminator: boole
         'customPayloadApiUri': json['custom_payload_api_uri'] == null ? undefined : json['custom_payload_api_uri'],
         'score': json['score'],
         'scaledUi': json['scaled_ui'] == null ? undefined : ScaledUIFromJSON(json['scaled_ui']),
+        'description': json['description'] == null ? undefined : json['description'],
     };
 }
 
-  export function JettonPreviewToJSON(json: any): JettonPreview {
-      return JettonPreviewToJSONTyped(json, false);
-  }
+export function JettonPreviewToJSON(json: any): JettonPreview {
+    return JettonPreviewToJSONTyped(json, false);
+}
 
-  export function JettonPreviewToJSONTyped(value?: JettonPreview | null, ignoreDiscriminator: boolean = false): any {
+export function JettonPreviewToJSONTyped(value?: JettonPreview | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }
@@ -148,6 +155,7 @@ export function JettonPreviewFromJSONTyped(json: any, ignoreDiscriminator: boole
         'custom_payload_api_uri': value['customPayloadApiUri'],
         'score': value['score'],
         'scaled_ui': ScaledUIToJSON(value['scaledUi']),
+        'description': value['description'],
     };
 }
 

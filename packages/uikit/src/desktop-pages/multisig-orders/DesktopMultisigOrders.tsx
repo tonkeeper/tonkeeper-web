@@ -357,7 +357,7 @@ const AmountCell: FC<{ risk: Risk }> = ({ risk }) => {
     const format = useFormatCoinValue();
 
     const getTonText = () => {
-        return format(risk.ton, TON_ASSET.decimals) + ' ' + BRAND_CONFIG.coinSymbol;
+        return format(risk.gram, TON_ASSET.decimals) + ' ' + BRAND_CONFIG.coinSymbol;
     };
 
     const getJettonsText = () => {
@@ -370,7 +370,7 @@ const AmountCell: FC<{ risk: Risk }> = ({ risk }) => {
         );
     };
 
-    if (risk.jettons?.length && risk.ton > displayTonLimit) {
+    if (risk.jettons?.length && risk.gram > displayTonLimit) {
         return (
             <AmountCellContainer>
                 <ArrowUpIconStyled />

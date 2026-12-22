@@ -121,6 +121,18 @@ describe('getMultichainWalletActivities', () => {
         expect(swap.feeToken).toBeUndefined();
     });
 
+    it('reads the Battery fee as a charge count and leaves other fees without one', async () => {
+        const battery = { ...swapActivity, fee_type: 'battery', fee_amount: '1' };
+        const nested = { ...swapActivity, fee: { type: 'battery', amount: '0' } };
+        const fraction = { ...swapActivity, fee_type: 'battery', fee_amount: '1.5' };
+        const res = await getMultichainWalletActivities({
+            walletId: 'w1',
+            fetchImpl: makeFetch(200, { activities: [battery, nested, fraction, sendActivity] })
+        });
+
+        expect(res.activities.map(a => a.batteryCharges)).toEqual([1, 0, undefined, undefined]);
+    });
+
     it('coerces an unparseable block_time to 0 and defaults missing arrays', async () => {
         const fetchImpl = makeFetch(200, {
             activities: [{ ...sendActivity, block_time: 'not-a-date', tx_ids: undefined }]

@@ -57,11 +57,11 @@ export function ExecGetMethodWithBodyForBlockchainAccountRequestFromJSONTyped(js
     };
 }
 
-  export function ExecGetMethodWithBodyForBlockchainAccountRequestToJSON(json: any): ExecGetMethodWithBodyForBlockchainAccountRequest {
-      return ExecGetMethodWithBodyForBlockchainAccountRequestToJSONTyped(json, false);
-  }
+export function ExecGetMethodWithBodyForBlockchainAccountRequestToJSON(json: any): ExecGetMethodWithBodyForBlockchainAccountRequest {
+    return ExecGetMethodWithBodyForBlockchainAccountRequestToJSONTyped(json, false);
+}
 
-  export function ExecGetMethodWithBodyForBlockchainAccountRequestToJSONTyped(value?: ExecGetMethodWithBodyForBlockchainAccountRequest | null, ignoreDiscriminator: boolean = false): any {
+export function ExecGetMethodWithBodyForBlockchainAccountRequestToJSONTyped(value?: ExecGetMethodWithBodyForBlockchainAccountRequest | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

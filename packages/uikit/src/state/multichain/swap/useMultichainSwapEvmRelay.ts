@@ -16,6 +16,7 @@ import {
     EvmFeeKey,
     EvmFeeMethod,
     buildTokenAndBatteryMethods,
+    canPay,
     evmFeeKey
 } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessFees';
 import {
@@ -155,6 +156,7 @@ export const useMultichainSwapEvmRelay = ({
     coinBalance,
     coinSpend,
     sourceUnits,
+    prepareFailed,
     enabled
 }: {
     source: CrossSwapAsset | undefined;
@@ -177,6 +179,8 @@ export const useMultichainSwapEvmRelay = ({
     coinSpend: bigint | undefined;
     /** The swapped amount, in the source asset's smallest unit. */
     sourceUnits: bigint | undefined;
+    /** The route could not be prepared, so there is nothing to price. */
+    prepareFailed: boolean;
     enabled: boolean;
 }) => {
     const addresses = useMultichainSwapAddresses();
@@ -308,23 +312,26 @@ export const useMultichainSwapEvmRelay = ({
 
     const relayedPricing =
         chainRelayed === undefined || requestQuery.isLoading || (!!request && gasless.isLoading);
-    const pending = active && (relayedPricing || coin.isLoading);
+    const pending = active && !prepareFailed && (relayedPricing || coin.isLoading);
     const usable = active ? methods : [];
     const allFailed = active && !pending && usable.length === 0 && coin.isError;
 
     const [selectedKey, setSelectedKey] = useState<EvmFeeKey>();
+    // A manual pick outlives the amount it was made for, and returns whenever it can pay.
+    const [preferredKey, setPreferredKey] = useState<EvmFeeKey>();
     const signature = usable.map(m => `${evmFeeKey(m)}:${m.insufficient}`).join('|');
     useEffect(() => {
         if (!active) {
             setSelectedKey(undefined);
             return;
         }
-        if (pending) return;
+        if (pending || prepareFailed) return;
         if (selectedKey && usable.some(m => evmFeeKey(m) === selectedKey)) return;
-        const first = usable.find(m => !m.insufficient && m.available) ?? usable[0];
+        const payable = usable.filter(canPay);
+        const first = payable.find(m => evmFeeKey(m) === preferredKey) ?? payable[0] ?? usable[0];
         setSelectedKey(first && evmFeeKey(first));
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [active, pending, signature, selectedKey]);
+    }, [active, pending, prepareFailed, signature, selectedKey]);
 
     const selected = pending ? undefined : usable.find(m => evmFeeKey(m) === selectedKey);
     const send = useEvmSwapSend();
@@ -337,7 +344,10 @@ export const useMultichainSwapEvmRelay = ({
         usable,
         selected,
         selectedKey,
-        setSelectedKey,
+        setSelectedKey: (key: EvmFeeKey) => {
+            setPreferredKey(key);
+            setSelectedKey(key);
+        },
         pending,
         allFailed,
         canPick: usable.length > 1 || !!selected?.insufficient,

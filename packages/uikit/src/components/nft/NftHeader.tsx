@@ -142,7 +142,7 @@ const HeaderBody2Secondary = styled(Body2)<{ verified?: boolean }>`
 `;
 
 export const NftCollectionBody2: FC<{ nft: NftItem }> = React.memo(({ nft }) => {
-    const verified = nft.approvedBy && nft.approvedBy.length > 0;
+    const verified = nft.trust === TrustType.Whitelist;
     return (
         <HeaderBody2Secondary verified={verified}>
             <TextContent>{nft.collection?.name ?? nft.metadata.description}</TextContent>

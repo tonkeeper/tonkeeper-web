@@ -141,7 +141,7 @@ export interface EmulationApiInterface {
     emulateMessageToTrace(requestParameters: EmulateMessageToTraceRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Trace>;
 
     /**
-     * Emulate sending message to retrieve the resulting wallet state
+     * Emulates a wallet message on the current blockchain state and derives its consequences for the signing wallet
      * @param {EmulateMessageToWalletRequest} emulateMessageToWalletRequest bag-of-cells serialized to base64/hex and additional parameters to configure emulation
      * @param {string} [acceptLanguage] 
      * @param {string} [currency] 
@@ -152,7 +152,7 @@ export interface EmulationApiInterface {
     emulateMessageToWalletRaw(requestParameters: EmulateMessageToWalletOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<MessageConsequences>>;
 
     /**
-     * Emulate sending message to retrieve the resulting wallet state
+     * Emulates a wallet message on the current blockchain state and derives its consequences for the signing wallet
      */
     emulateMessageToWallet(requestParameters: EmulateMessageToWalletOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MessageConsequences>;
 
@@ -335,7 +335,7 @@ export class EmulationApi extends runtime.BaseAPI implements EmulationApiInterfa
     }
 
     /**
-     * Emulate sending message to retrieve the resulting wallet state
+     * Emulates a wallet message on the current blockchain state and derives its consequences for the signing wallet
      */
     async emulateMessageToWalletRaw(requestParameters: EmulateMessageToWalletOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<MessageConsequences>> {
         if (requestParameters['emulateMessageToWalletRequest'] == null) {
@@ -371,7 +371,7 @@ export class EmulationApi extends runtime.BaseAPI implements EmulationApiInterfa
     }
 
     /**
-     * Emulate sending message to retrieve the resulting wallet state
+     * Emulates a wallet message on the current blockchain state and derives its consequences for the signing wallet
      */
     async emulateMessageToWallet(requestParameters: EmulateMessageToWalletOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<MessageConsequences> {
         const response = await this.emulateMessageToWalletRaw(requestParameters, initOverrides);

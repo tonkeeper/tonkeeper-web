@@ -16,15 +16,19 @@
 import * as runtime from '../runtime';
 import type {
   GetOpenapiJsonDefaultResponse,
+  GetWalletsByPublicKeyBulkRequest,
   Seqno,
   TonConnectProof200Response,
   TonConnectProofRequest,
   Wallet,
   Wallets,
+  WalletsByPublicKeys,
 } from '../models/index';
 import {
     GetOpenapiJsonDefaultResponseFromJSON,
     GetOpenapiJsonDefaultResponseToJSON,
+    GetWalletsByPublicKeyBulkRequestFromJSON,
+    GetWalletsByPublicKeyBulkRequestToJSON,
     SeqnoFromJSON,
     SeqnoToJSON,
     TonConnectProof200ResponseFromJSON,
@@ -35,6 +39,8 @@ import {
     WalletToJSON,
     WalletsFromJSON,
     WalletsToJSON,
+    WalletsByPublicKeysFromJSON,
+    WalletsByPublicKeysToJSON,
 } from '../models/index';
 
 export interface GetAccountSeqnoRequest {
@@ -49,9 +55,8 @@ export interface GetWalletsByPublicKeyRequest {
     publicKey: string;
 }
 
-export interface GetWalletsByPublicKeysBulkRequest {
-    publicKeys: string[];
-    persistentUserId: string;
+export interface GetWalletsByPublicKeyBulkOperationRequest {
+    getWalletsByPublicKeyBulkRequest?: GetWalletsByPublicKeyBulkRequest;
 }
 
 export interface TonConnectProofOperationRequest {
@@ -108,14 +113,18 @@ export interface WalletApiInterface {
     getWalletsByPublicKey(requestParameters: GetWalletsByPublicKeyRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Wallets>;
 
     /**
-     * Get wallets for multiple public keys in bulk
+     * Get wallets by a list of public keys
+     * @param {GetWalletsByPublicKeyBulkRequest} [getWalletsByPublicKeyBulkRequest] a list of hex-encoded ed25519 public keys
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     * @memberof WalletApiInterface
      */
-    getWalletsByPublicKeysBulkRaw(requestParameters: GetWalletsByPublicKeysBulkRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Wallets>>;
+    getWalletsByPublicKeyBulkRaw(requestParameters: GetWalletsByPublicKeyBulkOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<WalletsByPublicKeys>>;
 
     /**
-     * Get wallets for multiple public keys in bulk
+     * Get wallets by a list of public keys
      */
-    getWalletsByPublicKeysBulk(requestParameters: GetWalletsByPublicKeysBulkRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Wallets>;
+    getWalletsByPublicKeyBulk(requestParameters: GetWalletsByPublicKeyBulkOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WalletsByPublicKeys>;
 
     /**
      * Account verification and token issuance
@@ -238,36 +247,31 @@ export class WalletApi extends runtime.BaseAPI implements WalletApiInterface {
     }
 
     /**
-     * Get wallets for multiple public keys in bulk
+     * Get wallets by a list of public keys
      */
-    async getWalletsByPublicKeysBulkRaw(requestParameters: GetWalletsByPublicKeysBulkRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<Wallets>> {
-        if (!requestParameters['publicKeys']?.length) {
-            throw new runtime.RequiredError(
-                'publicKeys',
-                'Required parameter "publicKeys" was null or empty when calling getWalletsByPublicKeysBulk().'
-            );
-        }
+    async getWalletsByPublicKeyBulkRaw(requestParameters: GetWalletsByPublicKeyBulkOperationRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<WalletsByPublicKeys>> {
+        const queryParameters: any = {};
 
         const headerParameters: runtime.HTTPHeaders = {};
+
         headerParameters['Content-Type'] = 'application/json';
-        headerParameters['F'] = requestParameters['persistentUserId'];
 
         const response = await this.request({
             path: `/v2/pubkeys/wallets/_bulk`,
             method: 'POST',
             headers: headerParameters,
-            query: {},
-            body: { public_keys: requestParameters['publicKeys'] },
+            query: queryParameters,
+            body: GetWalletsByPublicKeyBulkRequestToJSON(requestParameters['getWalletsByPublicKeyBulkRequest']),
         }, initOverrides);
 
-        return new runtime.JSONApiResponse(response, (jsonValue) => WalletsFromJSON(jsonValue));
+        return new runtime.JSONApiResponse(response, (jsonValue) => WalletsByPublicKeysFromJSON(jsonValue));
     }
 
     /**
-     * Get wallets for multiple public keys in bulk
+     * Get wallets by a list of public keys
      */
-    async getWalletsByPublicKeysBulk(requestParameters: GetWalletsByPublicKeysBulkRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Wallets> {
-        const response = await this.getWalletsByPublicKeysBulkRaw(requestParameters, initOverrides);
+    async getWalletsByPublicKeyBulk(requestParameters: GetWalletsByPublicKeyBulkOperationRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<WalletsByPublicKeys> {
+        const response = await this.getWalletsByPublicKeyBulkRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

@@ -14,7 +14,7 @@
 
 import { mapValues } from '../runtime';
 /**
- * The reward in nanoTons for block creation in the TON blockchain.
+ * The reward in nanograms for block creation in the TON blockchain.
  * @export
  * @interface BlockchainConfig15
  */
@@ -73,11 +73,11 @@ export function BlockchainConfig15FromJSONTyped(json: any, ignoreDiscriminator: 
     };
 }
 
-  export function BlockchainConfig15ToJSON(json: any): BlockchainConfig15 {
-      return BlockchainConfig15ToJSONTyped(json, false);
-  }
+export function BlockchainConfig15ToJSON(json: any): BlockchainConfig15 {
+    return BlockchainConfig15ToJSONTyped(json, false);
+}
 
-  export function BlockchainConfig15ToJSONTyped(value?: BlockchainConfig15 | null, ignoreDiscriminator: boolean = false): any {
+export function BlockchainConfig15ToJSONTyped(value?: BlockchainConfig15 | null, ignoreDiscriminator: boolean = false): any {
     if (value == null) {
         return value;
     }

@@ -3,6 +3,8 @@ export {
     createCrossSwapQuote,
     crossSwapErrorCode,
     crossSwapProviderErrorCode,
+    crossSwapQuoteRefreshDelay,
+    CROSS_SWAP_QUOTE_RETRY_MS,
     crossSwapQuoteRequestOptions,
     CrossSwapQuoteError,
     fetchCrossSwapAssets,
