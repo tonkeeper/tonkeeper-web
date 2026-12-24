@@ -182,6 +182,11 @@ export class DeviceAuthService implements DeviceSession {
         return this.userIdentity.getPersistentUserId();
     }
 
+    /** The id of the registered device; never registers one or goes to the network. */
+    getDeviceId(): Promise<string | undefined> {
+        return this.userIdentity.getDeviceId();
+    }
+
     /** The current device JWT, or `null` when no session can be established. */
     async getAccessToken(): Promise<string | null> {
         if (!DEVICE_AUTH_ENABLED) {

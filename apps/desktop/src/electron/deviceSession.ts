@@ -93,6 +93,8 @@ export const handleDeviceSessionCall = (call: DeviceSessionCall, expiredToken?: 
             return deviceSession.getSessionInfo();
         case 'user-id':
             return deviceSession.getUserId();
+        case 'device-id':
+            return deviceSession.getDeviceId();
         case 'refresh':
             if (typeof expiredToken !== 'string') {
                 throw new Error('Invalid token');

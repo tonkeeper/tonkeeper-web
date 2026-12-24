@@ -15,6 +15,7 @@ import copyToClipboard from 'copy-to-clipboard';
 import { sendBackground } from './backgroudService';
 import { DesktopStorage } from './storage';
 import { KeychainDesktop } from './keychain';
+import { DesktopUserIdentityService } from './userIdentity';
 import { isValidUrlProtocol } from '@tonkeeper/core/dist/utils/common';
 
 export class CookieDesktop implements CookieService {
@@ -68,6 +69,8 @@ export class DesktopAppSdk extends BaseApp implements IAppSdk {
     keychain = new KeychainDesktop(this.biometry, this.storage);
 
     walletNotifications = new WalletNotificationsDesktop();
+
+    userIdentity = new DesktopUserIdentityService(this.storage);
 
     constructor() {
         super(new DesktopStorage());

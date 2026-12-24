@@ -53,7 +53,8 @@ export async function getUserIdentityProps(
         result.firebase_user_id = await userIdentity.getFirebaseUserId();
     }
 
-    const deviceId = await userIdentity.getDeviceId?.();
+    // An event without the device id is still worth sending.
+    const deviceId = await userIdentity.getDeviceId?.().catch(() => undefined);
     if (deviceId) {
         result.device_id = deviceId;
     }

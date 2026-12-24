@@ -134,7 +134,12 @@ export interface InstallUpdateMessage {
     king: 'update-install';
 }
 
-export type DeviceSessionCall = 'access-token' | 'session-info' | 'user-id' | 'refresh';
+export type DeviceSessionCall =
+    | 'access-token'
+    | 'session-info'
+    | 'user-id'
+    | 'device-id'
+    | 'refresh';
 
 export interface DeviceSessionMessage {
     king: 'device-session';

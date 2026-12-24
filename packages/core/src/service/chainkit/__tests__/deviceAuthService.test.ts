@@ -224,6 +224,18 @@ describe('DeviceAuthService', () => {
         expect(JSON.stringify(storage.storage)).not.toContain('jwt-1');
     });
 
+    it('reads the device id without registering a device', async () => {
+        const storage = new MemoryStorage();
+        const { service } = await registerFirstSession(storage);
+        const requestsAfterRegister = calls.length;
+
+        await expect(service.getDeviceId()).resolves.toBe('device-1');
+
+        await service.forget();
+        await expect(service.getDeviceId()).resolves.toBeUndefined();
+        expect(calls).toHaveLength(requestsAfterRegister);
+    });
+
     it('serves the cached session without another request', async () => {
         const storage = new MemoryStorage();
         const { service } = await registerFirstSession(storage);
