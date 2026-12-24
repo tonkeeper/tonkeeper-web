@@ -46,9 +46,8 @@ import {
     useMarkMigrationOpened
 } from '../../../../state/multichain/useMigration';
 import { INTERCEPT_LINKS_OPTION_TITLES } from './SettingsInterceptLinksPage';
-import { useQuantumReadinessStatus } from '../../../../state/quantumReadiness';
 import { QuantumReadinessSheet } from '../quantum/QuantumReadinessSheet';
-import { QuantumReadinessStatusText } from '../quantum/QuantumReadinessStatusText';
+import { useQuantumReadinessEntry } from '../quantum/useQuantumReadinessEntry';
 import { SettingsListCell, SettingsListGroup } from './SettingsList';
 import { SettingsPageLayout } from './SettingsPageLayout';
 import { SettingsVersionFooter } from './SettingsVersionFooter';
@@ -112,7 +111,7 @@ export const MultichainSettingsPage: FC<{ compact?: boolean }> = ({ compact = fa
     const [signOutOpen, setSignOutOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [quantumOpen, setQuantumOpen] = useState(false);
-    const quantumStatus = useQuantumReadinessStatus();
+    const quantumEntry = useQuantumReadinessEntry();
 
     const fiatDisplay = fiat === FiatCurrencies.GRAM ? BRAND_CONFIG.coinSymbol : fiat;
     const toSettings = (route: MultichainSettingsRoute) =>
@@ -223,14 +222,12 @@ export const MultichainSettingsPage: FC<{ compact?: boolean }> = ({ compact = fa
                         rightIcon={<IcLock28 />}
                         onClick={() => toSettings(MultichainSettingsRoute.security)}
                     />
-                    {quantumStatus && (
+                    {quantumEntry && (
                         <SettingsListCell
-                            title={t('quantum_readiness_settings_title')}
-                            subtitle={t('quantum_readiness_settings_subtitle')}
-                            rightNode={<QuantumReadinessStatusText status={quantumStatus} />}
-                            onClick={
-                                quantumStatus === 'ready' ? undefined : () => setQuantumOpen(true)
-                            }
+                            title={quantumEntry.title}
+                            subtitle={quantumEntry.subtitle}
+                            rightText={quantumEntry.statusText}
+                            onClick={quantumEntry.isReady ? undefined : () => setQuantumOpen(true)}
                         />
                     )}
                     {i18n.enable && (

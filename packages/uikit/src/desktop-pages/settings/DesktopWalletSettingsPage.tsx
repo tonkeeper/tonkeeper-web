@@ -58,9 +58,8 @@ import {
 import { Switch } from '../../components/fields/Switch';
 import { hexToRGBA, hover } from '../../libs/css';
 import { Badge } from '../../components/shared/Badge';
-import { useQuantumReadinessStatus } from '../../state/quantumReadiness';
 import { QuantumReadinessSheet } from '../../pages/home/multichain/quantum/QuantumReadinessSheet';
-import { QUANTUM_READINESS_STATUS_KEY } from '../../pages/home/multichain/quantum/QuantumReadinessStatusText';
+import { useQuantumReadinessEntry } from '../../pages/home/multichain/quantum/useQuantumReadinessEntry';
 import { ForTargetEnv } from '../../components/shared/TargetEnv';
 import { IfFeatureEnabled } from '../../components/shared/IfFeatureEnabled';
 import { FLAGGED_FEATURE } from '../../state/tonendpoint';
@@ -166,7 +165,7 @@ export const DesktopWalletSettingsPage = () => {
 
     const { name: accountName, emoji: accountEmoji } = getAccountWalletNameAndEmoji(account);
 
-    const quantumStatus = useQuantumReadinessStatus();
+    const quantumEntry = useQuantumReadinessEntry();
     const [quantumOpen, setQuantumOpen] = useState(false);
 
     return (
@@ -197,14 +196,14 @@ export const DesktopWalletSettingsPage = () => {
                         <Label2>{t('settings_backup_seed')}</Label2>
                     </SettingsListItem>
                 )}
-                {quantumStatus && (
+                {quantumEntry && (
                     <SettingsListItem
-                        onClick={quantumStatus === 'ready' ? undefined : () => setQuantumOpen(true)}
+                        onClick={quantumEntry.isReady ? undefined : () => setQuantumOpen(true)}
                     >
                         <KeyIcon />
                         <SettingsListText>
-                            <Label2>{t('quantum_readiness_settings_title')}</Label2>
-                            <Body3>{t(QUANTUM_READINESS_STATUS_KEY[quantumStatus])}</Body3>
+                            <Label2>{quantumEntry.title}</Label2>
+                            <Body3>{quantumEntry.statusText}</Body3>
                         </SettingsListText>
                     </SettingsListItem>
                 )}

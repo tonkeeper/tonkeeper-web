@@ -13,9 +13,8 @@ import { QuantumReadinessSheet } from './QuantumReadinessSheet';
 import keyImage from './assets/quantum-key.png';
 
 /**
- * Home promo for the TEP-911 backup. Shows while the TON wallet is not
- * ready; the close button hides it for this account for good, and the
- * settings row stays the way in.
+ * Home promo for the TEP-911 backup. Shows while any wallet is not ready;
+ * the close button hides it for good, and the settings row stays the way in.
  */
 export const QuantumReadinessBanner: FC<{ className?: string }> = ({ className }) => {
     const { t } = useTranslation();
@@ -71,7 +70,11 @@ export const QuantumReadinessBanner: FC<{ className?: string }> = ({ className }
                     </button>
                 </div>
             )}
-            <QuantumReadinessSheet isOpen={sheetOpen} onClose={() => setSheetOpen(false)} />
+            <QuantumReadinessSheet
+                isOpen={sheetOpen}
+                onClose={() => setSheetOpen(false)}
+                startsWithPromo
+            />
         </>
     );
 };

@@ -48,9 +48,10 @@ export const getPasswordByNotification = async (sdk: IAppSdk): Promise<string> =
     });
 };
 
-export const getSecretAndPassword = async (
+const readSecret = async (
     sdk: IAppSdk,
-    accountId: AccountId
+    accountId: AccountId,
+    askPassword: () => Promise<string>
 ): Promise<{ secret: AccountSecret; password?: string }> => {
     const account = await accountsStorage(sdk.storage).getAccount(accountId);
     if (!account || !isSecretBearingAccount(account) || !('auth' in account)) {
@@ -59,7 +60,7 @@ export const getSecretAndPassword = async (
 
     switch (account.auth.kind) {
         case 'password': {
-            const password = await getPasswordByNotification(sdk);
+            const password = await askPassword();
             const encryptedSecret = account.auth.encryptedSecret;
             const secret = await decryptWalletSecret(encryptedSecret, password);
 
@@ -89,6 +90,31 @@ export const getSecretAndPassword = async (
         default:
             throw new Error('Unexpected auth method');
     }
+};
+
+export const getSecretAndPassword = (
+    sdk: IAppSdk,
+    accountId: AccountId
+): Promise<{ secret: AccountSecret; password?: string }> =>
+    readSecret(sdk, accountId, () => getPasswordByNotification(sdk));
+
+/**
+ * The secrets of several accounts, in the order asked. Accounts encrypted
+ * with the app password share one prompt. A keychain allows each secret on
+ * its own, so there every account brings its own check.
+ */
+export const getAccountsSecrets = async (
+    sdk: IAppSdk,
+    accountIds: AccountId[]
+): Promise<AccountSecret[]> => {
+    let password: Promise<string> | undefined;
+    const askOnce = () => (password ??= getPasswordByNotification(sdk));
+
+    const secrets: AccountSecret[] = [];
+    for (const accountId of accountIds) {
+        secrets.push((await readSecret(sdk, accountId, askOnce)).secret);
+    }
+    return secrets;
 };
 
 export const getAccountSecret = async (

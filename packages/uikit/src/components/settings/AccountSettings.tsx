@@ -31,10 +31,8 @@ import { useCanViewTwoFA } from '../../state/two-fa';
 import { useCanUseTronForActiveWallet } from '../../state/tron/tron';
 import { useNavigate } from '../../hooks/router/useNavigate';
 import { FLAGGED_FEATURE, useIsFeatureEnabled } from '../../state/tonendpoint';
-import { useTheme } from 'styled-components';
-import { useQuantumReadinessStatus } from '../../state/quantumReadiness';
 import { QuantumReadinessSheet } from '../../pages/home/multichain/quantum/QuantumReadinessSheet';
-import { QUANTUM_READINESS_STATUS_KEY } from '../../pages/home/multichain/quantum/QuantumReadinessStatusText';
+import { useQuantumReadinessEntry } from '../../pages/home/multichain/quantum/useQuantumReadinessEntry';
 
 const SingleAccountSettings = () => {
     const { t } = useTranslation();
@@ -48,8 +46,10 @@ const SingleAccountSettings = () => {
     const canUseTron = useCanUseTronForActiveWallet();
 
     const isNftEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.NFT);
-    const theme = useTheme();
-    const quantumStatus = useQuantumReadinessStatus();
+    const quantumEntry = useQuantumReadinessEntry();
+    const quantumTitle = quantumEntry?.title;
+    const quantumStatusText = quantumEntry?.statusText;
+    const isQuantumReady = quantumEntry?.isReady;
     const [quantumOpen, setQuantumOpen] = useState(false);
 
     const accountItems = useMemo(() => {
@@ -157,12 +157,11 @@ const SingleAccountSettings = () => {
             icon: <SecurityIcon />,
             action: () => navigate(relative(SettingsRoute.security))
         });
-        if (quantumStatus) {
+        if (quantumTitle && quantumStatusText) {
             items.push({
-                name: t('quantum_readiness_settings_title'),
-                icon: t(QUANTUM_READINESS_STATUS_KEY[quantumStatus]),
-                iconColor: quantumStatus === 'not-ready' ? undefined : theme.textSecondary,
-                action: () => quantumStatus !== 'ready' && setQuantumOpen(true)
+                name: quantumTitle,
+                icon: quantumStatusText,
+                action: () => !isQuantumReady && setQuantumOpen(true)
             });
         }
         if (isAccountTonWalletStandard(account)) {
@@ -201,8 +200,9 @@ const SingleAccountSettings = () => {
         canUseTron,
         isNftEnabled,
         rename,
-        quantumStatus,
-        theme
+        quantumTitle,
+        quantumStatusText,
+        isQuantumReady
     ]);
 
     return (
@@ -230,8 +230,10 @@ const MultipleAccountSettings = () => {
     const canUseTron = useCanUseTronForActiveWallet();
 
     const isNftEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.NFT);
-    const theme = useTheme();
-    const quantumStatus = useQuantumReadinessStatus();
+    const quantumEntry = useQuantumReadinessEntry();
+    const quantumTitle = quantumEntry?.title;
+    const quantumStatusText = quantumEntry?.statusText;
+    const isQuantumReady = quantumEntry?.isReady;
     const [quantumOpen, setQuantumOpen] = useState(false);
 
     const accountItems = useMemo(() => {
@@ -341,12 +343,11 @@ const MultipleAccountSettings = () => {
             icon: <SecurityIcon />,
             action: () => navigate(relative(SettingsRoute.security))
         });
-        if (quantumStatus) {
+        if (quantumTitle && quantumStatusText) {
             items.push({
-                name: t('quantum_readiness_settings_title'),
-                icon: t(QUANTUM_READINESS_STATUS_KEY[quantumStatus]),
-                iconColor: quantumStatus === 'not-ready' ? undefined : theme.textSecondary,
-                action: () => quantumStatus !== 'ready' && setQuantumOpen(true)
+                name: quantumTitle,
+                icon: quantumStatusText,
+                action: () => !isQuantumReady && setQuantumOpen(true)
             });
         }
         if (isAccountTonWalletStandard(account)) {
@@ -390,8 +391,9 @@ const MultipleAccountSettings = () => {
         canUseTron,
         isNftEnabled,
         rename,
-        quantumStatus,
-        theme
+        quantumTitle,
+        quantumStatusText,
+        isQuantumReady
     ]);
 
     return (

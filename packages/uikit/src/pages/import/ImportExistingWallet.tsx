@@ -19,6 +19,7 @@ import {
     useCreateAccountMnemonic,
     useMutateRenameAccountDerivations
 } from '../../state/wallet';
+import { useRememberReserveKeysRecord } from '../../state/quantumReadiness';
 import { useMutateWalletColor, useWalletColorResolver } from '../../state/walletColor';
 import { ChoseWalletVersionsByMnemonic } from '../../components/create/ChoseWalletVersions';
 import { ChooseMultichainTonVersionByMnemonic } from '../../components/create/ChooseMultichainTonVersion';
@@ -331,11 +332,22 @@ export const ImportExistingWallet: FC<{ afterCompleted: () => void }> = ({ after
         useMutateRenameAccountDerivations();
 
     const { mutateAsync: tryAutoAuth } = useAutoAuthMutation();
-    const { mutateAsync: createWalletsAsync, isLoading: isCreatingWallets } =
+    const rememberReserveKeysRecord = useRememberReserveKeysRecord();
+    const { mutateAsync: createAccountMnemonic, isLoading: isCreatingWallets } =
         useCreateAccountMnemonic();
+    const createWalletsAsync: typeof createAccountMnemonic = async params => {
+        const account = await createAccountMnemonic(params);
+        rememberReserveKeysRecord(account, params.mnemonic);
+        return account;
+    };
     const { mutateAsync: createAccountMam, isLoading: isCreatingMam } = useCreateAccountMAM();
-    const { mutateAsync: createAccountMultichain, isLoading: isCreatingMultichain } =
+    const { mutateAsync: createMultichain, isLoading: isCreatingMultichain } =
         useCreateAccountMultichain();
+    const createAccountMultichain: typeof createMultichain = async params => {
+        const account = await createMultichain(params);
+        rememberReserveKeysRecord(account, params.mnemonic);
+        return account;
+    };
 
     const {
         mutateAsync: processMnemonic,

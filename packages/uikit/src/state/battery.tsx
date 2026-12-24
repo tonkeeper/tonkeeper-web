@@ -74,7 +74,7 @@ const useIsAccountSuitableForBattery = () => {
     return isAccountSuitable && !disableDueToTwoFA;
 };
 
-const useCanSpendBattery = () => {
+export const useCanSpendBattery = () => {
     const batteryEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.BATTERY);
     const { data: balance } = useBatteryBalance();
 
@@ -95,6 +95,16 @@ export const useCanBuyBattery = () => {
     const isAccountSuitable = useIsAccountSuitableForBattery();
     const batteryEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.BATTERY);
     return isAccountSuitable && batteryEnabled;
+};
+
+/** The Battery service as `account` calls it. */
+export const batteryApiForAccount = (batteryHost: string, account: Account | null | undefined) => {
+    const credentials = account ? multichainApiWalletCredentials(account) : undefined;
+    return new Configuration({
+        basePath: removeLastSlash(batteryHost),
+        headers: getAppVersionHeaders(),
+        fetchApi: credentials ? createMultichainAuthorizedFetch(credentials) : undefined
+    });
 };
 
 /**

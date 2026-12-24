@@ -141,9 +141,10 @@ export const findReserveKeysRecord = async (
 
 /**
  * Battery relays in seconds and tonapi indexes in seconds more: a record not
- * indexed by then did not land, and the wallet may send it again.
+ * indexed by then counts as failed, and the wallet may send it again. One
+ * that lands later is found on chain before the next send.
  */
-export const RESERVE_KEYS_SENT_WINDOW_MS = 5 * 60 * 1000;
+export const RESERVE_KEYS_SENT_WINDOW_MS = 60 * 1000;
 
 /** HTTP status of Battery's answer to a message it already took. */
 const HTTP_DUPLICATE = 406;

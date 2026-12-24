@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { AccountMultichain } from '@tonkeeper/core/dist/entries/account';
-import { chainIdFromAssetId } from '@tonkeeper/core/dist/service/multichainWalletService';
-import { useActiveAccount } from '../wallet';
+import { rampWalletAddress } from '@tonkeeper/core/dist/onrampApi/rampWalletAddress';
+import { useActiveAccount, useActiveTonNetwork } from '../wallet';
 
 /**
  * Returns the on-ramp destination address for `assetId`'s chain on the
@@ -15,11 +15,10 @@ import { useActiveAccount } from '../wallet';
  */
 export const useDestinationAddress = (assetId: string | undefined): string | undefined => {
     const account = useActiveAccount();
+    const network = useActiveTonNetwork();
     return useMemo(() => {
         if (!assetId) return undefined;
         if (!(account instanceof AccountMultichain)) return undefined;
-        const chainId = chainIdFromAssetId(assetId);
-        if (!chainId) return undefined;
-        return account.getWalletByChain(chainId)?.rawAddress;
-    }, [account, assetId]);
+        return rampWalletAddress(account, assetId, network);
+    }, [account, assetId, network]);
 };

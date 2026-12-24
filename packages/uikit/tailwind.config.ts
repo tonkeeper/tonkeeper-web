@@ -208,6 +208,10 @@ const config: Config = {
                 ]
             },
             keyframes: {
+                'step-in': {
+                    from: { opacity: '0' },
+                    to: { opacity: '1' }
+                },
                 shake: {
                     '0%, 100%': { transform: 'translateX(0)' },
                     '16.67%, 50%, 83.33%': { transform: 'translateX(10px)' },
@@ -253,6 +257,7 @@ const config: Config = {
                 }
             },
             animation: {
+                'step-in': 'step-in 250ms ease-out',
                 shake: 'shake 0.42s linear',
                 drain: 'drain var(--tk-drain-duration) linear forwards',
                 'snackbar-in': 'snackbar-in 300ms cubic-bezier(0.16, 1, 0.3, 1)',

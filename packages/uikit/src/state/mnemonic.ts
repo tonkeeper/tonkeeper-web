@@ -32,6 +32,7 @@ import { pairKeystoneByNotification } from '@tonkeeper/core/dist/service/sign/pa
 
 export {
     getAccountSecret,
+    getAccountsSecrets,
     getMAMWalletMnemonic,
     getPasswordByNotification,
     getSecretAndPassword

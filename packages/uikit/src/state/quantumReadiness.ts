@@ -1,5 +1,11 @@
-import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useMemo } from 'react';
+import {
+    QueryClient,
+    useMutation,
+    useQueries,
+    useQuery,
+    useQueryClient
+} from '@tanstack/react-query';
 import { Address, Cell } from '@ton/core';
 import { sha256_sync, sign } from '@ton/crypto';
 import { AppKey } from '@tonkeeper/core/dist/Keys';
@@ -9,8 +15,10 @@ import {
     AccountMultichain,
     AccountTonMnemonic
 } from '@tonkeeper/core/dist/entries/account';
+import { APIConfig } from '@tonkeeper/core/dist/entries/apis';
+import { atom } from '@tonkeeper/core/dist/entries/atom';
 import { Network } from '@tonkeeper/core/dist/entries/network';
-import { WalletVersion } from '@tonkeeper/core/dist/entries/wallet';
+import { TonWalletStandard, WalletVersion } from '@tonkeeper/core/dist/entries/wallet';
 import {
     getMigrationWallets,
     hasTonWalletAssets
@@ -30,30 +38,45 @@ import {
     reserveKeysRecordHash,
     ReserveKeyScheme
 } from '@tonkeeper/core/dist/service/quantumReadinessService';
+import {
+    QuantumReadinessSummary,
+    QuantumWalletState,
+    summarizeQuantumWallets
+} from '@tonkeeper/core/dist/service/quantumReadinessSummary';
 import { BatteryMessageSender } from '@tonkeeper/core/dist/service/ton-blockchain/sender/battery-message-sender';
-import { TonRawTransaction } from '@tonkeeper/core/dist/service/ton-blockchain/ton-raw-transaction.service';
+import {
+    TonRawTransaction,
+    TonRawTransactionService
+} from '@tonkeeper/core/dist/service/ton-blockchain/ton-raw-transaction.service';
 import {
     estimationSigner,
     zeroFeeEstimation
 } from '@tonkeeper/core/dist/service/ton-blockchain/utils';
+import { WalletApi } from '@tonkeeper/core/dist/tonApiV2';
 import { NotEnoughBatteryBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBatteryBalanceError';
-import { HttpBodyError, readHttpErrorBody } from '@tonkeeper/core/dist/utils/httpError';
+import { delay } from '@tonkeeper/core/dist/utils/common';
+import {
+    BATTERY_PENDING_MESSAGES_ERROR_KEY,
+    HttpBodyError,
+    readHttpErrorBody
+} from '@tonkeeper/core/dist/utils/httpError';
 
 import { useAppContext } from '../hooks/appContext';
 import { useAppSdk } from '../hooks/appSdk';
-import { useTonRawTransactionService } from '../hooks/blockchain/useBlockchainService';
+import { useAtomValue } from '../libs/useAtom';
 import { QueryKey } from '../libs/queryKey';
 import {
+    batteryApiForAccount,
+    batteryAuthTokenStorageKey,
     requireBatteryServiceConfig,
-    useBatteryApi,
-    useBatteryAuthToken,
     useBatteryServiceConfig,
     useBatteryUnitTonRate,
-    useCanSeeBattery,
+    useCanSpendBattery,
     useRequestBatteryAuthToken
 } from './battery';
-import { getAccountSecret } from './mnemonic';
-import { useActiveAccount, useActiveApi, useActiveTonNetwork } from './wallet';
+import { useAccountsOrdered } from './folders';
+import { getAccountsSecrets } from './mnemonic';
+import { useActiveApi, useActiveConfig, useActiveTonNetwork } from './wallet';
 
 const RECHECK_INTERVAL_MS = 5_000;
 const UNKNOWN_RETRY_MS = 30_000;
@@ -62,7 +85,11 @@ const STATUS_SEARCH_PAGES = 1;
 /** A record published earlier, from this app or another one, may be further back. */
 const UNLOCK_SEARCH_PAGES = 5;
 
-export type QuantumReadinessStatus = 'not-ready' | 'preparing' | 'ready';
+/** Requests about separate wallets that may run at the same time. */
+const PARALLEL_CHECKS = 4;
+/** Battery refuses a message while an earlier one of the same wallet is on its way. */
+const BUSY_RETRIES = 3;
+const BUSY_RETRY_DELAY_MS = 3_000;
 
 /** Why a backup did not go out. `battery`: Battery refused to send it or to pay the fee. */
 export type ReserveKeysFailure = 'failed' | 'battery';
@@ -80,7 +107,7 @@ interface QuantumReadinessState {
     recordHashes?: Record<string, string>;
     /** Wallets whose own record was found on chain, with its hash. A record on chain stays there. */
     verifiedRecords?: Record<string, string>;
-    bannerClosedWallets?: Record<string, boolean>;
+    bannerClosed?: boolean;
     /** Time each wallet's record may have left, in ms. While fresh, the wallet is not offered again. */
     sentAtByWallet?: Record<string, number>;
 }
@@ -92,22 +119,50 @@ interface QuantumReadinessState {
  */
 type QuantumReadinessAccount = AccountTonMnemonic | AccountMultichain;
 
-/** Battery pays for the record only from a W5 wallet. */
-const isQuantumReadinessAccount = (account: Account): account is QuantumReadinessAccount =>
-    (account.type === 'mnemonic' || account.type === 'multichain') &&
-    account.activeTonWallet?.version === WalletVersion.V5R1;
+export interface QuantumWallet {
+    account: QuantumReadinessAccount;
+    /** The TON wallet that publishes. Battery pays for the record only from a W5 wallet. */
+    tonWallet: TonWalletStandard;
+    state: QuantumWalletState;
+}
+
+type QuantumCandidate = Omit<QuantumWallet, 'state'>;
+
+const quantumCandidate = (account: Account): QuantumCandidate[] => {
+    if (account.type !== 'mnemonic' && account.type !== 'multichain') return [];
+    const tonWallet = account.allTonWallets.find(w => w.version === WalletVersion.V5R1);
+    return tonWallet ? [{ account, tonWallet }] : [];
+};
+
+/** Raw addresses whose backup this app is working on, the ones waiting for their turn included. */
+const publishing = atom<string[]>([]);
+
+const inBatches = async <T, R>(items: T[], run: (item: T) => Promise<R>): Promise<R[]> => {
+    const results: R[] = [];
+    for (let i = 0; i < items.length; i += PARALLEL_CHECKS) {
+        results.push(...(await Promise.all(items.slice(i, i + PARALLEL_CHECKS).map(run))));
+    }
+    return results;
+};
 
 const readState = async (storage: IStorage): Promise<QuantumReadinessState> =>
     (await storage.get<QuantumReadinessState>(AppKey.QUANTUM_READINESS_STATE)) ?? {};
 
-const updateState = async (
+/** Several wallets are written at once: each change waits for the one before, so none is lost. */
+let lastWrite: Promise<unknown> = Promise.resolve();
+
+const updateState = (
     storage: IStorage,
     change: (state: QuantumReadinessState) => QuantumReadinessState
-) => {
-    await storage.set<QuantumReadinessState>(
-        AppKey.QUANTUM_READINESS_STATE,
-        change(await readState(storage))
-    );
+): Promise<void> => {
+    const write = lastWrite.then(async () => {
+        await storage.set<QuantumReadinessState>(
+            AppKey.QUANTUM_READINESS_STATE,
+            change(await readState(storage))
+        );
+    });
+    lastWrite = write.catch(() => undefined);
+    return write;
 };
 
 const withoutKey = <T>(record: Record<string, T> | undefined, key: string) =>
@@ -145,144 +200,177 @@ const useQuantumReadinessState = () => {
     return useQuery([QueryKey.quantumReadinessState], () => readState(sdk.storage));
 };
 
-/**
- * Whether the active account gets the quantum readiness entries: a
- * mainnet phrase-holding account that Battery serves (2FA turns Battery
- * off), with the remote flag on, and a TON wallet that holds something.
- * Battery does not pay for the record from an empty wallet; empty means
- * the same as for migration.
- */
-export const useIsQuantumReadinessOffered = (): boolean => {
-    const account = useActiveAccount();
-    const network = useActiveTonNetwork();
-    const canSeeBattery = useCanSeeBattery();
-    const api = useActiveApi();
+const useIsQuantumReadinessEnabled = (): boolean => {
     const { mainnetConfig } = useAppContext();
-    const flagOn = mainnetConfig.flags.pq_ton_enabled === true;
-    const eligible =
-        flagOn &&
-        isQuantumReadinessAccount(account) &&
-        network === Network.MAINNET &&
-        canSeeBattery === true;
-    const address = account.activeTonWallet?.rawAddress;
-
-    const { data: hasAssets } = useQuery(
-        [QueryKey.quantumReadiness, 'assets', address],
-        async () => {
-            const values = await getMigrationWallets({ api, addresses: [address!] });
-            return values.some(hasTonWalletAssets);
-        },
-        { enabled: eligible && !!address, staleTime: 60_000 }
-    );
-
-    return eligible && hasAssets === true;
+    const network = useActiveTonNetwork();
+    return mainnetConfig.flags.pq_ton_enabled === true && network === Network.MAINNET;
 };
 
 /**
+ * The wallets the backup is for, in the order of the wallets list, or
+ * `undefined` until it is known which they are: mainnet accounts with a
+ * phrase and a W5 wallet that holds something and signs by key. Battery does
+ * not pay for the record from an empty wallet, where empty means the same as
+ * for migration, and an active 2FA turns the key off.
+ */
+const useQuantumCandidates = (): QuantumCandidate[] | undefined => {
+    const accounts = useAccountsOrdered();
+    const enabled = useIsQuantumReadinessEnabled();
+    const canSpendBattery = useCanSpendBattery();
+    const api = useActiveApi();
+    const offered = enabled && canSpendBattery === true;
+
+    const candidates = useMemo(() => accounts.flatMap(quantumCandidate), [accounts]);
+    const addresses = candidates.map(({ tonWallet }) => tonWallet.rawAddress).sort();
+
+    const { data: holding } = useQuery(
+        [QueryKey.quantumReadiness, 'assets', addresses],
+        async () => {
+            const values = await getMigrationWallets({ api, addresses });
+            return values
+                .filter(hasTonWalletAssets)
+                .map(value => Address.parse(value.account).toRawString());
+        },
+        {
+            enabled: offered && addresses.length > 0,
+            staleTime: 60_000,
+            keepPreviousData: true
+        }
+    );
+
+    const { data: signatureDisabled } = useQuery(
+        [QueryKey.quantumReadiness, 'signature-disabled', holding],
+        async () => {
+            const wallets = new WalletApi(api.tonApiV2);
+            const disabled = await inBatches(holding!, accountId =>
+                wallets.getWalletInfo({ accountId }).then(
+                    info => (info.signatureDisabled === true ? [accountId] : []),
+                    // Battery tries the message before it is signed and refuses it if the key is off.
+                    () => []
+                )
+            );
+            return disabled.flat();
+        },
+        { enabled: offered && holding !== undefined, staleTime: 60_000, keepPreviousData: true }
+    );
+
+    return useMemo(() => {
+        if (!offered || !holding || !signatureDisabled) return undefined;
+        return candidates.filter(
+            ({ tonWallet: { rawAddress } }) =>
+                holding.includes(rawAddress) && !signatureDisabled.includes(rawAddress)
+        );
+    }, [offered, holding, signatureDisabled, candidates]);
+};
+
+/** Looks for a wallet's own record and settles its sent mark once it is found or runs out. */
+const checkRecord = async (
+    { api, storage, client }: { api: APIConfig; storage: IStorage; client: QueryClient },
+    address: string,
+    recordHash: string
+): Promise<boolean> => {
+    // Read before the search: a mark that runs out gets one full look before it is dropped.
+    const sentAt = (await readState(storage)).sentAtByWallet?.[address];
+    const expired = sentAt !== undefined && Date.now() - sentAt >= RESERVE_KEYS_SENT_WINDOW_MS;
+    const found = await findReserveKeysRecord(
+        api,
+        address,
+        recordHash,
+        sentAt === undefined ? UNLOCK_SEARCH_PAGES : STATUS_SEARCH_PAGES
+    );
+    if (found) {
+        await rememberVerified(storage, address, recordHash);
+    } else if (expired) {
+        await forgetSent(storage, address, sentAt);
+    }
+    if (found || expired) {
+        await client.invalidateQueries([QueryKey.quantumReadinessState]);
+    }
+    return found;
+};
+
+/**
+ * Every wallet the backup is for, with where it stands; `undefined` until
+ * the wallets are known or while the feature is off.
+ *
  * Ready only when the wallet's own record, matched by the hash of its body,
  * is found among the wallet's transactions; it stays once found. The hash
- * comes from the phrase, so a wallet whose phrase was never unlocked here
- * is not ready, even if another app published for it: the backup then
- * finds that record after the password and sends nothing. Preparing lasts
- * while a sent record is fresh: the transactions are asked again every few
- * seconds until the record shows or the mark runs out. `undefined` while the
- * status loads, when tonapi does not answer, or when the account is not
- * offered the feature.
+ * comes from the phrase: it is saved when the wallet is imported and when a
+ * backup unlocks it. A wallet without it is not ready, even if another app
+ * published for it: the backup then finds that record after the password
+ * and sends nothing. Preparing lasts
+ * while the backup is under way or its sent record is fresh: the transactions
+ * are asked again every few seconds until the record shows or the mark runs
+ * out.
  */
-export const useQuantumReadinessStatus = (): QuantumReadinessStatus | undefined => {
-    const offered = useIsQuantumReadinessOffered();
-    const account = useActiveAccount();
+export const useQuantumWallets = (): QuantumWallet[] | undefined => {
+    const candidates = useQuantumCandidates();
     const api = useActiveApi();
     const sdk = useAppSdk();
     const client = useQueryClient();
     const { data: state } = useQuantumReadinessState();
-    const address = account.activeTonWallet?.rawAddress;
-    const verified = !!address && state?.verifiedRecords?.[address] !== undefined;
-    const recordHash = address ? state?.recordHashes?.[address] : undefined;
-    const sentAt = address ? state?.sentAtByWallet?.[address] : undefined;
+    const inProgress = useAtomValue(publishing);
 
-    const [now, setNow] = useState(() => Date.now());
-    const pending = sentAt !== undefined && now - sentAt < RESERVE_KEYS_SENT_WINDOW_MS;
+    const checks = useQueries({
+        queries: (candidates ?? []).map(({ tonWallet: { rawAddress } }) => {
+            const recordHash = state?.recordHashes?.[rawAddress];
+            const isSent = state?.sentAtByWallet?.[rawAddress] !== undefined;
+            return {
+                queryKey: [QueryKey.quantumReadiness, rawAddress, recordHash],
+                queryFn: () =>
+                    checkRecord({ api, storage: sdk.storage, client }, rawAddress, recordHash!),
+                enabled: !!recordHash && state?.verifiedRecords?.[rawAddress] === undefined,
+                staleTime: isSent ? 0 : 60_000,
+                refetchInterval: (_: boolean | undefined, query: { state: { status: string } }) =>
+                    query.state.status === 'error'
+                        ? UNKNOWN_RETRY_MS
+                        : isSent
+                        ? RECHECK_INTERVAL_MS
+                        : (false as const)
+            };
+        })
+    });
 
-    const found = useQuery(
-        [QueryKey.quantumReadiness, address, recordHash],
-        () => findReserveKeysRecord(api, address!, recordHash!, STATUS_SEARCH_PAGES),
-        {
-            enabled: offered && !!address && !!recordHash && !verified,
-            refetchInterval: (_data, query) =>
-                query.state.status === 'error'
-                    ? UNKNOWN_RETRY_MS
-                    : pending
-                    ? RECHECK_INTERVAL_MS
-                    : false,
-            onSuccess: async isFound => {
-                if (!address || !recordHash) return;
-                if (isFound) {
-                    await rememberVerified(sdk.storage, address, recordHash);
-                } else if (
-                    sentAt !== undefined &&
-                    Date.now() - sentAt >= RESERVE_KEYS_SENT_WINDOW_MS
-                ) {
-                    await forgetSent(sdk.storage, address, sentAt);
-                } else {
-                    return;
-                }
-                await client.invalidateQueries([QueryKey.quantumReadinessState]);
-            }
+    if (!candidates || !state) return undefined;
+
+    const stateOf = (address: string, isFound: boolean | undefined): QuantumWalletState => {
+        if (state.verifiedRecords?.[address] !== undefined || isFound) return 'ready';
+        if (inProgress.includes(address)) return 'preparing';
+        const sentAt = state.sentAtByWallet?.[address];
+        if (sentAt !== undefined) {
+            return Date.now() - sentAt < RESERVE_KEYS_SENT_WINDOW_MS ? 'preparing' : 'unknown';
         }
-    );
-    const { refetch } = found;
+        if (state.recordHashes?.[address] === undefined) return 'not-ready';
+        return isFound === undefined ? 'unknown' : 'not-ready';
+    };
 
-    // A mark that runs out gets one fresh answer before it is dropped.
-    useEffect(() => {
-        if (sentAt === undefined) return undefined;
-        const left = sentAt + RESERVE_KEYS_SENT_WINDOW_MS - Date.now();
-        const expire = () => {
-            setNow(Date.now());
-            void refetch();
-        };
-        if (left <= 0) {
-            expire();
-            return undefined;
-        }
-        const handle = window.setTimeout(expire, left);
-        return () => window.clearTimeout(handle);
-    }, [sentAt, refetch]);
-
-    if (!offered || !address || state === undefined) return undefined;
-    if (verified || found.data === true) return 'ready';
-    if (pending) return 'preparing';
-    if (!recordHash) return 'not-ready';
-    if (found.isError || found.data === undefined || sentAt !== undefined) return undefined;
-    return 'not-ready';
+    return candidates.map((candidate, index) => ({
+        ...candidate,
+        state: stateOf(candidate.tonWallet.rawAddress, checks[index]?.data)
+    }));
 };
 
-/** The home banner shows while the wallet is not ready, until its owner closes it. */
+/** Where all the wallets stand together, for the settings row; `undefined` hides it. */
+export const useQuantumReadinessSummary = (): QuantumReadinessSummary | undefined =>
+    summarizeQuantumWallets((useQuantumWallets() ?? []).map(wallet => wallet.state));
+
+/** The home banner shows while any wallet is not ready, until the user closes it. */
 export const useIsQuantumBannerVisible = (): boolean => {
-    const status = useQuantumReadinessStatus();
-    const account = useActiveAccount();
+    const summary = useQuantumReadinessSummary();
     const { data: state } = useQuantumReadinessState();
-    const address = account.activeTonWallet?.rawAddress;
     return (
-        status === 'not-ready' &&
-        !!address &&
+        (summary?.status === 'not-ready' || summary?.status === 'partly') &&
         state !== undefined &&
-        state.bannerClosedWallets?.[address] !== true
+        state.bannerClosed !== true
     );
 };
 
 export const useCloseQuantumBanner = () => {
     const sdk = useAppSdk();
-    const account = useActiveAccount();
     const client = useQueryClient();
 
     return useMutation(async () => {
-        const address = account.activeTonWallet?.rawAddress;
-        if (!address) return;
-        await updateState(sdk.storage, state => ({
-            ...state,
-            bannerClosedWallets: { ...state.bannerClosedWallets, [address]: true }
-        }));
+        await updateState(sdk.storage, state => ({ ...state, bannerClosed: true }));
         await client.invalidateQueries([QueryKey.quantumReadinessState]);
     });
 };
@@ -305,60 +393,101 @@ const provenNotSent = (e: unknown) => {
 };
 
 /**
- * Publishes the TEP-911 record: a 0.001 TON message from the active TON
+ * The scheme that made the wallet key, never a guess from the words: a phrase
+ * can be valid in both dictionaries.
+ */
+const schemeOf = (
+    account: QuantumReadinessAccount,
+    mnemonic: string[]
+): Promise<ReserveKeyScheme> =>
+    resolveMnemonicType(mnemonic, account.type === 'multichain' ? 'bip39' : account.mnemonicType);
+
+/**
+ * Saves the hash of an imported wallet's record while its phrase is at hand:
+ * a wallet backed up before then shows as ready with no password.
+ */
+export const useRememberReserveKeysRecord = () => {
+    const sdk = useAppSdk();
+    const client = useQueryClient();
+    const enabled = useIsQuantumReadinessEnabled();
+
+    return useCallback(
+        async (imported: Account, mnemonic: string[]) => {
+            const [candidate] = quantumCandidate(imported);
+            if (!enabled || !candidate) return;
+            const address = candidate.tonWallet.rawAddress;
+            try {
+                const scheme = await schemeOf(candidate.account, mnemonic);
+                // The derivation holds the main thread, so the screen is painted first.
+                await delay(0);
+                const body = await deriveReserveKeysBody(
+                    mnemonic,
+                    scheme,
+                    Address.parse(address),
+                    Network.MAINNET
+                );
+                await rememberRecordHash(sdk.storage, address, reserveKeysRecordHash(body));
+                await client.invalidateQueries([QueryKey.quantumReadinessState]);
+            } catch (e) {
+                // The import stands without it: the backup finds the record after the password.
+                console.error(e);
+            }
+        },
+        [sdk, client, enabled]
+    );
+};
+
+const failureOf = (e: unknown): ReserveKeysFailure =>
+    e instanceof ReserveKeysSendError ? e.reason : 'failed';
+
+/** Battery's refusal says the most, so it is the one shown for several wallets. */
+const worstFailure = (failures: ReserveKeysFailure[]): ReserveKeysFailure =>
+    failures.includes('battery') ? 'battery' : 'failed';
+
+/**
+ * Publishes the TEP-911 record of each wallet: a 0.001 TON message from the
  * wallet to itself, which Battery sends and pays for.
  *
- * Before the password: no fresh record of this wallet may be on its way,
- * a record already found on chain ends here, and Battery must accept a
+ * Before the password, for each wallet: no fresh record of it may be on its
+ * way, a record already found on chain ends here, and Battery must accept a
  * record of the same size with every emulated action succeeding, the
- * 0.001 TON included. One password prompt unlocks the phrase; the record
- * derived from it is looked for among the wallet's transactions, and only
- * when it is not there do the same keys sign the Battery login, when the
- * wallet has none yet, and the message.
+ * 0.001 TON included. A wallet that fails does not stop the others. One
+ * password prompt unlocks the phrases of the rest. Then, wallet by wallet,
+ * the record derived from the phrase is looked for among the wallet's
+ * transactions, and only when it is not there do the same keys sign the
+ * Battery login, when the wallet has none yet, and the message.
  *
  * The sent mark is written before the request: from there the record may
  * land whatever happens to the reply, so the wallet waits for the index
  * instead of being offered again. Only a refusal that proves nothing left
  * drops the mark.
  *
- * Resolves `already-ready` when the wallet's own record is on chain, and rejects
- * with `ReserveKeysSendError` when the record did not go out.
+ * Resolves with why, when some wallets did not go out; the rest are on their
+ * way or ready. Rejects with `ReserveKeysSendError` when none did.
  */
 export const useBackUpReserveKeys = () => {
     const sdk = useAppSdk();
-    const account = useActiveAccount();
     const network = useActiveTonNetwork();
     const api = useActiveApi();
-    const batteryApi = useBatteryApi();
+    const { batteryHost } = useActiveConfig();
     const batteryServiceConfig = useBatteryServiceConfig();
     const batteryUnitTonRate = useBatteryUnitTonRate();
-    const { data: authToken } = useBatteryAuthToken();
     const { mutateAsync: requestAuthToken } = useRequestBatteryAuthToken();
-    const rawTransactionService = useTonRawTransactionService();
     const client = useQueryClient();
 
-    return useMutation<'sent' | 'already-ready', Error>(async () => {
-        if (!isQuantumReadinessAccount(account) || network !== Network.MAINNET) {
-            throw new Error('Quantum readiness is not offered for this account');
+    return useMutation<ReserveKeysFailure | undefined, Error, QuantumCandidate[]>(async targets => {
+        if (network !== Network.MAINNET) {
+            throw new Error('Quantum readiness is offered on mainnet only');
         }
-        const wallet = account.activeTonWallet;
-        const address = Address.parse(wallet.rawAddress);
+        const { storage } = sdk;
         const refreshState = () => client.invalidateQueries([QueryKey.quantumReadinessState]);
 
-        const state = await readState(sdk.storage);
-        if (state.verifiedRecords?.[wallet.rawAddress] !== undefined) {
-            return 'already-ready';
-        }
-        const sentAt = state.sentAtByWallet?.[wallet.rawAddress];
-        if (sentAt !== undefined && Date.now() - sentAt < RESERVE_KEYS_SENT_WINDOW_MS) {
-            return 'sent';
-        }
-        const isPublished = async (recordHash: string) => {
+        const isPublished = async (address: string, recordHash: string) => {
             let isFound: boolean;
             try {
                 isFound = await findReserveKeysRecord(
                     api,
-                    wallet.rawAddress,
+                    address,
                     recordHash,
                     UNLOCK_SEARCH_PAGES
                 );
@@ -366,116 +495,186 @@ export const useBackUpReserveKeys = () => {
                 throw new ReserveKeysSendError('failed', e);
             }
             if (isFound) {
-                await rememberVerified(sdk.storage, wallet.rawAddress, recordHash);
+                await rememberVerified(storage, address, recordHash);
                 await refreshState();
             }
             return isFound;
         };
-        const knownHash = state.recordHashes?.[wallet.rawAddress];
-        if (knownHash && (await isPublished(knownHash))) {
-            return 'already-ready';
-        }
 
-        const { excessAccount, messageTtl } = requireBatteryServiceConfig(batteryServiceConfig);
-        const batterySender = (token: string, signer: CellSigner) =>
-            new BatteryMessageSender(
-                { excessAddress: excessAccount, messageTtl, authToken: token, batteryUnitTonRate },
-                { tonApi: api, batteryApi },
-                wallet,
-                signer
-            );
-        const selfMessage = (body: Cell): TonRawTransaction => ({
-            to: address,
-            value: RESERVE_KEYS_AMOUNT,
-            bounce: false,
-            body
-        });
-        const ensureBatterySends = async (token: string, body: Cell) => {
-            let actions;
-            try {
-                const estimation = await rawTransactionService.estimate(
-                    batterySender(token, estimationSigner),
-                    selfMessage(body)
+        const batteryFor = ({ account, tonWallet }: QuantumCandidate) => {
+            const batteryApi = batteryApiForAccount(batteryHost, account);
+            const service = new TonRawTransactionService(api, tonWallet);
+            const { excessAccount, messageTtl } = requireBatteryServiceConfig(batteryServiceConfig);
+            const sender = (authToken: string, signer: CellSigner) =>
+                new BatteryMessageSender(
+                    { excessAddress: excessAccount, messageTtl, authToken, batteryUnitTonRate },
+                    { tonApi: api, batteryApi },
+                    tonWallet,
+                    signer
                 );
-                actions = estimation.event?.actions ?? [];
-            } catch (e) {
-                throw new ReserveKeysSendError(isBatteryRefusal(e) ? 'battery' : 'failed', e);
+            const selfMessage = (body: Cell): TonRawTransaction => ({
+                to: Address.parse(tonWallet.rawAddress),
+                value: RESERVE_KEYS_AMOUNT,
+                bounce: false,
+                body
+            });
+
+            return {
+                api: batteryApi,
+                ensureSends: async (token: string, body: Cell) => {
+                    let actions;
+                    try {
+                        const estimation = await service.estimate(
+                            sender(token, estimationSigner),
+                            selfMessage(body)
+                        );
+                        actions = estimation.event?.actions ?? [];
+                    } catch (e) {
+                        throw new ReserveKeysSendError(
+                            isBatteryRefusal(e) ? 'battery' : 'failed',
+                            e
+                        );
+                    }
+                    if (actions.length === 0 || actions.some(action => action.status !== 'ok')) {
+                        throw new ReserveKeysSendError('failed');
+                    }
+                },
+                send: (token: string, signer: CellSigner, body: Cell) =>
+                    service.send(sender(token, signer), zeroFeeEstimation, selfMessage(body))
+            };
+        };
+
+        const storedToken = async ({ tonWallet }: QuantumCandidate) =>
+            (await storage.get<{ token: string }>(batteryAuthTokenStorageKey(tonWallet.publicKey)))
+                ?.token;
+
+        /** Whether the wallet still has to publish, as far as it can be told without its phrase. */
+        const needsPublishing = async (target: QuantumCandidate): Promise<boolean> => {
+            const address = target.tonWallet.rawAddress;
+            const state = await readState(storage);
+            if (state.verifiedRecords?.[address] !== undefined) return false;
+            const sentAt = state.sentAtByWallet?.[address];
+            if (sentAt !== undefined && Date.now() - sentAt < RESERVE_KEYS_SENT_WINDOW_MS) {
+                return false;
             }
-            if (actions.length === 0 || actions.some(action => action.status !== 'ok')) {
-                throw new ReserveKeysSendError('failed');
+            const knownHash = state.recordHashes?.[address];
+            if (knownHash && (await isPublished(address, knownHash))) return false;
+
+            const token = await storedToken(target);
+            if (token) {
+                await batteryFor(target).ensureSends(
+                    token,
+                    placeholderReserveKeysBody(Address.parse(address), network)
+                );
+            }
+            return true;
+        };
+
+        const publish = async (target: QuantumCandidate, mnemonic: string[]) => {
+            const { account, tonWallet } = target;
+            const address = tonWallet.rawAddress;
+            const battery = batteryFor(target);
+            const scheme = await schemeOf(account, mnemonic);
+            const keyPair = await mnemonicToKeypair(mnemonic, scheme);
+
+            // The derivation holds the main thread, so the screen is painted first.
+            await delay(0);
+            const body = await deriveReserveKeysBody(
+                mnemonic,
+                scheme,
+                Address.parse(address),
+                network
+            );
+            const recordHash = reserveKeysRecordHash(body);
+            if (recordHash !== (await readState(storage)).recordHashes?.[address]) {
+                await rememberRecordHash(storage, address, recordHash);
+                if (await isPublished(address, recordHash)) return;
+            }
+
+            let token = await storedToken(target);
+            if (!token) {
+                try {
+                    token = await requestAuthToken({
+                        wallet: tonWallet,
+                        batteryApi: battery.api,
+                        signer: async (data: Buffer) => sign(sha256_sync(data), keyPair.secretKey)
+                    });
+                } catch (e) {
+                    throw new ReserveKeysSendError(isBatteryRefusal(e) ? 'battery' : 'failed', e);
+                }
+                await battery.ensureSends(token, body);
+            }
+
+            const signer: CellSigner = Object.assign(
+                async (message: Cell) => sign(message.hash(), keyPair.secretKey),
+                { type: 'cell' as const }
+            );
+
+            for (let attempt = 0; ; attempt++) {
+                await markSent(storage, address);
+                await refreshState();
+                try {
+                    await battery.send(token, signer, body);
+                    return;
+                } catch (e) {
+                    if (!provenNotSent(e)) return;
+                    const isBusy =
+                        e instanceof HttpBodyError &&
+                        e.errorKey === BATTERY_PENDING_MESSAGES_ERROR_KEY;
+                    if (!isBusy || attempt >= BUSY_RETRIES) {
+                        await forgetSent(storage, address);
+                        await refreshState();
+                        throw new ReserveKeysSendError(
+                            e instanceof HttpBodyError || e instanceof NotEnoughBatteryBalanceError
+                                ? 'battery'
+                                : 'failed',
+                            e
+                        );
+                    }
+                    await delay(BUSY_RETRY_DELAY_MS);
+                }
             }
         };
 
-        if (authToken) {
-            await ensureBatterySends(authToken, placeholderReserveKeysBody(address, network));
-        }
-
-        const secret = await getAccountSecret(sdk, account.id);
-        if (secret.type !== 'mnemonic') {
-            throw new Error('Unexpected secret type');
-        }
-        // The scheme follows the one that made the wallet key, never a guess
-        // from the words: a phrase can be valid in both dictionaries.
-        const scheme: ReserveKeyScheme = await resolveMnemonicType(
-            secret.mnemonic,
-            account.type === 'multichain' ? 'bip39' : account.mnemonicType
-        );
-        const keyPair = await mnemonicToKeypair(secret.mnemonic, scheme);
-
-        let body: Cell;
-        try {
-            body = await deriveReserveKeysBody(secret.mnemonic, scheme, address, network);
-        } catch (e) {
-            throw new ReserveKeysSendError('failed', e);
-        }
-        const recordHash = reserveKeysRecordHash(body);
-        if (recordHash !== knownHash) {
-            await rememberRecordHash(sdk.storage, wallet.rawAddress, recordHash);
-            if (await isPublished(recordHash)) {
-                return 'already-ready';
-            }
-        }
-
-        let token = authToken;
-        if (!token) {
+        const failures: ReserveKeysFailure[] = [];
+        const checked = await inBatches(targets, async target => {
             try {
-                token = await requestAuthToken({
-                    wallet,
-                    signer: async (data: Buffer) => sign(sha256_sync(data), keyPair.secretKey)
-                });
+                return (await needsPublishing(target)) ? [target] : [];
             } catch (e) {
-                throw new ReserveKeysSendError(isBatteryRefusal(e) ? 'battery' : 'failed', e);
+                console.error(e);
+                failures.push(failureOf(e));
+                return [];
             }
-            await ensureBatterySends(token, body);
-        }
+        });
+        const pending = checked.flat();
 
-        const signer: CellSigner = Object.assign(
-            async (message: Cell) => sign(message.hash(), keyPair.secretKey),
-            { type: 'cell' as const }
-        );
-
-        await markSent(sdk.storage, wallet.rawAddress);
-        await refreshState();
-        try {
-            await rawTransactionService.send(
-                batterySender(token, signer),
-                zeroFeeEstimation,
-                selfMessage(body)
+        if (pending.length > 0) {
+            const secrets = await getAccountsSecrets(
+                sdk,
+                pending.map(({ account }) => account.id)
             );
-        } catch (e) {
-            if (provenNotSent(e)) {
-                await forgetSent(sdk.storage, wallet.rawAddress);
-                await refreshState();
-                throw new ReserveKeysSendError(
-                    e instanceof HttpBodyError || e instanceof NotEnoughBatteryBalanceError
-                        ? 'battery'
-                        : 'failed',
-                    e
-                );
+            const addresses = pending.map(({ tonWallet }) => tonWallet.rawAddress);
+            publishing.next([...publishing.value, ...addresses]);
+            for (let index = 0; index < pending.length; index++) {
+                try {
+                    const secret = secrets[index];
+                    if (secret.type !== 'mnemonic') {
+                        throw new Error('Unexpected secret type');
+                    }
+                    await publish(pending[index], secret.mnemonic);
+                } catch (e) {
+                    failures.push(failureOf(e));
+                } finally {
+                    publishing.next(publishing.value.filter(a => a !== addresses[index]));
+                }
             }
+            await client.invalidateQueries([QueryKey.batteryBalance]);
         }
 
-        await client.invalidateQueries([QueryKey.batteryBalance]);
-        return 'sent';
+        if (failures.length === 0) return undefined;
+        if (failures.length === targets.length) {
+            throw new ReserveKeysSendError(worstFailure(failures));
+        }
+        return worstFailure(failures);
     });
 };

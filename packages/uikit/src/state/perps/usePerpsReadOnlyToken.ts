@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { multichainApiWalletCredentials } from '@tonkeeper/core/dist/service/chainkit/walletAuthService';
+import { perpsAccountToMintTokenFor } from '@tonkeeper/core/dist/service/perps/perpsAccount';
 import { createPerpsApi } from '@tonkeeper/core/dist/service/perps/perpsApi';
 import {
     mintPerpsReadOnlyToken,
@@ -36,10 +37,7 @@ export const usePerpsReadOnlyTokenRepair = () => {
     const queryClient = useQueryClient();
 
     const walletId = credentials?.walletId;
-    const accountIndex =
-        state?.kind === 'active' && (!state.hasRoToken || state.availableBalance === undefined)
-            ? state.accountIndex
-            : undefined;
+    const accountIndex = perpsAccountToMintTokenFor(state);
 
     useEffect(() => {
         if (!credentials || !walletId || accountIndex === undefined) return;

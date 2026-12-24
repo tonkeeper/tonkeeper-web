@@ -45,6 +45,20 @@ export const perpsAccountStateOf = (account: Account): PerpsAccountState => {
     };
 };
 
+/**
+ * The account to mint a read-only token for, when it lacks a working one. The
+ * token is signed for with the trading key, so an account that has no key
+ * registered yet, as after a first deposit, cannot get one.
+ */
+export const perpsAccountToMintTokenFor = (
+    state: PerpsAccountState | undefined
+): number | undefined => {
+    if (state?.kind !== 'active' || !state.hasL2Key) return undefined;
+    return !state.hasRoToken || state.availableBalance === undefined
+        ? state.accountIndex
+        : undefined;
+};
+
 export const getPerpsAccountState = async (
     wallet: MultichainWalletAuthHeadersSource,
     fetchImpl?: typeof fetch
