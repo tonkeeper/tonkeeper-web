@@ -71,6 +71,12 @@ export const baseCspConfig = {
     'upgrade-insecure-requests': true
 } satisfies CspConfig;
 
+/** Hosts Firebase calls to hand out the FCM token of a Web Push subscription. */
+export const webPushConnectSrc = [
+    'https://firebaseinstallations.googleapis.com',
+    'https://fcmregistrations.googleapis.com'
+];
+
 export const httpCspConfig = {
     ...baseCspConfig,
     'frame-ancestors': ["'none'"]

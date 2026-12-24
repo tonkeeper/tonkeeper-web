@@ -55,9 +55,9 @@ export class PerpsDepositQuoteError extends Error {
  * is signed in one known shape, so a provider this client does not know is
  * refused.
  */
-export type PerpsDepositProvider = 'direct' | 'relay' | 'funxyz';
+export type PerpsDepositProvider = 'direct' | 'relay' | 'funxyz' | 'omniston';
 
-const PROVIDERS: readonly string[] = ['direct', 'relay', 'funxyz'];
+const PROVIDERS: readonly string[] = ['direct', 'relay', 'funxyz', 'omniston'];
 
 /** `directGateway` is USDC on Ethereum paid into Lighter's gateway; anything else is a fill to follow. */
 export type PerpsDepositRoute = 'directGateway' | 'crosschainSwap';
@@ -143,6 +143,9 @@ export interface PerpsDepositQuote {
 
 /** Where the Hermes delegate runs, for a batch that signs no delegation and so needs no signed block. */
 const HERMES_NETWORKS: ReadonlySet<ChainKitNetwork> = new Set(['eth', 'bsc', 'arb', 'base']);
+
+/** The most TON the messages of a jetton deposit may carry for gas. */
+const MAX_TON_TOKEN_MESSAGES_GAS_UNITS = 2_000_000_000n;
 
 const APPROVE_SELECTOR = '095ea7b3';
 
@@ -521,7 +524,13 @@ export const readPerpsDepositQuote = (args: {
     // travels in the calldata, and a token source is always an EVM or Tron
     // one, where a transaction pays its fee outside `value`: native value on
     // such a payload is a transfer this quote never asked for.
-    const nativeBudget = sourceAsset.tokenAddress === undefined ? budget : 0n;
+    // A TON message carries its gas in `value`, and a swap's jetton transfer is read against the budget in its body.
+    const nativeBudget =
+        sourceAsset.tokenAddress === undefined
+            ? budget
+            : sourceAsset.network === 'ton'
+            ? MAX_TON_TOKEN_MESSAGES_GAS_UNITS
+            : 0n;
     const totalValue = payloads.reduce((sum, payload) => sum + (payload.valueUnits ?? 0n), 0n);
     if (totalValue > nativeBudget) {
         throw new PerpsDepositQuoteError('overspend', `${totalValue} > ${nativeBudget}`);

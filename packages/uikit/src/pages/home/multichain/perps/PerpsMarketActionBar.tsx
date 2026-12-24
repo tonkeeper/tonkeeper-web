@@ -17,11 +17,13 @@ export const PerpsMarketActionBar: FC<{
     compact: boolean;
     onLong?: () => void;
     onShort?: () => void;
+    /** The account is being made ready to trade: Long and Short wait. */
+    preparing?: boolean;
     /** Set while a position is open: its actions take the bar. */
     position?: { onEdit?: () => void; onCashOut?: () => void };
     /** Set while a limit order rests on a market without a position. */
     limitOrder?: { onEdit?: () => void; onCancel?: () => void; editDisabled?: boolean };
-}> = ({ compact, onLong, onShort, position, limitOrder }) => {
+}> = ({ compact, onLong, onShort, preparing, position, limitOrder }) => {
     const { t } = useTranslation();
 
     if (position) {
@@ -72,10 +74,26 @@ export const PerpsMarketActionBar: FC<{
 
     return (
         <PinnedActionBar compact={compact} className="px-4">
-            <button type="button" onClick={onLong} className={pinnedActionButtonClass}>
+            <button
+                type="button"
+                onClick={onLong}
+                disabled={preparing}
+                className={cn(
+                    pinnedActionButtonClass,
+                    'disabled:cursor-default disabled:opacity-[0.48]'
+                )}
+            >
                 {t('perps_long')}
             </button>
-            <button type="button" onClick={onShort} className={pinnedActionButtonClass}>
+            <button
+                type="button"
+                onClick={onShort}
+                disabled={preparing}
+                className={cn(
+                    pinnedActionButtonClass,
+                    'disabled:cursor-default disabled:opacity-[0.48]'
+                )}
+            >
                 {t('perps_short')}
             </button>
         </PinnedActionBar>

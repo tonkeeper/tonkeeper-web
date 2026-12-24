@@ -16,6 +16,8 @@ export const perpsIntegratorApprovalKey = (walletId: string) =>
 export const perpsEventNoticesKey = (walletId: string) =>
     `${AppKey.PERPS_EVENT_NOTICES}_${walletId}`;
 
+const depositFeeMethodKey = (walletId: string) => `${AppKey.PERPS_DEPOSIT_FEE_METHOD}_${walletId}`;
+
 const openLeveragePrefix = (walletId: string) => `${walletId}.`;
 
 /** The entry of `AppKey.PERPS_OPEN_LEVERAGE`, one map shared by every wallet. */
@@ -70,6 +72,23 @@ export const savePerpsOwnerAddress = async (
     await storage.set(ownerAddressKey(walletId), address);
 };
 
+/** The fee method the wallet last picked for a deposit, as the picker keys it. */
+export const readPerpsDepositFeeMethod = async (
+    storage: IStorage,
+    walletId: string
+): Promise<string | undefined> => {
+    const stored = await storage.get<unknown>(depositFeeMethodKey(walletId));
+    return typeof stored === 'string' && stored !== '' ? stored : undefined;
+};
+
+export const savePerpsDepositFeeMethod = async (
+    storage: IStorage,
+    walletId: string,
+    method: string
+): Promise<void> => {
+    await storage.set(depositFeeMethodKey(walletId), method);
+};
+
 /**
  * Keeps a journal that cannot be read as evidence under a second key, and
  * lists that key so deleting the wallet can find it: storage cannot be
@@ -91,8 +110,8 @@ export const keepUnreadablePerpsJournal = async (
 
 /**
  * Removes what the wallet's perps left in storage: journals, their unreadable
- * copies, the account number, owner address, integrator approval, notices
- * and the leverage last used per market.
+ * copies, the account number, owner address, integrator approval, notices,
+ * the deposit fee method and the leverage last used per market.
  */
 export const forgetPerpsWalletData = async (storage: IStorage, walletId: string): Promise<void> => {
     const listed = (await storage.get<string[]>(unreadableIndexKey(walletId))) ?? [];
@@ -103,7 +122,8 @@ export const forgetPerpsWalletData = async (storage: IStorage, walletId: string)
         accountIndexKey(walletId),
         ownerAddressKey(walletId),
         perpsIntegratorApprovalKey(walletId),
-        perpsEventNoticesKey(walletId)
+        perpsEventNoticesKey(walletId),
+        depositFeeMethodKey(walletId)
     ];
     for (const key of keys) await storage.delete(key);
 

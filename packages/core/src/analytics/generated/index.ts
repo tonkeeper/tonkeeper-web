@@ -64,11 +64,13 @@ export type { DepositClickStablecoinPaymentMethodSchema } from './models/Deposit
 export type { DepositClickStablecoinSchema } from './models/DepositClickStablecoinSchema';
 export type { DepositContinueToP2pMarketSchema } from './models/DepositContinueToP2pMarketSchema';
 export type { DepositContinueToRampProviderSchema } from './models/DepositContinueToRampProviderSchema';
+export type { DepositErrorSchema } from './models/DepositErrorSchema';
 export type { DepositOptionClickSchema } from './models/DepositOptionClickSchema';
 export type { DepositRampCheckoutExitSchema } from './models/DepositRampCheckoutExitSchema';
 export type { DepositRampEntrySchema } from './models/DepositRampEntrySchema';
 export type { DepositRampQuoteResultSchema } from './models/DepositRampQuoteResultSchema';
 export type { DepositRampResultSchema } from './models/DepositRampResultSchema';
+export type { DepositReceiveActionSchema } from './models/DepositReceiveActionSchema';
 export type { DepositScreenSchema } from './models/DepositScreenSchema';
 export type { DepositStartedSchema } from './models/DepositStartedSchema';
 export type { DepositViewBuyTonWithCryptoSchema } from './models/DepositViewBuyTonWithCryptoSchema';
@@ -213,6 +215,8 @@ export type { PerpsLinkNotOpenedSchema } from './models/PerpsLinkNotOpenedSchema
 export type { PerpsMarketOpenedSchema } from './models/PerpsMarketOpenedSchema';
 export type { PerpsMaxSelectedSchema } from './models/PerpsMaxSelectedSchema';
 export type { PerpsOrderFailedSchema } from './models/PerpsOrderFailedSchema';
+export type { PerpsOrderFormClosedSchema } from './models/PerpsOrderFormClosedSchema';
+export type { PerpsOrderFormErrorSchema } from './models/PerpsOrderFormErrorSchema';
 export type { PerpsOrderLeverageSchema } from './models/PerpsOrderLeverageSchema';
 export type { PerpsOrderSideSchema } from './models/PerpsOrderSideSchema';
 export type { PerpsOrderSubmittedSchema } from './models/PerpsOrderSubmittedSchema';
@@ -250,6 +254,7 @@ export type { ScreenContentRenderedSchema } from './models/ScreenContentRendered
 export type { SendClickSchema } from './models/SendClickSchema';
 export type { SendConfirmSchema } from './models/SendConfirmSchema';
 export type { SendFailedSchema } from './models/SendFailedSchema';
+export type { SendFeeActionSchema } from './models/SendFeeActionSchema';
 export type { SendOpenSchema } from './models/SendOpenSchema';
 export type { SendSuccessSchema } from './models/SendSuccessSchema';
 export type { StakingMinusConfirmSchema } from './models/StakingMinusConfirmSchema';

@@ -76,6 +76,7 @@
         "@tonkeeper/locales": "0.1.0",
         "@tonkeeper/uikit": "0.1.0",
         "buffer": "^6.0.3",
+        "centrifuge": "^5.8.0",
         "copy-to-clipboard": "^3.3.3",
         "electron-is-dev": "^2.0.0",
         "electron-log": "^5.0.1",

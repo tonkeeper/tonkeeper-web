@@ -37,6 +37,7 @@ interface BluetoothPlugin extends Plugin {
         eventName: 'availabilitychanged',
         listenerFunc: (data: { value: boolean }) => void
     ): Promise<PluginListenerHandle>;
+    addListener(eventName: 'scanstarted', listenerFunc: () => void): Promise<PluginListenerHandle>;
     addListener(
         eventName: 'gattserverdisconnected',
         listenerFunc: (data: { deviceId: string }) => void
@@ -368,11 +369,16 @@ export const BluetoothPolyfill = {
                 }
             );
             this.listenerHandles.set(callback, handle);
+        } else if (event === 'scanstarted') {
+            const handle = await Bluetooth.addListener('scanstarted', () =>
+                callback(new Event('scanstarted'))
+            );
+            this.listenerHandles.set(callback, handle);
         }
     },
 
     async removeEventListener(event: string, callback: (event: Event) => void) {
-        if (event === 'availabilitychanged') {
+        if (event === 'availabilitychanged' || event === 'scanstarted') {
             const handle = this.listenerHandles.get(callback);
             if (handle) {
                 await handle.remove();

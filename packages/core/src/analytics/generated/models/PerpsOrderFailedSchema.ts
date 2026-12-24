@@ -59,7 +59,7 @@ export type PerpsOrderFailedSchema = {
      * - no_ro_token: the account has no read-only token yet
      * - lighter_rejected: the venue refused it for a reason the Perps service does not name
      *
-     * With stage = venue, the venue's reason for the cancel, once the Perps service reports it:
+     * With stage = venue, the venue's reason for the cancel, once the Perps service reports it; a reason not listed here is sent as other:
      *
      * - margin_not_allowed: filling more would breach the margin requirement
      * - too_much_slippage: the price moved past the order's slippage limit
@@ -68,6 +68,11 @@ export type PerpsOrderFailedSchema = {
      * - self_trade: the order would have matched the account's own order
      * - expired: the order expired before it filled
      * - invalid_balance: the account balance did not allow the order
+     * - post_only: the order was post-only and would have filled at once (the apps send no post-only orders)
+     * - reduce_only: the order was reduce-only and would have increased the position (an order that opens a position is not reduce-only)
+     * - oco: the venue cancelled it as one order of a one-cancels-other pair (not expected here: the apps report only the order that opens a position)
+     * - child: the venue cancelled it as a child of another order (not expected here: the apps report only the order that opens a position)
+     * - liquidation: the venue cancelled it when it liquidated the account
      * - canceled: the order was cancelled and the Perps service gives no reason
      *
      * With any stage:
@@ -75,7 +80,7 @@ export type PerpsOrderFailedSchema = {
      * - other: a reason not listed here
      *
      */
-    error_type: 'price_changed' | 'insufficient_margin' | 'liquidation_risk' | 'invalid_amount' | 'market_unavailable' | 'operation_in_progress' | 'network_error' | 'service_unavailable' | 'signing_failed' | 'activation_failed' | 'insufficient_funds' | 'resign_required' | 'integrator_not_approved' | 'account_blocked' | 'trading_paused' | 'invalid_transaction' | 'no_ro_token' | 'lighter_rejected' | 'margin_not_allowed' | 'too_much_slippage' | 'not_enough_liquidity' | 'position_not_allowed' | 'self_trade' | 'expired' | 'invalid_balance' | 'canceled' | 'other';
+    error_type: 'price_changed' | 'insufficient_margin' | 'liquidation_risk' | 'invalid_amount' | 'market_unavailable' | 'operation_in_progress' | 'network_error' | 'service_unavailable' | 'signing_failed' | 'activation_failed' | 'insufficient_funds' | 'resign_required' | 'integrator_not_approved' | 'account_blocked' | 'trading_paused' | 'invalid_transaction' | 'no_ro_token' | 'lighter_rejected' | 'margin_not_allowed' | 'too_much_slippage' | 'not_enough_liquidity' | 'position_not_allowed' | 'self_trade' | 'expired' | 'invalid_balance' | 'post_only' | 'reduce_only' | 'oco' | 'child' | 'liquidation' | 'canceled' | 'other';
     /**
      * With stage = venue, how much of the order filled before the cancel:
      *

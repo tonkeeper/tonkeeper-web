@@ -1,6 +1,6 @@
 import { BaseApp, IAppSdk } from '@tonkeeper/core/dist/AppSdk';
 import copyToClipboard from 'copy-to-clipboard';
-import browser from 'webextension-polyfill';
+import browser, { Manifest } from 'webextension-polyfill';
 import { ExtensionStorage } from './storage';
 import { checkForError } from './utils';
 import { isValidUrlProtocol } from '@tonkeeper/core/dist/utils/common';
@@ -8,9 +8,28 @@ import { atom, mapAtom, ReadonlyAtom } from '@tonkeeper/core/dist/entries/atom';
 import { AppRoute } from '@tonkeeper/uikit/dist/libs/routes';
 import { addWalletMethod, AddWalletMethod } from '@tonkeeper/core/dist/entries/wallet';
 import { customConfirm } from '@tonkeeper/uikit/dist/components/modals/CustomConfirmControlled';
+import { createBrowserWebPush } from '@tonkeeper/core/dist/service/webPushBrowser';
+import { takePushClick } from './pushClickStore';
 
 export const extensionType: 'Chrome' | 'FireFox' | string | undefined =
     process.env.REACT_APP_EXTENSION_TYPE;
+
+const NOTIFICATIONS = { permissions: ['notifications'] as Manifest.OptionalPermission[] };
+
+/** The background service worker receives the pushes; Firefox's MV2 background page cannot. */
+const isWalletPushSupported = () =>
+    extensionType === 'Chrome' &&
+    !!__FIREBASE_VAPID_KEY__ &&
+    'serviceWorker' in navigator &&
+    'PushManager' in window;
+
+const extensionWorker = async () => {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) {
+        throw new Error('Extension service worker is not registered');
+    }
+    return registration;
+};
 
 export class ExtensionAppSdk extends BaseApp implements IAppSdk {
     constructor() {
@@ -73,6 +92,19 @@ export class ExtensionAppSdk extends BaseApp implements IAppSdk {
     addWalletPage = new AddWalletPageManage();
 
     confirm = customConfirm;
+
+    walletNotifications = isWalletPushSupported()
+        ? createBrowserWebPush({
+              storage: this.storage,
+              vapidKey: __FIREBASE_VAPID_KEY__,
+              icon: '/logo-128x128.png',
+              registration: extensionWorker,
+              // Optional, so that an update does not ask every user for a new permission.
+              requestPermission: () => browser.permissions.request(NOTIFICATIONS),
+              permissionGranted: () => browser.permissions.contains(NOTIFICATIONS),
+              takeSavedClick: takePushClick
+          })
+        : undefined;
 }
 
 class AddWalletPageManage {

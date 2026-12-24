@@ -16,6 +16,8 @@ const updateFireFoxManifest = (builder: ExtensionBuilder) => {
     };
 
     manifestFFData.permissions = ['storage', 'unlimitedStorage', 'clipboardWrite', 'activeTab'];
+    // Wallet notifications need a push service worker, which an MV2 background page is not.
+    delete manifestFFData.optional_permissions;
     manifestFFData.host_permissions = ['<all_urls>'];
 
     manifestFFData.browser_specific_settings = {

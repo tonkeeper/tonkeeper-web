@@ -29,6 +29,9 @@ import type { UrlSchema } from './UrlSchema';
  * starts (an inline amount error, an insufficient-funds sheet) has only
  * this event.
  *
+ * The deposit flow is the exception: `deposit_error` replaces this event
+ * there. Send `deposit_error`, not both.
+ *
  */
 export type ErrorShownSchema = {
     eventName: string;

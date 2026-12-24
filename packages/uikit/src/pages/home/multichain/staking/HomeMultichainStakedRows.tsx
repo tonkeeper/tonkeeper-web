@@ -109,10 +109,11 @@ export const useHomeStakedRows = (): {
         return resolved;
     }, [stakedWithInfo.data, pools.data, jettons.data, fiat, tonPrice]);
 
-    // A query that failed counts as settled: the portfolio must not stay
-    // masked forever because staking is unreachable.
-    const settled = (query: { data: unknown; isError: boolean }) =>
-        query.data !== undefined || query.isError;
+    // The first failure counts as settled, without waiting for the retries: the
+    // portfolio must not stay masked because staking is unreachable. Rows that
+    // a retry brings are added to the list then.
+    const settled = (query: { isFetched: boolean; data: unknown; failureCount: number }) =>
+        query.data !== undefined || query.isFetched || query.failureCount > 0;
 
     const isLoading =
         stakingEnabled &&

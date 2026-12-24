@@ -21,6 +21,7 @@
         "128": "logo-128x128.png"
     },
     "permissions": ["proxy", "storage", "unlimitedStorage", "clipboardWrite", "sidePanel"],
+    "optional_permissions": ["notifications"],
     "background": {
         "service_worker": "background.js"
     },

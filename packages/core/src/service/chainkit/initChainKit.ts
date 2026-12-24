@@ -1,6 +1,6 @@
 import { IStorage } from '../../Storage';
 import { setChainKitSessionTokenProvider } from './chainKitClient';
-import { DeviceAuthConfig, DeviceAuthService } from './deviceAuthService';
+import { DeviceAuthConfig, DeviceAuthService, DeviceSession } from './deviceAuthService';
 import { setMultichainAuthSession } from './multichainApiAuth';
 import { NodesManifestService } from './nodesManifestService';
 
@@ -14,11 +14,17 @@ import { NodesManifestService } from './nodesManifestService';
  * Call once, right after the shell constructs its `AppSdk`, before
  * anything can touch a chain-kit mediator.
  */
-export const initChainKit = (storage: IStorage, config: DeviceAuthConfig): NodesManifestService => {
-    const auth = new DeviceAuthService(storage, config);
-    setChainKitSessionTokenProvider(auth);
-    setMultichainAuthSession(auth);
-    const nodesManifest = new NodesManifestService(storage, auth);
+export const initChainKit = (storage: IStorage, config: DeviceAuthConfig): NodesManifestService =>
+    initChainKitWithSession(storage, new DeviceAuthService(storage, config));
+
+/** {@link initChainKit} for a shell whose device session lives in another process. */
+export const initChainKitWithSession = (
+    storage: IStorage,
+    session: DeviceSession
+): NodesManifestService => {
+    setChainKitSessionTokenProvider(session);
+    setMultichainAuthSession(session);
+    const nodesManifest = new NodesManifestService(storage, session);
     nodesManifest.start();
     return nodesManifest;
 };

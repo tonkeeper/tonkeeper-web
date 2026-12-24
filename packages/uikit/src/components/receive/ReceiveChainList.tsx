@@ -13,6 +13,7 @@ import { RECEIVE_CHAINS, ReceiveChain } from './receiveChains';
 
 interface ReceiveChainListProps {
     onSelect: (chain: ReceiveChain, address: string) => void;
+    onCopy?: (chain: ReceiveChain) => void;
 }
 
 export interface ReceiveRow {
@@ -46,7 +47,7 @@ export const useReceiveRows = (): ReceiveRow[] => {
     });
 };
 
-export const ReceiveChainList: FC<ReceiveChainListProps> = ({ onSelect }) => {
+export const ReceiveChainList: FC<ReceiveChainListProps> = ({ onSelect, onCopy }) => {
     const { t } = useTranslation();
     const sdk = useAppSdk();
     const rows = useReceiveRows();
@@ -105,15 +106,16 @@ export const ReceiveChainList: FC<ReceiveChainListProps> = ({ onSelect }) => {
                     <button
                         type="button"
                         aria-label={t('Copy_address')}
-                        onClick={() =>
+                        onClick={() => {
+                            onCopy?.(chain);
                             sdk.copyToClipboard(
                                 address,
                                 t('receive_address_copied', {
                                     chain: chain.displayName,
                                     address: toShortValue(address)
                                 })
-                            )
-                        }
+                            );
+                        }}
                         className="-my-3.5 flex h-14 w-7 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent text-textPrimary transition-colors hover:text-textSecondary"
                     >
                         <IcCopy16 width={20} height={20} className="h-5 w-5" />

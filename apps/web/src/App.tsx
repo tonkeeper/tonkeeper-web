@@ -57,6 +57,8 @@ import { MIGRATE_ROUTE } from './migration/config';
 import { MigrateRoute } from './migration/MigrateRoute';
 import { OldOriginCheck } from './migration/OldOriginCheck';
 import { OldOriginEntry } from './migration/OldOriginEntry';
+import { WalletPushClickSubscription } from '@tonkeeper/uikit/dist/components/walletNotifications/WalletPushClickSubscription';
+import { useWalletNotificationsSync } from '@tonkeeper/uikit/dist/state/walletNotifications';
 
 const QrScanner = React.lazy(() => import('@tonkeeper/uikit/dist/components/QrScanner'));
 const DesktopView = React.lazy(() => import('./AppDesktop'));
@@ -195,7 +197,7 @@ const Loader: FC = () => {
     useAppHeight();
 
     const { data: tracker } = useAnalytics(
-        activeAccount || undefined,
+        activeAccount,
         accounts,
         sdk.version,
         serverConfig?.mainnetConfig
@@ -258,9 +260,16 @@ const Loader: FC = () => {
                 </Suspense>
                 <ModalsRoot />
                 <ProTrialTelegramReturn />
+                <WalletNotificationsSync />
+                {activeAccount && !lock && <WalletPushClickSubscription />}
             </CryptoStrategyInstaller>
         </AppContext.Provider>
     );
+};
+
+const WalletNotificationsSync: FC = () => {
+    useWalletNotificationsSync();
+    return null;
 };
 
 const Content: FC<{

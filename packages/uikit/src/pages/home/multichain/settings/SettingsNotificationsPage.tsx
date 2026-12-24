@@ -20,6 +20,7 @@ import {
 } from '../../../../state/wallet';
 import { SettingsListCell, SettingsListGroup } from './SettingsList';
 import { SettingsPageLayout } from './SettingsPageLayout';
+import { WalletNotificationsSettingsPage } from './WalletNotificationsSettingsPage';
 
 const useSubscribed = () => {
     const sdk = useAppSdk();
@@ -94,6 +95,14 @@ export const SettingsNotificationsView: FC<{
 };
 
 export const SettingsNotificationsPage: FC<{ compact?: boolean }> = ({ compact = false }) => {
+    const sdk = useAppSdk();
+    if (sdk.walletNotifications) {
+        return <WalletNotificationsSettingsPage compact={compact} />;
+    }
+    return <TonNotificationsSettingsPage compact={compact} />;
+};
+
+const TonNotificationsSettingsPage: FC<{ compact?: boolean }> = ({ compact = false }) => {
     const { t } = useTranslation();
     const sdk = useAppSdk();
     const navigate = useNavigate();

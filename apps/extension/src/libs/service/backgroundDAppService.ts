@@ -100,7 +100,7 @@ const handleDAppMessage = async (message: DAppMessage): Promise<unknown> => {
             return 'pong';
         }
         case 'tonConnect_connect': {
-            return tonConnectRequest(message.id, origin, message.params[0] as ConnectRequest);
+            return tonConnectRequest(origin, message.params[0] as ConnectRequest);
         }
         case 'tonConnect_reconnect': {
             return tonConnectReConnect(origin);
@@ -110,18 +110,13 @@ const handleDAppMessage = async (message: DAppMessage): Promise<unknown> => {
         }
         case 'tonConnect_sendTransaction': {
             return tonConnectTransaction(
-                message.id,
                 origin,
                 message.params[0] as TonConnectTransactionPayload,
                 message.params[1] as TonConnectAccount | undefined
             );
         }
         case 'tonConnect_signData': {
-            return tonConnectSignData(
-                message.id,
-                origin,
-                message.params[0] as SignDataRequestPayload
-            );
+            return tonConnectSignData(origin, message.params[0] as SignDataRequestPayload);
         }
         case 'tonapi_request': {
             const isConnected = await isDappConnectedToExtension(origin);
@@ -149,13 +144,7 @@ const handleDAppMessage = async (message: DAppMessage): Promise<unknown> => {
         }
         default:
             if (isEvmMethod(message.method)) {
-                return handleEvmRequest(
-                    message.id,
-                    origin,
-                    message.method,
-                    message.params,
-                    message.pageMeta
-                );
+                return handleEvmRequest(origin, message.method, message.params, message.pageMeta);
             }
             throw new TonConnectError(
                 `Method "${message.method}" not implemented`,

@@ -2,6 +2,12 @@ type PendingUpdate =
     | { kind: 'restart'; version: string }
     | { kind: 'download'; version: string; url: string };
 
+interface WalletPushClick {
+    pushId: string;
+    walletId?: string;
+    deeplink?: string;
+}
+
 interface BackgroundApi {
     platform: () => string;
     arch: () => string;
@@ -14,6 +20,7 @@ interface BackgroundApi {
     onTonConnectDisconnect: (callback: (value: AccountConnection) => void) => void;
     onRefresh: (callback: () => void) => void;
     onUpdateState: (callback: (value: PendingUpdate | null) => void) => () => void;
+    onWalletPushClick: (callback: (click: WalletPushClick) => void) => () => void;
 }
 
 declare global {

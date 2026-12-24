@@ -3,13 +3,19 @@ import BigNumber from 'bignumber.js';
 
 import {
     perpsAmountClosedState,
+    perpsCanReachMinimum,
     perpsDepositPaymentErrorType,
     perpsPaymentBackendCode,
     PerpsDepositSourceScreen
 } from '@tonkeeper/core/dist/analytics/perps';
 import { FiatCurrencies } from '@tonkeeper/core/dist/entries/fiat';
+import { NotEnoughBatteryBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBatteryBalanceError';
 import { UserCancelledError } from '@tonkeeper/core/dist/errors/UserCancelledError';
+import { isSameAssetId } from '@tonkeeper/core/dist/service/chainkit/multichainSwapService';
+import { EvmFeeMethod, evmFeeKey } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessFees';
+import { EvmGaslessError } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessRelayer';
 import { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
+import { perpsRelayedMaxUnits } from '@tonkeeper/core/dist/service/perps/funding/perpsDepositFeeMethod';
 import { PerpsDepositRegistrationError } from '@tonkeeper/core/dist/service/perps/funding/perpsDepositRegistrar';
 import {
     PerpsConfirmedTerms,
@@ -23,8 +29,12 @@ import {
 } from '@tonkeeper/core/dist/service/perps/funding/perpsDepositService';
 import { runPerpsOneTapPayment } from '@tonkeeper/core/dist/service/perps/funding/perpsOneTapPayment';
 import { PerpsKeyRegistration } from '@tonkeeper/core/dist/service/perps/funding/perpsKeyRegistration';
-import { PERPS_USDC_DECIMALS } from '@tonkeeper/core/dist/service/perps/funding/perpsFundingAmount';
 import {
+    PERPS_GATEWAY_MINIMUM_USDC_UNITS,
+    PERPS_USDC_DECIMALS
+} from '@tonkeeper/core/dist/service/perps/funding/perpsFundingAmount';
+import {
+    fundingCoinDecimals,
     fundingCoinSymbol,
     parsePerpsFundingAssetId,
     PERPS_USDC_ETHEREUM_ASSET_ID
@@ -34,11 +44,14 @@ import { PerpsApiError } from '@tonkeeper/core/dist/service/perps/perpsApi';
 import { formatPerpsUsd } from '@tonkeeper/core/dist/service/perps/perpsFormat';
 
 import { ConfirmActionResult } from '../../../../../components/shared/ConfirmActionResult';
+import { useEvmFeeMethodView } from '../../../../../components/transfer/multichain/useEvmFeeMethodView';
+import { SendFeeMethodSheet } from '../../../../../components/transfer/multichain/SendFeeMethodSheet';
 import {
     useLeaveForAddFunds,
     useNativeAsset
 } from '../../../../../components/transfer/multichain/SendConfirmShell';
 import {
+    PerpsBalanceRowState,
     perpsDollarPrice,
     perpsUsdValue,
     usePerpsAnalytics,
@@ -53,18 +66,23 @@ import { useDebouncedValue } from '../../../../../hooks/useDebouncedValue';
 import { useIsOnline } from '../../../../../hooks/useIsOnline';
 import { useUserFiat } from '../../../../../state/fiat';
 import { useMultichainWalletAssets } from '../../../../../state/multichain/useMultichainWalletAssets';
+import { usePerpsDepositFeeMethods } from '../../../../../state/perps/usePerpsDepositFeeMethods';
 import { perpsAvailableBalance, usePerpsAccount } from '../../../../../state/perps/usePerpsAccount';
 import {
     PerpsDepositQuoteState,
+    PerpsTapSeed,
     usePayPerpsDeposit,
     usePerpsDepositKeyRegistration,
     usePerpsDepositMaxAmount,
     usePerpsDepositReview,
     usePerpsDepositReviewer,
-    usePerpsDepositSources
+    usePerpsDepositSources,
+    usePerpsTapSeed
 } from '../../../../../state/perps/usePerpsDeposit';
 import { usePerpsRegionRestricted } from '../../../../../state/perps/usePerpsEnabled';
 import { useLeaveForPerpsRegionSheet } from '../../../../../state/perps/perpsRegionSheet';
+import { BatteryModal } from '../../battery/BatteryModal';
+import { PerpsFeeMethodRow } from '../PerpsFeeMethodRow';
 import { PerpsFundingDetailsSheet } from '../PerpsFundingDetailsSheet';
 import { PerpsFundingFeeLine } from '../PerpsFundingForm';
 import { PerpsUnknownFeeAlert } from '../PerpsUnknownFeeAlert';
@@ -72,7 +90,7 @@ import { PerpsPriceChangedAlert } from '../PerpsPriceChangedAlert';
 import { PerpsDepositAsset } from './PerpsDepositAssetCell';
 import { PerpsDepositAssetSheet } from './PerpsDepositAssetSheet';
 import { PerpsDepositForm } from './PerpsDepositForm';
-import { perpsDepositFeeText, withRequote } from './perpsDepositFee';
+import { perpsDepositFeeText, perpsRelayedFeeText, withRequote } from './perpsDepositFee';
 import { perpsDepositRefusalText } from './perpsDepositText';
 
 const CLOSE_AFTER_DONE_MS = 1800;
@@ -110,11 +128,23 @@ const isListable = (asset: MultichainWalletAsset): boolean => {
 const usdOfUnits = (units: bigint) =>
     new BigNumber(units.toString()).shiftedBy(-PERPS_USDC_DECIMALS);
 
+const ONE_CENT_UNITS = 10n ** BigInt(PERPS_USDC_DECIMALS - 2);
+
+const creditReadsSame = (shown: bigint, next: bigint): boolean =>
+    shown - next < ONE_CENT_UNITS &&
+    formatPerpsUsd(usdOfUnits(shown)) === formatPerpsUsd(usdOfUnits(next));
+
 const isCancelled = (error: unknown) =>
     error instanceof UserCancelledError || (error as Error)?.message === 'Cancel auth request';
 
 const paymentErrorText = (error: unknown, feeSymbol: string, t: Translate): string => {
     if (isCancelled(error)) return t('transaction_cancelled');
+    if (error instanceof NotEnoughBatteryBalanceError) {
+        return t('confirm_error_insufficient_battery_balance');
+    }
+    if (error instanceof EvmGaslessError && error.kind === 'repriced') {
+        return t('send_fee_changed', { fee: error.reason });
+    }
     const kind =
         error instanceof PerpsDepositServiceError ||
         error instanceof PerpsOperationError ||
@@ -141,8 +171,9 @@ interface Candidate {
     requote?: PerpsDepositRequote;
 }
 
-/** What a payment carries besides the quote: the trading key and the user's agreement to an unpriced fee. */
+/** What a payment carries besides the quote: the tap's seed, the trading key and the user's agreement to an unpriced fee. */
 interface PayContext {
+    seed: PerpsTapSeed;
     registration?: PerpsKeyRegistration;
     feeAccepted: boolean;
 }
@@ -156,13 +187,12 @@ const termsOf = (review: PerpsDepositReview): PerpsConfirmedTerms => ({
     sourceAssetId: review.quote.sourceAsset.raw,
     sourceAmountUnits: review.quote.sourceAmountUnits,
     creditedUnits: review.creditedUnits,
-    networkFeeUnits: review.networkFeeUnits,
-    providerFees: review.providerFees
+    networkFeeUnits: review.networkFeeUnits
 });
 
 /**
  * Whether a new quote may not be paid unseen: another route or provider, or
- * a fee above the one shown. An unknown fee passes only when the shown one
+ * a network fee above the one shown. An unknown fee passes only when the shown one
  * was unknown too and the user accepted that. The credit is left out: a
  * lower one is asked about as a price change.
  */
@@ -190,7 +220,9 @@ export const PerpsDepositFlow: FC<{
     onClose: () => void;
     /** Where the flow was opened from. */
     source: PerpsDepositSourceScreen;
-}> = ({ isOpen, onClose, source }) => {
+    /** The order form's balance row the user left for the top-up. */
+    balanceRowState?: PerpsBalanceRowState;
+}> = ({ isOpen, onClose, source, balanceRowState }) => {
     const { t } = useTranslation();
     const sdk = useAppSdk();
     const { fiat: fiatCode } = useAppContext();
@@ -219,6 +251,9 @@ export const PerpsDepositFlow: FC<{
     const [choosing, setChoosing] = useState(false);
     const [detailsOpen, setDetailsOpen] = useState(false);
     const [amount, setAmount] = useState(() => new BigNumber(0));
+    const [maxed, setMaxed] = useState(false);
+    const maxMethodRef = useRef<{ assetId: string; method: EvmFeeMethod | undefined }>();
+    const [authoriseRequest, setAuthoriseRequest] = useState(0);
     const [registration, setRegistration] = useState<PerpsKeyRegistration>();
     const [sending, setSending] = useState(false);
     const sendingRef = useRef(false);
@@ -227,8 +262,11 @@ export const PerpsDepositFlow: FC<{
     const [replaced, setReplaced] = useState<{ supersedes: PerpsDepositReview; next: Candidate }>();
     const [payRegionRefused, setPayRegionRefused] = useState(false);
     const [askingFee, setAskingFee] = useState(false);
+    const [feeSheetOpen, setFeeSheetOpen] = useState(false);
+    const [batteryOpen, setBatteryOpen] = useState(false);
     const [priceChange, setPriceChange] = useState<{ next: Candidate; shown: bigint }>();
     const keyRegistration = usePerpsDepositKeyRegistration();
+    const startTapSeed = usePerpsTapSeed();
     const leaveForAddFunds = useLeaveForAddFunds(onClose);
 
     const asset = depositSources.isLoading
@@ -254,7 +292,7 @@ export const PerpsDepositFlow: FC<{
     );
     const reviewer = usePerpsDepositReviewer(idleAsset);
     const pay = usePayPerpsDeposit(idleAsset);
-    const maxAmount = usePerpsDepositMaxAmount(asset);
+    const coinMaxAmount = usePerpsDepositMaxAmount(asset);
     const regionRestricted = usePerpsRegionRestricted();
     const fiat = useUserFiat();
     const dollarPrice = perpsDollarPrice(fiat, assets);
@@ -270,7 +308,72 @@ export const PerpsDepositFlow: FC<{
     const review = candidate && shownOf(candidate);
     const network = review?.quote.sourceAsset.network ?? '';
     const feeCoin = useNativeAsset(network);
-    const feeSymbol = network ? fundingCoinSymbol(network) : idleAsset.symbol;
+    const coinSymbol = network ? fundingCoinSymbol(network) : idleAsset.symbol;
+    // The chain's coin pays the fee, and the amount too when it is the
+    // source: a payment the balance does not cover would be signed and then
+    // fail on chain.
+    const coinCoversFee = (target: PerpsDepositReview, feeUnits: bigint | undefined): boolean => {
+        if (feeUnits === undefined) return true;
+        const spendsCoin = target.quote.sourceAsset.tokenAddress === undefined;
+        const required = feeUnits + (spendsCoin ? target.quote.sourceAmountUnits : 0n);
+        return new BigNumber(feeCoin?.balance ?? 0).gte(required.toString());
+    };
+    const coinMethod: EvmFeeMethod | undefined = review && {
+        kind: 'coin',
+        symbol: coinSymbol,
+        decimals: fundingCoinDecimals(review.quote.sourceAsset.network),
+        fee: review.networkFeeUnits ?? 0n,
+        available: review.networkFeeUnits !== undefined || review.feeUnknownUntilApproved,
+        insufficient: !coinCoversFee(review, review.networkFeeUnits)
+    };
+    const feeMethods = usePerpsDepositFeeMethods({
+        review,
+        assetId: idleAsset.assetId,
+        // On MAX the amount follows the fee method, so the token has to cover
+        // the fee and leave at least one unit to send.
+        sourceUnits: maxed
+            ? 1n
+            : BigInt(
+                  quoteAmount
+                      .shiftedBy(idleAsset.decimals)
+                      .integerValue(BigNumber.ROUND_DOWN)
+                      .toFixed(0)
+              ),
+        coin: coinMethod,
+        firstDeposit: keyRegistration.needed || review?.registering !== undefined,
+        enabled: online,
+        authoriseRequest
+    });
+    const feeView = useEvmFeeMethodView(network);
+    const relayedSelected =
+        feeMethods.selected && feeMethods.selected.kind !== 'coin'
+            ? feeMethods.selected
+            : undefined;
+    // MAX itself changes the amount, and the new one has no quote at first, or
+    // is refused. Until a quote names a method again, MAX keeps the last one.
+    if (review && !feeMethods.pending) {
+        maxMethodRef.current = { assetId: idleAsset.assetId, method: relayedSelected };
+    }
+    const maxMethod =
+        maxMethodRef.current?.assetId === idleAsset.assetId
+            ? maxMethodRef.current.method
+            : undefined;
+    const maxAmount = (() => {
+        if (!maxMethod || !asset) return coinMaxAmount;
+        const units = perpsRelayedMaxUnits({
+            balanceUnits: BigInt(
+                asset.balance
+                    .shiftedBy(asset.decimals)
+                    .integerValue(BigNumber.ROUND_DOWN)
+                    .toFixed(0)
+            ),
+            method: maxMethod,
+            paysInSentToken:
+                !!maxMethod.walletAssetId && isSameAssetId(maxMethod.walletAssetId, asset.assetId)
+        });
+        return new BigNumber(units.toString()).shiftedBy(-asset.decimals);
+    })();
+    const feeSymbol = relayedSelected ? relayedSelected.symbol : coinSymbol;
     const settling = typedKey !== settledKey;
     const quote: PerpsDepositQuoteState = !quotable
         ? { kind: 'idle' }
@@ -292,8 +395,18 @@ export const PerpsDepositFlow: FC<{
         asset,
         amount,
         quote,
-        source
+        source,
+        balanceRowState,
+        spendable: maxAmount
     });
+    const spendableUsd = asset && maxAmount && perpsUsdValue(maxAmount, asset.price, dollarPrice);
+    /** The least dollars each source was refused below; the gateway's own is known from the start. */
+    const minimumUsd = useRef<Record<string, string>>({
+        [PERPS_USDC_ETHEREUM_ASSET_ID]: usdOfUnits(PERPS_GATEWAY_MINIMUM_USDC_UNITS).toFixed()
+    });
+    if (asset && quote.kind === 'refused' && quote.refusal.kind === 'belowMinimum') {
+        minimumUsd.current[asset.assetId.toLowerCase()] = quote.refusal.usd;
+    }
     const reportClosed = usePerpsDepositClosedReport('amount', asset?.assetId ?? '');
     useLeaveForPerpsRegionSheet(
         regionRestricted
@@ -306,27 +419,29 @@ export const PerpsDepositFlow: FC<{
         onClose
     );
 
-    // The chain's coin pays the fee, and the amount too when it is the
-    // source: a payment the balance does not cover would be signed and then
-    // fail on chain.
-    const coversFee = (target: PerpsDepositReview, feeUnits: bigint | undefined): boolean => {
-        if (feeUnits === undefined) return true;
-        const spendsCoin = target.quote.sourceAsset.tokenAddress === undefined;
-        const required = feeUnits + (spendsCoin ? target.quote.sourceAmountUnits : 0n);
-        return new BigNumber(feeCoin?.balance ?? 0).gte(required.toString());
-    };
-    const feeShortage = review !== undefined && !coversFee(review, review.networkFeeUnits);
-    const feeUnknown = review !== undefined && review.networkFeeUnits === undefined;
+    // Battery or a token is checked by the relayer, which refuses a fee it
+    // cannot take.
+    const coversFee = (target: PerpsDepositReview, feeUnits: bigint | undefined): boolean =>
+        relayedSelected !== undefined || coinCoversFee(target, feeUnits);
+    const feeShortage =
+        review !== undefined &&
+        (relayedSelected
+            ? relayedSelected.insufficient
+            : !coinCoversFee(review, review.networkFeeUnits));
+    const feeUnknown =
+        review !== undefined && review.networkFeeUnits === undefined && !relayedSelected;
     const feeBlocked = feeUnknown && !review.feeUnknownUntilApproved;
-    usePerpsDepositFailedReport('amount', feeShortage ? 'insufficient_network_fee' : undefined, {
-        assetId: idleAsset.assetId,
-        balanceUsd: perpsUsdValue(
-            idleAsset.balance,
-            idleAsset.price,
-            dollarPrice ?? new BigNumber(NaN)
-        ),
-        amountUsd: perpsUsdValue(amount, idleAsset.price, dollarPrice ?? new BigNumber(NaN))
-    });
+    const coinMissing = new BigNumber(feeCoin?.balance ?? 0).lte(0);
+    usePerpsDepositFailedReport(
+        'amount',
+        feeShortage && !feeMethods.pending ? 'insufficient_network_fee' : undefined,
+        {
+            feeOffers: feeMethods.offers,
+            assetId: idleAsset.assetId,
+            spendableUsd,
+            amountUsd: perpsUsdValue(amount, idleAsset.price, dollarPrice ?? new BigNumber(NaN))
+        }
+    );
 
     useEffect(() => {
         if (!paid) return undefined;
@@ -354,6 +469,10 @@ export const PerpsDepositFlow: FC<{
                 amount.gt(0),
                 amountError(amount) !== undefined,
                 quote.kind === 'ready'
+            ),
+            perpsCanReachMinimum(
+                spendableUsd,
+                asset && minimumUsd.current[asset.assetId.toLowerCase()]
             )
         );
         onClose();
@@ -371,7 +490,8 @@ export const PerpsDepositFlow: FC<{
         if (errorType) {
             void analytics.depositFailed('confirm', errorType, {
                 assetId: asset.assetId,
-                backendCode: perpsPaymentBackendCode(error)
+                backendCode: perpsPaymentBackendCode(error),
+                feeOffers: feeMethods.offers
             });
         }
         setPayError(paymentErrorText(error, feeSymbol, t));
@@ -405,8 +525,10 @@ export const PerpsDepositFlow: FC<{
             pay: current =>
                 pay.mutateAsync({
                     review: current.review,
+                    seed: context.seed,
                     acceptUnknownFee: context.feeAccepted && current.review.feeUnknownUntilApproved,
                     shownRequote: current.requote?.quote,
+                    relayedFee: relayedSelected,
                     validateNetworkFee: feeUnits => {
                         if (!coversFee(shownOf(current), feeUnits)) {
                             throw new PerpsDepositServiceError('insufficientNetworkFee');
@@ -428,7 +550,8 @@ export const PerpsDepositFlow: FC<{
                 return !coversFee(nextShown, nextShown.networkFeeUnits);
             },
             feeUnknown: next => shownOf(next).feeUnknownUntilApproved,
-            costsMore: next => costsMore(baseline, shownOf(next), context.feeAccepted)
+            costsMore: next => costsMore(baseline, shownOf(next), context.feeAccepted),
+            readsSame: next => creditReadsSame(baseline.creditedUnits, shownOf(next).creditedUnits)
         });
         switch (result.kind) {
             case 'paid':
@@ -457,6 +580,10 @@ export const PerpsDepositFlow: FC<{
 
     const tap = async (typed: BigNumber, feeAccepted = false) => {
         if (!candidate || sendingRef.current) return;
+        if (feeMethods.selected?.kind === 'battery' && feeMethods.batteryNeedsAuth) {
+            setAuthoriseRequest(n => n + 1);
+            return;
+        }
         if (!feeAccepted && shownOf(candidate).feeUnknownUntilApproved) {
             setAskingFee(true);
             return;
@@ -467,14 +594,15 @@ export const PerpsDepositFlow: FC<{
         setPriceChange(undefined);
         const baseline = shownOf(candidate);
         void reports.continueClicked(asset, typed);
+        const seed = startTapSeed();
         try {
             let target = candidate;
-            const context: PayContext = { registration, feeAccepted };
+            const context: PayContext = { seed, registration, feeAccepted };
             // A first deposit registers the trading key, so the quote has to name it.
             if (keyRegistration.needed && !registration) {
                 let registered: PerpsKeyRegistration;
                 try {
-                    registered = await keyRegistration.ensure();
+                    registered = await keyRegistration.ensure(seed);
                 } catch {
                     return;
                 }
@@ -494,7 +622,8 @@ export const PerpsDepositFlow: FC<{
                     nextCreditUnits: next.creditedUnits,
                     feeMethodChanged: false,
                     needsTopUp: !coversFee(next, next.networkFeeUnits),
-                    costsMore: costsMore(baseline, next, feeAccepted)
+                    costsMore: costsMore(baseline, next, feeAccepted),
+                    readsSame: creditReadsSame(baseline.creditedUnits, next.creditedUnits)
                 });
                 if (decision === 'askPriceChanged') {
                     setPriceChange({ next: target, shown: baseline.creditedUnits });
@@ -507,6 +636,7 @@ export const PerpsDepositFlow: FC<{
             }
             await payCandidate(target, baseline, candidate.review, context);
         } finally {
+            seed.close();
             sendingRef.current = false;
             setSending(false);
         }
@@ -522,25 +652,31 @@ export const PerpsDepositFlow: FC<{
         }
         sendingRef.current = true;
         setSending(true);
+        const seed = startTapSeed();
         try {
             await payCandidate(next, shownOf(next), candidate.review, {
+                seed,
                 registration,
                 feeAccepted: false
             });
         } finally {
+            seed.close();
             sendingRef.current = false;
             setSending(false);
         }
     };
 
     const dollars = (units: bigint) => formatPerpsUsd(usdOfUnits(units));
+    const relayedFeeAmount = relayedSelected ? feeView.partsOf(relayedSelected).amount : undefined;
     const feeText =
         review &&
-        perpsDepositFeeText(
-            review,
-            fiatCode === FiatCurrencies.USD ? feeCoin?.price : undefined,
-            t
-        );
+        (relayedFeeAmount
+            ? perpsRelayedFeeText(review, relayedFeeAmount, t)
+            : perpsDepositFeeText(
+                  review,
+                  fiatCode === FiatCurrencies.USD ? feeCoin?.price : undefined,
+                  t
+              ));
     const credited = review ? usdOfUnits(review.creditedUnits) : undefined;
     const rate =
         credited && quoteAmount.gt(0)
@@ -550,16 +686,24 @@ export const PerpsDepositFlow: FC<{
     const noQuoteText = t('perps_form_no_quote');
     const fee: PerpsFundingFeeLine = !online
         ? { kind: 'message', text: t('perps_error_offline'), tone: 'error' }
-        : quote.kind === 'loading'
+        : quote.kind === 'loading' || (quote.kind === 'ready' && feeMethods.pending)
         ? { kind: 'loading' }
         : quote.kind === 'refused' && perpsDepositRefusalText(quote.refusal, t) === undefined
         ? { kind: 'message', text: noQuoteText, tone: 'error' }
         : feeBlocked
-        ? { kind: 'message', text: noQuoteText, tone: 'error' }
+        ? {
+              kind: 'message',
+              text: coinMissing
+                  ? t('multichain_swap_insufficient_fee_token', { symbol: coinSymbol })
+                  : noQuoteText,
+              tone: 'error'
+          }
         : feeShortage
         ? {
               kind: 'message',
-              text: t('multichain_swap_insufficient_fee_token', { symbol: feeSymbol }),
+              text: relayedSelected
+                  ? t('send_screen_steps_amount_insufficient_balance')
+                  : t('multichain_swap_insufficient_fee_token', { symbol: feeSymbol }),
               tone: 'error'
           }
         : feeUnknown
@@ -571,10 +715,41 @@ export const PerpsDepositFlow: FC<{
           }
         : { kind: 'hidden' };
 
+    const feeOptions = feeMethods.methods.map(method => {
+        const unavailableCoin = method.kind === 'coin' && !method.available;
+        const parts = feeView.partsOf(method);
+        const topUp = method.insufficient || unavailableCoin ? feeView.topUpOf(method) : undefined;
+        return {
+            key: evmFeeKey(method),
+            icon: feeView.iconOf(method),
+            title: feeView.titleOf(method),
+            subtitle: unavailableCoin
+                ? t('send_fee_unavailable')
+                : parts.fiatText
+                ? `≈ ${parts.fiatText} (${parts.amount})`
+                : `≈ ${parts.amount}`,
+            disabled: method.insufficient || !method.available,
+            action:
+                topUp === 'battery'
+                    ? {
+                          label: t('battery_recharge_by_crypto_title'),
+                          onClick: () => setBatteryOpen(true)
+                      }
+                    : topUp
+                    ? {
+                          label: t('wallet_add_funds'),
+                          onClick: () => leaveForAddFunds(topUp.assetId)
+                      }
+                    : undefined
+        };
+    });
+    const canPickFee = feeMethods.methods.length > 1 || !!feeMethods.selected?.insufficient;
+
     const payable =
         online &&
         quote.kind === 'ready' &&
         !sending &&
+        !feeMethods.pending &&
         !feeShortage &&
         !feeBlocked &&
         candidate !== undefined;
@@ -588,8 +763,9 @@ export const PerpsDepositFlow: FC<{
                 asset={asset}
                 maxAmount={maxAmount}
                 amountError={amountError}
-                onAmountChange={next => {
+                onAmountChange={(next, isMax) => {
                     setAmount(next);
+                    setMaxed(isMax);
                     setPayError(undefined);
                     setReplaced(undefined);
                 }}
@@ -600,6 +776,19 @@ export const PerpsDepositFlow: FC<{
                 perpsBalance={formatPerpsUsd(perpsAvailableBalance(perpsAccount) ?? 0)}
                 fee={fee}
                 onFeeClick={() => setDetailsOpen(true)}
+                feeMethod={
+                    canPickFee && feeMethods.selected ? (
+                        <PerpsFeeMethodRow
+                            title={feeView.titleOf(feeMethods.selected)}
+                            disabled={sending}
+                            onClick={() => {
+                                feeMethods.refetch();
+                                setAuthoriseRequest(n => n + 1);
+                                setFeeSheetOpen(true);
+                            }}
+                        />
+                    ) : undefined
+                }
                 payable={payable}
                 sending={sending}
                 sendError={payError}
@@ -616,8 +805,27 @@ export const PerpsDepositFlow: FC<{
                 onSelect={next => {
                     setSelectedId(next.assetId);
                     setAmount(new BigNumber(0));
+                    setMaxed(false);
                     setChoosing(false);
                 }}
+            />
+            <SendFeeMethodSheet
+                isOpen={isOpen && feeSheetOpen}
+                onClose={() => setFeeSheetOpen(false)}
+                options={feeOptions}
+                selected={feeMethods.selectedKey}
+                onSelect={key => {
+                    feeMethods.select(key);
+                    setPayError(undefined);
+                    setReplaced(undefined);
+                }}
+            />
+            <BatteryModal
+                isOpen={isOpen && batteryOpen}
+                onClose={() => setBatteryOpen(false)}
+                afterClose={feeMethods.refetch}
+                from="wallet"
+                layered
             />
             <PerpsFundingDetailsSheet
                 isOpen={isOpen && detailsOpen && review !== undefined}

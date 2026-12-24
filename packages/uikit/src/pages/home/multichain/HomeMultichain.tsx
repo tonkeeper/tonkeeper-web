@@ -6,6 +6,7 @@ import { eqAddresses } from '@tonkeeper/core/dist/utils/address';
 
 import { SkeletonScope, useSkeletonMask } from '../../../primitives';
 import { cn } from '../../../libs/css';
+import { useTrackAssetsTimeout } from '../../../hooks/analytics/assets-timeout';
 import { useAppContext } from '../../../hooks/appContext';
 import { formatFiatCurrency } from '../../../hooks/balance';
 import { useMultichainWalletAssets } from '../../../state/multichain/useMultichainWalletAssets';
@@ -30,6 +31,7 @@ import { PLACEHOLDER_WALLET_ASSETS } from './multichain-placeholders';
 import { ModalCenterError } from '../../../components/shared/ModalCenterState';
 import IcExclamationmarkCircle28 from '../../../icons/components/IcExclamationmarkCircle28';
 import IcSliders16 from '../../../icons/components/IcSliders16';
+import { QuantumReadinessBanner } from './quantum/QuantumReadinessBanner';
 import { HomeBanners } from './HomeBanners';
 import { SwapInProgressPill } from './swap/SwapInProgressPill';
 import { HomePerpsShelf } from './perps/HomePerpsShelf';
@@ -69,7 +71,7 @@ type PortfolioRow =
 export const HomeMultichain: FC<{ compact?: boolean }> = ({ compact = false }) => {
     const { t } = useTranslation();
     const { fiat } = useAppContext();
-    const { data, isError, refetch } = useMultichainWalletAssets();
+    const { data, error, isError, refetch } = useMultichainWalletAssets();
     const { rows: stakedRows, isLoading: isStakedLoading, hasReportedStake } = useHomeStakedRows();
 
     // `view` is for rendering only — never for deciding anything. Anything that
@@ -87,6 +89,7 @@ export const HomeMultichain: FC<{ compact?: boolean }> = ({ compact = false }) =
     // height across the load when they are settled too — otherwise they land
     // after the mask lifts and push the rows below them down.
     const showError = !data && isError;
+    useTrackAssetsTimeout('home', true, showError ? error : undefined);
     const isLoading = (!data && !isError) || isStakedLoading;
     const view = data ?? PLACEHOLDER_WALLET_ASSETS;
     const mask = useSkeletonMask(isLoading);
@@ -201,6 +204,8 @@ export const HomeMultichain: FC<{ compact?: boolean }> = ({ compact = false }) =
                     sits below the block above it, whether or not the setup
                     card is between them. */}
                 <HomeBanners className={compact ? undefined : 'mb-4 mt-3'} />
+
+                <QuantumReadinessBanner className={compact ? undefined : 'mb-4 mt-3'} />
 
                 {/* Joins the page once the portfolio is in, like the natives. */}
                 {!isLoading && <FinishSetupSection className={compact ? undefined : 'mb-1'} />}

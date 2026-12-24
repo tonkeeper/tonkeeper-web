@@ -4,9 +4,12 @@ import {
     SignDataResponse
 } from '@tonkeeper/core/dist/entries/tonConnect';
 import { TonConnectNotification } from '@tonkeeper/uikit/dist/components/connect/TonConnectNotification';
-import { TonTransactionNotification } from '@tonkeeper/uikit/dist/components/connect/TonTransactionNotification';
+import {
+    DappSendState,
+    TonTransactionNotification
+} from '@tonkeeper/uikit/dist/components/connect/TonTransactionNotification';
 import { SignDataNotification } from '@tonkeeper/uikit/dist/components/connect/SignDataNotification';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { extensionBackgroundEvents$, sendBackground } from '../event';
 import { NotificationData } from '../libs/event';
 import { tonConnectTonkeeperAppName } from '@tonkeeper/core/dist/service/tonConnect/connectService';
@@ -40,7 +43,19 @@ const bridgeConnectTransport = (id: number) => (e: ConnectEvent) => {
 };
 
 export const Notifications = () => {
-    const [data, setData] = useState<NotificationData | undefined>(undefined);
+    // The first request is on screen. Others wait only while its send is running:
+    // replacing it would answer the dApp before the result is known.
+    const [requests, setRequests] = useState<NotificationData[]>([]);
+    const data = requests.at(0);
+    const closeRequest = useCallback(
+        (id: number) => setRequests(current => current.filter(request => request.id !== id)),
+        []
+    );
+    // Kept while nothing is shown, so that only a new request remounts its sheet and
+    // drops the result of the previous send.
+    const shownId = useRef<number>();
+    if (data) shownId.current = data.id;
+    const sendState = useRef<{ id: number; state: DappSendState }>();
 
     useEnsureChainKitReady();
     useTrackTonConnectActionRequest(data?.origin);
@@ -63,8 +78,10 @@ export const Notifications = () => {
         handledEvent.current = backgroundEvent;
         extensionBackgroundEvents$.clear();
 
-        if (data) {
-            sendBackground.message('rejectRequest', data.id);
+        const state = data && sendState.current?.id === data.id ? sendState.current.state : 'idle';
+        if (data && state !== 'sending') {
+            sendBackground.message(state === 'failed' ? 'failRequest' : 'rejectRequest', data.id);
+            closeRequest(data.id);
         }
         const newData = backgroundEvent.data;
 
@@ -75,9 +92,9 @@ export const Notifications = () => {
                 processOpenedLink(newData.data.url);
             }
         } else {
-            setData(newData);
+            setRequests(current => [...current, newData]);
         }
-    }, [backgroundEvent, data, interceptTonLinks, processOpenedLink]);
+    }, [backgroundEvent, data, interceptTonLinks, processOpenedLink, closeRequest]);
 
     const { mutateAsync: completeInjectedConnection } = useCompleteInjectedConnection();
 
@@ -107,15 +124,22 @@ export const Notifications = () => {
                         result,
                         sendBridgeResponse: bridgeConnectTransport(data!.id)
                     });
-                    setData(undefined);
+                    closeRequest(data!.id);
                 }}
             />
             <TonConnectRequestAnalyticsProvider value={tonConnectAnalyticsRequest}>
                 <TonTransactionNotification
+                    key={shownId.current}
                     params={data?.kind === 'tonConnectSend' ? data.data : null}
                     walletId={data?.kind === 'tonConnectSend' ? data.walletId : undefined}
                     dappUrl={data?.kind === 'tonConnectSend' ? data.origin : undefined}
-                    handleClose={(payload?: { boc: string; senderChoice: SenderChoice }) => {
+                    onSendStateChange={state => {
+                        if (data) sendState.current = { id: data.id, state };
+                    }}
+                    handleClose={(
+                        payload?: { boc: string; senderChoice: SenderChoice },
+                        failure?: { sendFailed: boolean }
+                    ) => {
                         if (!data) return;
                         if (payload) {
                             sendBackground.message('approveRequest', {
@@ -134,9 +158,12 @@ export const Notifications = () => {
                                 senderChoice: payload.senderChoice
                             });
                         } else {
-                            sendBackground.message('rejectRequest', data.id);
+                            sendBackground.message(
+                                failure?.sendFailed ? 'failRequest' : 'rejectRequest',
+                                data.id
+                            );
                         }
-                        setData(undefined);
+                        closeRequest(data.id);
                     }}
                 />
                 <SignDataNotification
@@ -150,7 +177,7 @@ export const Notifications = () => {
                         } else {
                             sendBackground.message('rejectRequest', data.id);
                         }
-                        setData(undefined);
+                        closeRequest(data.id);
                     }}
                 />
             </TonConnectRequestAnalyticsProvider>
@@ -164,7 +191,7 @@ export const Notifications = () => {
                     } else {
                         sendBackground.message('rejectRequest', data.id);
                     }
-                    setData(undefined);
+                    closeRequest(data.id);
                 }}
             />
             <EvmConnectNotification
@@ -173,12 +200,12 @@ export const Notifications = () => {
                 onApprove={connection => {
                     if (!data) return;
                     sendBackground.message('approveRequest', { id: data.id, payload: connection });
-                    setData(undefined);
+                    closeRequest(data.id);
                 }}
                 onReject={() => {
                     if (!data) return;
                     sendBackground.message('rejectRequest', data.id);
-                    setData(undefined);
+                    closeRequest(data.id);
                 }}
             />
             <EvmSignNotification
@@ -187,15 +214,23 @@ export const Notifications = () => {
                         ? { id: data.id, origin: data.origin, ...data.data }
                         : null
                 }
+                onSending={() => {
+                    if (data) sendState.current = { id: data.id, state: 'sending' };
+                }}
                 onResult={result => {
                     if (!data) return;
                     sendBackground.message('approveRequest', { id: data.id, payload: result });
-                    setData(undefined);
+                    closeRequest(data.id);
                 }}
                 onReject={() => {
                     if (!data) return;
                     sendBackground.message('rejectRequest', data.id);
-                    setData(undefined);
+                    closeRequest(data.id);
+                }}
+                onFail={() => {
+                    if (!data) return;
+                    sendBackground.message('failRequest', data.id);
+                    closeRequest(data.id);
                 }}
             />
         </>

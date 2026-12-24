@@ -5,6 +5,13 @@ import { PerpsApi, toPerpsApiError } from '../perpsApi';
 import { perpsServerClock } from '../trading/perpsServerClock';
 import type { DepositQuoteRequest } from '../../../perpsApiGenerated';
 import { ChainKitNetwork } from '../../chainkit/chainKitClient';
+import { EvmGaslessError } from '../../evm-gasless/evmGaslessRelayer';
+import {
+    PerpsBatteryRelayError,
+    perpsDepositBatteryRoute,
+    PerpsDepositRelayRoute,
+    perpsDepositRelayCalls
+} from './perpsDepositFeeMethod';
 import { checkPerpsDepositTerms } from './perpsDepositTerms';
 import {
     PerpsDepositProviderFees,
@@ -68,6 +75,8 @@ export type PerpsDepositServiceErrorKind =
     | 'journalMismatch'
     /** The node refused the payment: the coin the fee is paid in does not cover it. */
     | 'insufficientNetworkFee'
+    /** The payment cannot go through the relayer: it is not a plain EVM payment, or it is not the quote's own. */
+    | 'relayUnavailable'
     /** The service holds another Ethereum address for this wallet, or another wallet holds this one. */
     | 'bindingRefused';
 
@@ -123,6 +132,8 @@ export interface PerpsDepositReview {
     /** Registers the key on the account: paying signs the preview and asks for the quote it sends. */
     readonly registering?: PerpsKeyRegistrationPreview;
     readonly registration?: PerpsKeyRegistration;
+    /** The sender's wallet of the jetton a TON deposit sends, as it was checked. */
+    readonly tonJettonWallet?: string;
 }
 
 /**
@@ -178,7 +189,8 @@ export const reviewPerpsDeposit = async (
             ...read,
             relayPaymentUnits: checkPerpsDepositTerms(read, {
                 security,
-                keyRegistrationCalldata: registration && keyRegistrationCalldata(registration)
+                keyRegistrationCalldata: registration && keyRegistrationCalldata(registration),
+                tonJettonWallet: input.tonJettonWallet
             })
         };
     }
@@ -217,7 +229,8 @@ export const reviewPerpsDeposit = async (
         // with a key to register waits for Lighter.
         createsAccount: quoted.accountUninitialized === true,
         registering,
-        registration
+        registration,
+        tonJettonWallet: input.tonJettonWallet
     };
 };
 
@@ -262,6 +275,14 @@ export interface PerpsDepositRecording {
     journal: PerpsFundingJournal;
 }
 
+export interface PerpsDepositRelay {
+    /**
+     * Answers the hash of the transaction that went out, when it names one.
+     * Throws {@link PerpsBatteryRelayError} on the Battery path.
+     */
+    send: (route: PerpsDepositRelayRoute) => Promise<{ hash?: string }>;
+}
+
 export interface PerpsDepositPayment extends PerpsDepositRecording {
     walletId: string;
     mnemonic: string[];
@@ -275,6 +296,8 @@ export interface PerpsDepositPayment extends PerpsDepositRecording {
     validateNetworkFee?: (feeUnits: bigint) => Promise<void> | void;
     /** The user accepted a fee that is unknown until the approval is on chain. */
     acceptUnknownFee?: boolean;
+    /** Sends the review's calls through the relayer, which pays the network fee. Unset: the wallet pays. */
+    relayed?: PerpsDepositRelay;
     /** The quote that replaced the reviewed one and is on screen now, if any. */
     shownRequote?: PerpsDepositQuote;
     sourceSymbol: string;
@@ -358,7 +381,8 @@ const registeredQuote = async (
         ...read,
         relayPaymentUnits: checkPerpsDepositTerms(read, {
             security: preview.security,
-            keyRegistrationCalldata: keyRegistrationCalldata(preview.registration)
+            keyRegistrationCalldata: keyRegistrationCalldata(preview.registration),
+            tonJettonWallet: payment.review.tonJettonWallet
         })
     };
     const { review } = payment;
@@ -380,8 +404,7 @@ const registeredQuote = async (
             sourceAssetId: review.quote.sourceAsset.raw,
             sourceAmountUnits: review.quote.sourceAmountUnits,
             creditedUnits: review.creditedUnits,
-            networkFeeUnits: review.networkFeeUnits,
-            providerFees: review.providerFees
+            networkFeeUnits: review.networkFeeUnits
         },
         {
             route: quote.route,
@@ -389,8 +412,7 @@ const registeredQuote = async (
             sourceAssetId: quote.sourceAsset.raw,
             sourceAmountUnits: quote.sourceAmountUnits,
             creditedUnits: quote.depositAmountUnits,
-            networkFeeUnits,
-            providerFees: quote.providerFees
+            networkFeeUnits
         },
         review.feeUnknownUntilApproved &&
             feeUnknownUntilApproved &&
@@ -517,9 +539,100 @@ const persistStep = async (
     await recordDepositBeforeBroadcast(api, journal, proved);
 };
 
+const payloadIdsOf = (payloadsJson: string): string[] => {
+    const payloads: unknown = JSON.parse(payloadsJson);
+    return (Array.isArray(payloads) ? payloads : []).flatMap((payload: { id?: unknown }) =>
+        typeof payload?.id === 'string' ? [payload.id] : []
+    );
+};
+
+/**
+ * Hands the deposit's calls to the relayer in one operation. Each payload gets
+ * a step with no signed bytes, so the deposit is recorded with the backend
+ * before anything goes out and a reload finds it. A refusal before the relayer
+ * broadcast drops the steps again; any other answer leaves them acknowledged,
+ * since the operation may be on chain and is not sent twice.
+ */
+export const sendRelayed = async (
+    payment: PerpsDepositPayment,
+    relayed: PerpsDepositRelay,
+    deposit: PerpsPendingDeposit,
+    registered?: PerpsDepositQuote
+): Promise<void> => {
+    const { review } = payment;
+    // A deposit that registers the key is paid with the quote signed for it.
+    const quote = review.registering ? registered : review.quote;
+    const calls = quote && perpsDepositRelayCalls(quote);
+    const route: PerpsDepositRelayRoute | undefined =
+        quote && (calls ? { kind: 'evm', calls } : perpsDepositBatteryRoute(quote));
+    if (!quote || !route || !journaledDepositMatchesQuote(deposit, quote)) {
+        throw new PerpsDepositServiceError('relayUnavailable', deposit.operationId);
+    }
+    const ids = payloadIdsOf(deposit.transmission.payloadsJson);
+    const mainId = ids[ids.length - 1];
+    const saved = deposit.transmission.steps;
+    if (ids.every(id => saved.find(step => step.payloadId === id)?.acknowledged)) return;
+    if (saved.some(step => step.broadcastAttempted)) {
+        throw new PerpsOperationError('broadcastFailed', 'relayed payment may be out');
+    }
+    const stepOf = (id: string, state: Partial<PerpsSignedStep>): PerpsSignedStep => ({
+        payloadId: id,
+        nonce: '0',
+        data: '0x',
+        acknowledged: false,
+        broadcastAttempted: false,
+        relayed: true,
+        ...state
+    });
+    for (const id of ids) await persistStep(payment, deposit.operationId, stepOf(id, {}));
+    for (const id of ids) {
+        await persistStep(payment, deposit.operationId, stepOf(id, { broadcastAttempted: true }));
+    }
+    let hash: string | undefined;
+    try {
+        ({ hash } = await relayed.send(route));
+    } catch (thrown) {
+        const e = thrown instanceof PerpsBatteryRelayError ? thrown.failure : thrown;
+        const mayHaveSent =
+            thrown instanceof PerpsBatteryRelayError
+                ? thrown.mayHaveBroadcast
+                : e instanceof EvmGaslessError && e.mayHaveBroadcast;
+        if (mayHaveSent) {
+            for (const id of ids) {
+                await persistStep(
+                    payment,
+                    deposit.operationId,
+                    stepOf(id, { broadcastAttempted: true, acknowledged: true })
+                );
+            }
+        } else {
+            await payment.journal.update(deposit.operationId, stored => ({
+                ...stored,
+                transmission: { ...stored.transmission, steps: [] }
+            }));
+        }
+        if (e instanceof EvmGaslessError && e.code === 'insufficient_funds') {
+            throw new PerpsOperationError('insufficientFunds', mainId, e);
+        }
+        throw e;
+    }
+    for (const id of ids) {
+        await persistStep(
+            payment,
+            deposit.operationId,
+            stepOf(id, {
+                broadcastAttempted: true,
+                acknowledged: true,
+                hash: id === mainId ? hash : undefined
+            })
+        );
+    }
+};
+
 const send = async (
     payment: PerpsDepositPayment,
-    deposit: PerpsPendingDeposit
+    deposit: PerpsPendingDeposit,
+    registered?: PerpsDepositQuote
 ): Promise<PerpsDepositOutcome> => {
     const { api, journal } = payment;
     const { operationId, transmission } = deposit;
@@ -527,22 +640,25 @@ const send = async (
     await recordDepositBeforeBroadcast(api, journal, deposit);
     try {
         await perpsServerClock.sync();
-        await sendPerpsOperation({
-            operationId: transmission.operationId,
-            payloadsJson: transmission.payloadsJson,
-            source: transmission.source,
-            mnemonic: payment.mnemonic,
-            intent: {
-                assetId: deposit.sourceAssetId,
-                symbol: deposit.sourceSymbol,
-                decimals: deposit.sourceDecimals,
-                amountUnits: BigInt(deposit.sourceAmountUnits)
-            },
-            expiresAtMs: transmission.expiresAtMs,
-            saved: transmission.steps,
-            persist: step => persistStep(payment, operationId, step),
-            now: () => perpsServerClock.signingNowMs()
-        });
+        if (payment.relayed) {
+            await sendRelayed(payment, payment.relayed, deposit, registered);
+        } else
+            await sendPerpsOperation({
+                operationId: transmission.operationId,
+                payloadsJson: transmission.payloadsJson,
+                source: transmission.source,
+                mnemonic: payment.mnemonic,
+                intent: {
+                    assetId: deposit.sourceAssetId,
+                    symbol: deposit.sourceSymbol,
+                    decimals: deposit.sourceDecimals,
+                    amountUnits: BigInt(deposit.sourceAmountUnits)
+                },
+                expiresAtMs: transmission.expiresAtMs,
+                saved: transmission.steps,
+                persist: step => persistStep(payment, operationId, step),
+                now: () => perpsServerClock.signingNowMs()
+            });
     } catch (e) {
         const current = await journal.deposit(operationId);
         if (!current) throw e;
@@ -584,7 +700,8 @@ const send = async (
 
 const continuePrior = async (
     payment: PerpsDepositPayment,
-    prior: PerpsPendingDeposit
+    prior: PerpsPendingDeposit,
+    registered?: PerpsDepositQuote
 ): Promise<PerpsDepositOutcome> => {
     switch (prior.stage) {
         case 'registrationPending':
@@ -601,7 +718,7 @@ const continuePrior = async (
             throw new PerpsDepositServiceError('registrationRejected', prior.operationId);
         default:
             // Confirmed again after a failure that kept it, such as a fee the balance did not cover.
-            return send(payment, prior);
+            return send(payment, prior, registered);
     }
 };
 
@@ -626,7 +743,7 @@ export const payPerpsDeposit = async (
         // The unlock and the binding may have outlived the quote.
         if (review.expiresAtMs <= now()) throw new PerpsDepositServiceError('quoteExpired');
 
-        if (review.networkFeeUnits === undefined) {
+        if (review.networkFeeUnits === undefined && !payment.relayed) {
             // Paid in the chain's coin, a fee nobody priced is a fee nobody agreed to.
             if (!(review.feeUnknownUntilApproved && payment.acceptUnknownFee)) {
                 throw new PerpsOperationError('feeUnavailable', 'network fee unknown');
@@ -663,7 +780,7 @@ export const payPerpsDeposit = async (
                           }
                       }))
                     : prior;
-            return await continuePrior(payment, renewed);
+            return await continuePrior(payment, renewed, quote);
         }
         // The backend's quote id is no proof of what a stored deposit signs: a quote that
         // reuses one for other terms neither resumes nor reports it paid.
@@ -704,7 +821,7 @@ export const payPerpsDeposit = async (
             }
         });
         if (!saved.inserted) throw new PerpsDepositServiceError('paymentInProgress');
-        return await send(payment, saved.deposit);
+        return await send(payment, saved.deposit, quote);
     } finally {
         paying.delete(walletId);
     }

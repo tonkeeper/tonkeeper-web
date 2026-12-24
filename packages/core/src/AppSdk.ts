@@ -96,6 +96,8 @@ export interface UIEvents {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     response: any;
     toast: string;
+    /** The user closed the request that waits for `signerTxResponse`. */
+    signerTxCancel: void;
     signerTxResponse: {
         signatureHex: string;
     };
@@ -207,6 +209,40 @@ export interface AppCountryInfo {
     storeCountryCode: string | null;
 }
 
+export interface WalletNotificationsWallets {
+    /** Multichain wallet ids the backend sends notifications for. */
+    walletIds: string[];
+    /** The wallet the window shows, whose non-urgent events need no system notification. */
+    activeWalletId?: string;
+    /** Language of the notification texts. */
+    locale: string;
+}
+
+/** A click on a wallet notification: what it is about and the screen it leads to. */
+export interface WalletPushClick {
+    pushId: string;
+    walletId?: string;
+    deeplink?: string;
+}
+
+/** System notifications pushed by the backend while the app is closed or in the background. */
+export interface WalletNotificationsService {
+    isEnabled(): Promise<boolean>;
+    setEnabled(enabled: boolean, wallets: WalletNotificationsWallets): Promise<void>;
+    /** Called on every change of the wallets or the language, so the subscription follows them. */
+    sync(wallets: WalletNotificationsWallets): Promise<void>;
+    /**
+     * Calls `handler` for each click on a notification. A click that opened the app before the
+     * handler was set is delivered on subscribe. Returns the unsubscribe function.
+     */
+    onClick(handler: (click: WalletPushClick) => void): () => void;
+    /**
+     * Ends the subscription before the app deletes all its data. Absent where clearing the
+     * storage already does it. Never throws: the deletion must go on without the backend.
+     */
+    forget?(): Promise<void>;
+}
+
 export interface IAppSdk {
     storage: IStorage;
     subscriptionService: ISubscriptionService;
@@ -244,6 +280,7 @@ export interface IAppSdk {
     hapticNotification: (type: 'success' | 'error' | 'impact_medium' | 'impact_light') => void;
 
     notifications?: NotificationService;
+    walletNotifications?: WalletNotificationsService;
     targetEnv: TargetEnv;
 
     storeUrl?: string;
@@ -345,6 +382,8 @@ export abstract class BaseApp implements IAppSdk {
     biometry?: BiometryService | undefined;
 
     notifications?: NotificationService | undefined;
+
+    walletNotifications?: WalletNotificationsService | undefined;
 
     storeUrl?: string | undefined;
 

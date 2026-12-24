@@ -12,9 +12,12 @@ export type OpTerminalSchema = {
      */
     operation_id: string;
     /**
-     * High-level product flow.
+     * High-level product flow. wallet_connect: a request of a dapp connected
+     * through WalletConnect or through the EVM provider the in-app browser
+     * injects, confirmed on the multichain confirm screen. Android only for now.
+     *
      */
-    flow: 'transfer' | 'swap' | 'stake' | 'ton_connect';
+    flow: 'transfer' | 'swap' | 'stake' | 'ton_connect' | 'wallet_connect';
     /**
      * Operation within the flow.
      */
@@ -40,7 +43,8 @@ export type OpTerminalSchema = {
      */
     error_message?: string | null;
     /**
-     * Set when outcome is fail; normalized error category for grouping. An operation that ended on a Ledger, TON-only or multichain, sets `ledger_` followed by the LedgerFailureType value (`ledger_device_locked`, `ledger_connection_lost`, `ledger_pairing_lost`, …), also on a cancel declined on the device (`ledger_user_refused`); a request closed in the app is a cancel with no error fields. A TON-only Ledger sheet that stays open after a Ledger failure for another try (a dapp transaction, the swap widget) reports the failure of its last try when the user closes it.
+     * Set when outcome is fail; normalized error category for grouping. Android sends a stable key: the key of an error of the confirm sheet itself (`relayer_rejected`, `outcome_unknown`, `expired`, …); otherwise `timeout` or `network_error` for a timeout or network cause, then the error's own key (`send_blockchain_status`, `signature_disabled`, `bridge_error`, …), then `http_error`, `decode_error` or `unknown`. error_shown.error_code carries the same key where its flow sends it bare (the legacy send screen); the confirm sheet prefixes it (`confirmation_error_relayer_rejected`). On Android a cancel caused by a coroutine timeout also carries `error_type = timeout`. An operation that ended on a Ledger, TON-only or multichain, sets `ledger_` followed by the LedgerFailureType value (`ledger_device_locked`, `ledger_connection_lost`, `ledger_pairing_lost`, …), also on a cancel declined on the device (`ledger_user_refused`); a request closed in the app is a cancel with no error fields. A TON-only Ledger sheet that stays open after a Ledger failure for another try (a dapp transaction, the swap widget) reports the failure of its last try when the user closes it.
+     *
      */
     error_type?: string | null;
     /**

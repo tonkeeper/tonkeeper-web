@@ -8,7 +8,7 @@ import { DesktopHeaderBalance, DesktopHeaderContainer } from './DesktopHeaderEle
 import { CategoriesModal } from '../../dashboard/CategoriesModal';
 import { useDisclosure } from '../../../hooks/useDisclosure';
 import { useDashboardData } from '../../../state/dashboard/useDashboardData';
-import { arrayToCsvString } from '@tonkeeper/core/dist/service/parserService';
+import { arrayToCsvString, csvToDataUrl } from '@tonkeeper/core/dist/service/parserService';
 import { toStringDashboardCell } from '@tonkeeper/core/dist/entries/dashboard';
 import { useMemo } from 'react';
 import {
@@ -72,7 +72,7 @@ const DesktopDashboardHeaderPayload = () => {
                         (downloadContent ? (
                             <a
                                 className={exportClassName}
-                                href={encodeURI('data:text/csv;charset=utf-8,' + downloadContent)}
+                                href={csvToDataUrl(downloadContent)}
                                 download="tonkeeper-wallets.csv"
                             >
                                 <ExportIcon />

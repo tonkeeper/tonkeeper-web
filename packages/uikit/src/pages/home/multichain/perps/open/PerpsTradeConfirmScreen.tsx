@@ -17,9 +17,11 @@ import { toPerpsTradingError } from '@tonkeeper/core/dist/service/perps/trading/
 import { PERPS_TRADING_CONFIG } from '@tonkeeper/core/dist/service/perps/trading/perpsTradingPlans';
 
 import { usePerpsAnalytics } from '../../../../../hooks/analytics/perps';
+import { useAppSdk } from '../../../../../hooks/appSdk';
 import { useTranslation } from '../../../../../hooks/translation';
 import { QueryKey } from '../../../../../libs/queryKey';
 import { Modal } from '../../../../../primitives/Modal';
+import { offerPerpsNotifications } from '../../../../../state/perps/perpsNotificationsOffer';
 import { usePerpsTrading } from '../../../../../state/perps/usePerpsTrading';
 import { PerpsAutoCloseValue } from './PerpsAutoCloseSheet';
 import { PerpsAutoCloseStaleToast, perpsAutoCloseStaleOf } from './PerpsAutoCloseStaleToast';
@@ -61,6 +63,7 @@ export const PerpsTradeConfirmScreen: FC<{
     const { t } = useTranslation();
     const { service, walletId } = usePerpsTrading();
     const analytics = usePerpsAnalytics();
+    const sdk = useAppSdk();
 
     const intent: PerpsOpenMarketIntent = {
         marketId: props.marketId,
@@ -90,10 +93,15 @@ export const PerpsTradeConfirmScreen: FC<{
     const submit = usePerpsTradeSubmit({
         send: async () => {
             props.onSend?.();
-            return analytics.orderSent(
-                await service!.submitOpen(service!.openSubmission(intent, preview.data!)),
-                props.leverage
+            const result = await service!.submitOpen(
+                service!.openSubmission(intent, preview.data!)
             );
+            if (result.kind === 'submitted') {
+                offerPerpsNotifications(sdk).catch(e =>
+                    console.warn('perps notifications offer failed', e)
+                );
+            }
+            return analytics.orderSent(result, props.leverage);
         },
         toast: () => {
             const details = `${t(props.side === 'long' ? 'perps_toast_long' : 'perps_toast_short', {

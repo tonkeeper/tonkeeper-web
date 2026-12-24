@@ -20,6 +20,12 @@ import {
     getChainKitTransactionHelper,
     isSupportedChainKitNetwork
 } from './chainKitClient';
+import {
+    BroadcastStatusOptions,
+    broadcastEvmTransaction,
+    isEvmChainKitNetwork,
+    signedEvmTransaction
+} from './evmBroadcast';
 
 /**
  * Multichain transfer service — the web equivalent of iOS `ChainKitService`
@@ -217,7 +223,8 @@ export const estimateMultichainTransfer = async (
 };
 
 export const sendMultichainTransfer = async (
-    input: MultichainTransferInput & { mnemonic: string[] }
+    input: MultichainTransferInput & { mnemonic: string[] },
+    status: BroadcastStatusOptions = {}
 ): Promise<{ hash: string }> => {
     const { network } = input.asset;
     const mediator = await getChainKitMediator(network);
@@ -252,6 +259,13 @@ export const sendMultichainTransfer = async (
               );
     const output = unwrap(signRes).firstOutput();
 
-    const hash = unwrap(await mediator.transaction.sendEncodedTransaction(account, output));
+    const hash = isEvmChainKitNetwork(network)
+        ? await broadcastEvmTransaction({
+              mediator,
+              account,
+              transaction: signedEvmTransaction(output),
+              ...status
+          })
+        : unwrap(await mediator.transaction.sendEncodedTransaction(account, output));
     return { hash };
 };

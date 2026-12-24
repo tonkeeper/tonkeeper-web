@@ -213,6 +213,10 @@ export function parseAddWalletDeeplink(url: string): true | null {
     return parseSingleSegmentDeeplink(url, ['add-wallet']);
 }
 
+export function parseHistoryDeeplink(url: string): true | null {
+    return parseSingleSegmentDeeplink(url, ['history']);
+}
+
 /** iOS names the home `main`; Android's tab link names it `wallet`. */
 export function parseMainDeeplink(url: string): true | null {
     return parseSingleSegmentDeeplink(url, ['main', 'wallet']);

@@ -10,6 +10,12 @@ import type { PerpsAccountSession, PerpsIntegratorApprovals } from './perpsTradi
 
 const RENEWAL_WINDOW_MS = 86_400_000;
 
+/** The highest perps fee an approval may allow, in millionths of the notional: 0.5%. */
+const MAX_PERPS_FEE_PPM = 5_000;
+
+/** The longest an approval may last: two years. */
+const MAX_APPROVAL_TTL_MS = 2 * 365 * 86_400_000;
+
 /** What one approval covers: a changed fee schedule or account needs a new one. */
 interface ApprovalKey {
     accountIndex: string;
@@ -31,6 +37,29 @@ export interface PerpsPreparedIntegratorApproval {
     /** The seed the owner's half of the approval is signed with; held only until it is sent. */
     readonly mnemonic: string[];
 }
+
+const withinLimit = (value: number, limit: number): boolean =>
+    Number.isSafeInteger(value) && value >= 0 && value <= limit;
+
+/**
+ * Holds the served schedule to the app's own limits. The approval is signed
+ * without showing its terms, so a schedule outside them is refused.
+ */
+const requireAcceptableTerms = (integrator: Integrator): void => {
+    if (!(integrator.approvalTtlMs > 0)) {
+        throw new PerpsTradingError('validation', 'integrator approval ttl must be positive');
+    }
+    if (!withinLimit(integrator.approvalTtlMs, MAX_APPROVAL_TTL_MS)) {
+        throw new PerpsTradingError('validation', 'integrator approval ttl is out of range');
+    }
+    const perpsFees = [integrator.maxPerpsTakerFee, integrator.maxPerpsMakerFee];
+    if (!perpsFees.every(fee => withinLimit(fee, MAX_PERPS_FEE_PPM))) {
+        throw new PerpsTradingError('validation', 'integrator perps fee is out of range');
+    }
+    if (integrator.maxSpotTakerFee !== 0 || integrator.maxSpotMakerFee !== 0) {
+        throw new PerpsTradingError('validation', 'integrator spot fee must be zero');
+    }
+};
 
 const sameKey = (a: ApprovalKey, b: ApprovalKey): boolean =>
     a.accountIndex === b.accountIndex &&
@@ -68,16 +97,15 @@ export class PerpsIntegratorApprovalStore
 
     async prepare(
         session: PerpsAccountSession,
-        mayAskForSeed: boolean
+        mayAskForSeed: boolean,
+        openSeed?: string[]
     ): Promise<PerpsPreparedIntegratorApproval | undefined> {
         const integrator = await this.deps.readIntegrator();
         if (integrator.integratorAccountIndex === 0) {
             await this.clear();
             return undefined;
         }
-        if (!(integrator.approvalTtlMs > 0)) {
-            throw new PerpsTradingError('validation', 'integrator approval ttl must be positive');
-        }
+        requireAcceptableTerms(integrator);
         const key: ApprovalKey = {
             accountIndex: session.accountIndex.toString(),
             integratorAccountIndex: integrator.integratorAccountIndex,
@@ -87,6 +115,7 @@ export class PerpsIntegratorApprovalStore
             maxSpotMakerFee: integrator.maxSpotMakerFee
         };
         if (await this.holds(key, integrator.approvalTtlMs)) return undefined;
+        if (openSeed) return { integrator, key, mnemonic: openSeed };
         if (!mayAskForSeed) {
             throw new PerpsTradingError('activationCanceled', 'integrator approval needs the seed');
         }

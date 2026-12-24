@@ -50,6 +50,8 @@ export interface PerpsSecurityConfig {
     readonly lighterGateway?: string;
     /** Raw `workchain:hex` addresses. */
     readonly relayTonDepositories: ReadonlySet<string>;
+    /** Raw `workchain:hex` addresses of the Omniston escrows a USD₮ transfer on TON may pay. */
+    readonly tonOmnistonEscrows: ReadonlySet<string>;
     readonly relayEvmDepositories: Readonly<Record<string, ReadonlySet<string>>>;
     /** Per chain, each router's address and its one role. An address signed under two roles is left out. */
     readonly relayEvmRouters: Readonly<Record<string, ReadonlyMap<string, PerpsRelayRouter>>>;
@@ -209,6 +211,18 @@ const relayRoutersOf = (
     return routers;
 };
 
+const tonOmnistonEscrowsOf = (config: Record<string, unknown>): Set<string> => {
+    const entries = Array.isArray(config.omniston_escrows) ? config.omniston_escrows : [];
+    const escrows = new Set<string>();
+    for (const entry of entries) {
+        if (!isRecord(entry) || entry.chain !== 'ton') continue;
+        const address =
+            typeof entry.address === 'string' ? tonRawAddress(entry.address) : undefined;
+        if (address) escrows.add(address);
+    }
+    return escrows;
+};
+
 const parse = (payload: Uint8Array): PerpsSecurityConfig | undefined => {
     let config: unknown;
     try {
@@ -258,6 +272,7 @@ const parse = (payload: Uint8Array): PerpsSecurityConfig | undefined => {
         relayTonDepositories: new Set(
             defined(on('ton').map(entry => tonRawAddress(entry.address)))
         ),
+        tonOmnistonEscrows: tonOmnistonEscrowsOf(config),
         relayEvmDepositories,
         relayEvmRouters: relayRoutersOf(config),
         relayTronDepositories: new Set(

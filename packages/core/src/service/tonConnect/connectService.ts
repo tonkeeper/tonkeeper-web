@@ -548,6 +548,17 @@ export const sendTransactionErrorResponse = (id: string): SendTransactionRpcResp
     };
 };
 
+export const sendTransactionFailureResponse = (id: string): SendTransactionRpcResponseError => {
+    return {
+        id,
+        error: {
+            code: SEND_TRANSACTION_ERROR_CODES.UNKNOWN_ERROR,
+            // The failure may be a lost answer, so this does not say that nothing was sent.
+            message: 'Transaction was not confirmed'
+        }
+    };
+};
+
 export const sendTransactionSuccessResponse = (
     id: string,
     boc: string

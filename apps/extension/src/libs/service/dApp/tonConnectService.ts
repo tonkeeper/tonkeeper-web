@@ -20,7 +20,7 @@ import {
 } from '@tonkeeper/core/dist/service/tonConnect/connectService';
 import { delay } from '@tonkeeper/core/dist/utils/common';
 import { ExtensionStorage } from '../../storage';
-import { awaitPopupResponse } from './utils';
+import { awaitPopupResponse, nextPopupRequestId } from './utils';
 import { TonConnectError } from '@tonkeeper/core/dist/entries/exception';
 import { accountsStorage } from '@tonkeeper/core/dist/service/accountsStorage';
 import browser from 'webextension-polyfill';
@@ -57,11 +57,11 @@ export const tonConnectDisconnect = async (_: number, webViewUrl: string) =>
     tonInjectedDisconnectRequest({ storage, webViewUrl });
 
 const connectWithNotification = async (
-    id: number,
     origin: string,
     data: ConnectRequest,
     logo: string
 ): Promise<TonConnectEventPayload> => {
+    const id = nextPopupRequestId();
     const closedPopupHandle = await customPopupManager.openPopup();
     showNotificationInPopup({
         kind: 'tonConnectRequest',
@@ -79,20 +79,19 @@ const connectWithNotification = async (
 };
 
 export const tonConnectRequest = async (
-    id: number,
     origin: string,
     data: ConnectRequest
 ): Promise<TonConnectEventPayload> => {
     const logo = await ExtensionPlatform.getActiveTabLogo();
     const isTonProof = data.items.some(item => item.name === 'ton_proof');
     if (isTonProof) {
-        return connectWithNotification(id, origin, data, logo);
+        return connectWithNotification(origin, data, logo);
     }
     const reconnect = await tonReConnectResponse(origin).catch(() => null);
     if (reconnect) {
         return reconnect;
     } else {
-        return connectWithNotification(id, origin, data, logo);
+        return connectWithNotification(origin, data, logo);
     }
 };
 
@@ -102,7 +101,6 @@ export const isDappConnectedToExtension = async (origin: string): Promise<boolea
 };
 
 export const tonConnectTransaction = async (
-    id: number,
     origin: string,
     data: TonConnectTransactionPayload,
     account: TonConnectAccount | undefined
@@ -136,6 +134,7 @@ export const tonConnectTransaction = async (
 
     await delay(200);
 
+    const id = nextPopupRequestId();
     const closedPopupHandle = await customPopupManager.openPopup();
     showNotificationInPopup({
         kind: 'tonConnectSend',
@@ -154,11 +153,7 @@ export const tonConnectTransaction = async (
     }
 };
 
-export const tonConnectSignData = async (
-    id: number,
-    origin: string,
-    data: SignDataRequestPayload
-) => {
+export const tonConnectSignData = async (origin: string, data: SignDataRequestPayload) => {
     const connection = await getInjectedDappConnection(storage, origin);
 
     if (!connection) {
@@ -182,6 +177,7 @@ export const tonConnectSignData = async (
 
     await delay(200);
 
+    const id = nextPopupRequestId();
     const closedPopupHandle = await customPopupManager.openPopup();
     showNotificationInPopup({
         kind: 'tonConnectSign',

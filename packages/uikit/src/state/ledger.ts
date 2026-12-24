@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
     cleanupTransport,
     connectLedger,
+    LedgerFoundDevice,
     LedgerTonTransport,
     waitLedgerTonAppReady
 } from '@tonkeeper/core/dist/service/ledger/connector';
@@ -61,7 +62,13 @@ export const useEffectOnLedgerConnectionPageClosed = (callback: () => void) => {
     }, [connectionPageOpened, prevConnectionPageOpened, callback]);
 };
 
-export const useConnectLedgerMutation = (): { isDeviceConnected: boolean } & T => {
+export const useConnectLedgerMutation = (events?: {
+    onSearchStarted?: (connectionType: 'wire' | 'bluetooth') => void;
+    onDeviceFound?: (device: LedgerFoundDevice, connectionType: 'wire' | 'bluetooth') => void;
+    onDeviceConnected?: () => void;
+    onAppNotReady?: () => void;
+    onConnectionFailed?: (error: Error, connectionType: 'wire' | 'bluetooth') => void;
+}): { isDeviceConnected: boolean } & T => {
     // device might be connected, but mutation still pending if user didn't open Ton App on Ledger device
     const [_isDeviceConnected, setIsDeviceConnected] = useState<boolean>(false);
     const sdk = useAppSdk();
@@ -93,8 +100,19 @@ export const useConnectLedgerMutation = (): { isDeviceConnected: boolean } & T =
 
         let transport: LedgerTonTransport;
         try {
-            transport = await connectLedger(connectionType);
+            transport = await connectLedger(
+                connectionType,
+                {
+                    onSearchStarted: () => events?.onSearchStarted?.(connectionType),
+                    onDeviceFound: device => events?.onDeviceFound?.(device, connectionType)
+                },
+                controller.signal
+            );
         } catch (e) {
+            if (controller.signal.aborted) {
+                throw e;
+            }
+            events?.onConnectionFailed?.(e as Error, connectionType);
             if (!options?.skipOpenConnectionPage) {
                 sdk.ledgerConnectionPage?.open();
             }
@@ -103,17 +121,26 @@ export const useConnectLedgerMutation = (): { isDeviceConnected: boolean } & T =
         }
 
         setIsDeviceConnected(true);
+        events?.onDeviceConnected?.();
 
-        const readyTransport = await waitLedgerTonAppReady(
-            transport,
-            connectionType,
-            controller.signal
-        );
-        if (controller.signal.aborted) {
-            throw new Error('Ledger pairing aborted');
-        }
-        if (!readyTransport) {
-            throw new Error('TON App is not opened');
+        let readyTransport: LedgerTonTransport | null;
+        try {
+            readyTransport = await waitLedgerTonAppReady(
+                transport,
+                connectionType,
+                controller.signal
+            );
+            if (controller.signal.aborted) {
+                throw new Error('Ledger pairing aborted');
+            }
+            if (!readyTransport) {
+                throw new Error('TON App is not opened');
+            }
+        } catch (e) {
+            if (!controller.signal.aborted) {
+                events?.onAppNotReady?.();
+            }
+            throw e;
         }
 
         _tonTransport = readyTransport;

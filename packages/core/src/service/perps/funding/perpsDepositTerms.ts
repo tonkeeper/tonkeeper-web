@@ -1,5 +1,7 @@
 import { Address, Cell } from '@ton/core';
 
+import { TRON_USDT_ASSET } from '../../../entries/crypto/asset/constants';
+import { tronAddressFromEvmHex } from '../../tron-blockchain/tron-transaction';
 import type { PerpsRelayRouter, PerpsSecurityConfig } from '../perpsSecurityConfig';
 import {
     addressOfWord,
@@ -17,6 +19,9 @@ import { PerpsDepositQuote, PerpsDepositQuotePayload } from './perpsDepositQuote
 import { PERPS_USDC_ETHEREUM_ASSET_ID, PERPS_USDC_SOURCE_ASSET_IDS } from './perpsFundingAssetId';
 
 /** `depositErc20(address depositor,address token,uint256 amount,bytes32 id)` on the aggregator's depository. */
+/** `transfer(address,uint256)` as the Tron payload carries it: no 0x41 prefix on the address word. */
+const TRC20_TRANSFER_DATA = /^0xa9059cbb0{24}([0-9a-f]{40})([0-9a-f]{64})$/i;
+
 const DEPOSIT_ERC20_SELECTOR = 'e8017952';
 /** `depositNative(address depositor,bytes32 id)`. */
 const DEPOSIT_NATIVE_SELECTOR = '49290c1c';
@@ -58,8 +63,89 @@ const textComment = (body: string | undefined): string | undefined => {
  * A deposit from TON is one message to the aggregator's TON depository, the
  * backend signed, carrying the budget and the order id as its comment.
  */
-const readTonDeposit = (quote: PerpsDepositQuote, security: PerpsSecurityConfig | undefined) => {
+/** `transfer#0f8a7ea5`, the jetton wallet's transfer opcode. */
+const JETTON_TRANSFER_OP = 0x0f8a7ea5;
+
+/** The opcode of the order an Omniston escrow reads from the transfer's forward payload. */
+const ESCROW_ORDER_OP = 0xc0a5f0d9;
+
+/** The order's quote id and flag, ahead of its refund address. */
+const ESCROW_ORDER_SKIPPED_BITS = 256 + 1;
+
+/** The most TON the transfer message may carry for its own gas and the escrow's. */
+const MAX_TON_SWAP_GAS_UNITS = 1_000_000_000n;
+
+/**
+ * USD₮ from TON goes through Omniston: one jetton transfer from the sender's
+ * own jetton wallet to an escrow the backend signed. The escrow acts on the
+ * order in the forward payload, so the order's refund address is held to the
+ * sender along with the amount, the gas and where the excess comes back.
+ */
+const readTonSwapDeposit = (
+    quote: PerpsDepositQuote,
+    jettonWallet: string | undefined,
+    security: PerpsSecurityConfig | undefined
+): bigint => {
+    const escrows = security?.tonOmnistonEscrows;
+    if (!escrows || escrows.size === 0) throw refusal('ton omniston escrow');
+    let ownWallet: string;
+    try {
+        ownWallet = Address.parse(jettonWallet ?? '').toRawString();
+    } catch {
+        throw refusal('ton jetton wallet');
+    }
+    if (quote.sourceAsset.tokenAddress === undefined) throw refusal('ton swap source');
+    let sender: Address;
+    try {
+        sender = Address.parse(quote.sender);
+    } catch {
+        throw refusal('ton sender');
+    }
+    const [message] = quote.payloads;
+    if (
+        quote.payloads.length !== 1 ||
+        message.kind !== 'main' ||
+        message.delegation ||
+        message.valueUnits === undefined
+    ) {
+        throw refusal('ton payloads');
+    }
+    const attached = message.valueUnits;
+    if (attached <= 0n || attached > MAX_TON_SWAP_GAS_UNITS) throw refusal('ton gas');
+    try {
+        if (Address.parse(message.to).toRawString() !== ownWallet) {
+            throw refusal('ton jetton wallet');
+        }
+        const body = Cell.fromBase64(message.data ?? '').beginParse();
+        if (body.loadUint(32) !== JETTON_TRANSFER_OP) throw refusal('ton body');
+        body.loadUintBig(64);
+        const sent = body.loadCoins();
+        if (sent !== quote.sourceAmountUnits) throw refusal('ton amount');
+        if (!escrows.has(body.loadAddress().toRawString())) throw refusal('ton omniston escrow');
+        if (!body.loadMaybeAddress()?.equals(sender)) throw refusal('ton response address');
+        if (body.loadMaybeRef()) throw refusal('ton body');
+        const forward = body.loadCoins();
+        if (forward <= 0n || forward > attached) throw refusal('ton gas');
+        if (!body.loadBit()) throw refusal('ton order');
+        const order = body.loadRef().beginParse();
+        if (order.loadUint(32) !== ESCROW_ORDER_OP) throw refusal('ton order');
+        order.skip(ESCROW_ORDER_SKIPPED_BITS);
+        if (!order.loadMaybeAddress()?.equals(sender)) throw refusal('ton refund address');
+        return sent;
+    } catch (error) {
+        if (error instanceof PerpsDepositCalldataError) throw error;
+        throw refusal('ton body');
+    }
+};
+
+const readTonDeposit = (
+    quote: PerpsDepositQuote,
+    security: PerpsSecurityConfig | undefined,
+    jettonWallet: string | undefined
+) => {
+    if (quote.provider === 'omniston') return readTonSwapDeposit(quote, jettonWallet, security);
     if (quote.provider !== 'relay') throw refusal('ton provider');
+    if (quote.sourceAsset.tokenAddress !== undefined) throw refusal('ton relay source');
     const depositories = security?.relayTonDepositories;
     if (!depositories || depositories.size === 0) throw refusal('ton relay depository');
     const [message] = quote.payloads;
@@ -212,6 +298,34 @@ const readRelayDeposit = (quote: PerpsDepositQuote, security: PerpsSecurityConfi
     return allowance;
 };
 
+/**
+ * USD₮ from Tron through Lighter's bridge: one TRC20 transfer of the whole
+ * amount to the bridge's deposit address, which the bridge names per quote.
+ */
+const readTronBridgeDeposit = (quote: PerpsDepositQuote): undefined => {
+    const { sourceAsset, payloads } = quote;
+    const [transfer] = payloads;
+    if (payloads.length !== 1 || transfer.kind !== 'main' || transfer.delegation) {
+        throw new PerpsDepositCalldataError('unexpectedPayloads', transfer?.payloadId ?? 'none');
+    }
+    const decoded = TRC20_TRANSFER_DATA.exec(transfer.data ?? '');
+    let recipient: string | undefined;
+    try {
+        recipient = decoded ? tronAddressFromEvmHex(`0x${decoded[1]}`) : undefined;
+    } catch {
+        recipient = undefined;
+    }
+    const safe =
+        sourceAsset.tokenAddress === TRON_USDT_ASSET.address &&
+        transfer.to === sourceAsset.tokenAddress &&
+        (transfer.valueUnits ?? 0n) === 0n &&
+        recipient !== undefined &&
+        ![quote.sender, sourceAsset.tokenAddress].includes(recipient) &&
+        BigInt(`0x${decoded![2]}`) === quote.sourceAmountUnits;
+    if (!safe) throw new PerpsDepositCalldataError('unsafeBridgeTransfer', transfer.payloadId);
+    return undefined;
+};
+
 /** A deposit from Tron: TRX or a token paid into the aggregator's Tron depository, the backend signed. */
 const readTronDeposit = (quote: PerpsDepositQuote, security: PerpsSecurityConfig | undefined) => {
     const { sourceAsset, sourceAmountUnits: budget } = quote;
@@ -320,15 +434,22 @@ const checkDirectDeposit = (
  */
 export const checkPerpsDepositTerms = (
     quote: PerpsDepositQuote,
-    args: { security: PerpsSecurityConfig | undefined; keyRegistrationCalldata?: string }
+    args: {
+        security: PerpsSecurityConfig | undefined;
+        keyRegistrationCalldata?: string;
+        /** The sender's wallet of the jetton a TON swap deposit sends. */
+        tonJettonWallet?: string;
+    }
 ): bigint | undefined => {
     const { security } = args;
     const { sourceAsset, provider } = quote;
     switch (sourceAsset.network) {
         case 'ton':
-            return readTonDeposit(quote, security);
+            return readTonDeposit(quote, security, args.tonJettonWallet);
         case 'tron':
-            return readTronDeposit(quote, security);
+            return provider === 'funxyz'
+                ? readTronBridgeDeposit(quote)
+                : readTronDeposit(quote, security);
         case 'btc':
             throw refusal('bitcoin');
         default:

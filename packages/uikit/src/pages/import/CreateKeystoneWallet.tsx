@@ -7,16 +7,18 @@ import { usePairKeystoneMutation } from '../../state/keystone';
 import { WalletKeystoneIcon } from '../../components/create/WalletIcons';
 import { AddWalletContext } from '../../components/create/AddWalletContext';
 import { useSetModalOnBack } from '../../primitives/Modal';
-import { useImportFlowAnalytics } from '../../hooks/analytics/wallet-flow';
+import { usePairingAnalytics } from '../../hooks/analytics/pairing';
 
 export const CreateKeystoneWallet: FC<{ afterCompleted: () => void }> = ({ afterCompleted }) => {
     const { t } = useTranslation();
 
     const { mutateAsync, reset, isLoading } = usePairKeystoneMutation();
-    const importAnalytics = useImportFlowAnalytics('keystone');
+    const importAnalytics = usePairingAnalytics('keystone');
     const onSubmit = useCallback(
         async (result: UR) => {
             reset();
+            importAnalytics.session.reach('connected');
+            importAnalytics.session.importStarted();
             try {
                 await mutateAsync(result);
             } catch (e) {

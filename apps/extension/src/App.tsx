@@ -29,6 +29,7 @@ import {
 } from '@tonkeeper/uikit/dist/components/transfer/FavoriteNotification';
 import { useTrackLocation } from '@tonkeeper/uikit/dist/hooks/analytics';
 import { useTrackLaunchApp } from '@tonkeeper/uikit/dist/hooks/analytics/launch-app';
+import { useTrackTonApiTimeout } from '@tonkeeper/uikit/dist/hooks/analytics/tonapi-timeout';
 import { useTrackWalletOpen } from '@tonkeeper/uikit/dist/hooks/analytics/wallet-open';
 import { AppContext, IAppContext } from '@tonkeeper/uikit/dist/hooks/appContext';
 import { AppSdkContext } from '@tonkeeper/uikit/dist/hooks/appSdk';
@@ -62,6 +63,8 @@ import { useAnalytics, useAppWidth } from './libs/hooks';
 import { useMutateUserLanguage } from '@tonkeeper/uikit/dist/state/language';
 import { useDevSettings } from '@tonkeeper/uikit/dist/state/dev';
 import { ModalsRoot } from '@tonkeeper/uikit/dist/components/ModalsRoot';
+import { WalletPushClickSubscription } from '@tonkeeper/uikit/dist/components/walletNotifications/WalletPushClickSubscription';
+import { useWalletNotificationsSync } from '@tonkeeper/uikit/dist/state/walletNotifications';
 import { Account } from '@tonkeeper/core/dist/entries/account';
 import { useDebuggingTools } from '@tonkeeper/uikit/dist/hooks/useDebuggingTools';
 import { useGlobalPreferencesQuery } from '@tonkeeper/uikit/dist/state/global-preferences';
@@ -251,11 +254,7 @@ export const Loader: FC = React.memo(() => {
     const { data: serverConfig } = useTonenpointConfig(tonendpoint);
     const { data: proApiUrl } = useProApiUrl(serverConfig?.mainnetConfig);
 
-    const { data: tracker } = useAnalytics(
-        serverConfig?.mainnetConfig,
-        activeAccount || undefined,
-        accounts
-    );
+    const { data: tracker } = useAnalytics(serverConfig?.mainnetConfig, activeAccount, accounts);
 
     if (
         activeWalletLoading ||
@@ -308,10 +307,17 @@ export const Loader: FC = React.memo(() => {
                 </Suspense>
                 <ModalsRoot />
                 <CustomConfirmNotificationControlled />
+                <WalletNotificationsSync />
+                {activeAccount && !lock && <WalletPushClickSubscription />}
             </CryptoStrategyInstaller>
         </AppContext.Provider>
     );
 });
+
+const WalletNotificationsSync: FC = () => {
+    useWalletNotificationsSync();
+    return null;
+};
 
 const InitialRedirect: FC<PropsWithChildren> = ({ children }) => {
     const navigate = useNavigate();
@@ -343,6 +349,7 @@ export const Content: FC<{
     useTrackLocation();
     useTrackLaunchApp();
     useTrackWalletOpen();
+    useTrackTonApiTimeout();
     useDebuggingTools();
     useRealtimeUpdatesInvalidation();
 

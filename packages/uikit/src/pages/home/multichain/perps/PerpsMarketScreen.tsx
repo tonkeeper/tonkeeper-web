@@ -24,6 +24,7 @@ import { usePerpsMarketDetails } from '../../../../state/perps/usePerpsMarkets';
 import { usePerpsMarkPrices } from '../../../../state/perps/usePerpsMarkPrices';
 import { usePerpsOpenLeverage } from '../../../../state/perps/usePerpsOpenLeverage';
 import { usePerpsOpenOrders, usePerpsPositions } from '../../../../state/perps/usePerpsPositions';
+import { usePerpsTrading } from '../../../../state/perps/usePerpsTrading';
 import { usePerpsTriggerOrders } from '../../../../state/perps/usePerpsTriggerOrders';
 import { MultichainAssetAbout } from '../asset/MultichainAssetAbout';
 import { PerpsChart, PerpsChartScrub } from './chart/PerpsChart';
@@ -66,17 +67,33 @@ export const PerpsMarketScreen: FC<{ compact: boolean; marketId: number }> = ({
     const regionRestricted = usePerpsRegionRestricted();
     const analytics = usePerpsAnalytics();
     const { data: account } = usePerpsAccount();
-    const setOpening = (side: 'long' | 'short' | undefined) => {
+    const { ensureTradingKey } = usePerpsTrading();
+    const [preparingTrade, setPreparingTrade] = useState(false);
+    const setOpening = async (side: 'long' | 'short' | undefined) => {
+        if (preparingTrade) return;
         if (side) {
             void analytics.sideTapped(
                 marketId,
                 side,
-                perpsCanOpenWithFunds(perpsAvailableBalance(account)?.toFixed())
+                perpsCanOpenWithFunds(perpsAvailableBalance(account)?.toFixed()),
+                perpsAvailableBalance(account)
             );
         }
         if (side && regionRestricted) {
             openPerpsRegionSheet({ source: 'config', flow: 'trade' });
             return;
+        }
+        // The service prices no order for an account that has no trading key yet,
+        // as after a first deposit, so the key is registered before the form opens.
+        if (side && account?.kind === 'active' && !account.hasL2Key) {
+            setPreparingTrade(true);
+            try {
+                await ensureTradingKey();
+            } catch {
+                return;
+            } finally {
+                setPreparingTrade(false);
+            }
         }
         setOpeningSide(side);
     };
@@ -230,6 +247,7 @@ export const PerpsMarketScreen: FC<{ compact: boolean; marketId: number }> = ({
                     compact={compact}
                     onLong={() => setOpening('long')}
                     onShort={() => setOpening('short')}
+                    preparing={preparingTrade}
                     position={
                         position
                             ? {

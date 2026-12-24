@@ -4,6 +4,7 @@ import {
     preloadImportExistingWallet,
     useAddWalletFlow
 } from '../../components/modals/AddWalletFlow';
+import { useTrackWelcomeView } from '../../hooks/analytics/onboarding';
 import { useAppSdk } from '../../hooks/appSdk';
 import { useLegalLinks } from '../../state/legal';
 import IcLogo from '../../icons/components/IcLogo';
@@ -22,6 +23,7 @@ const StartScreen: FC = () => {
     const { onOpen: openAddWallet } = useAddWalletFlow();
     const sdk = useAppSdk();
     const { termsLink } = useLegalLinks();
+    useTrackWelcomeView();
 
     useEffect(() => {
         preloadCreateStandardWallet();

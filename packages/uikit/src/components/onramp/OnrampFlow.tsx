@@ -1,4 +1,4 @@
-import { FC, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { FC, useEffect, useMemo, useRef, useState } from 'react';
 
 import type {
     ExchangeLayoutCard,
@@ -8,13 +8,18 @@ import type {
 import { canonicalAssetId } from '@tonkeeper/core/dist/service/chainkit/multichainSwapService';
 
 import {
+    DepositFailure,
+    depositErrorCode,
     DepositRampContext,
     RampSource,
-    useDepositFlowAnalytics
+    useDepositFlowAnalytics,
+    useReportDepositFailure
 } from '../../hooks/analytics/ramp-flow';
+import { useAppContext } from '../../hooks/appContext';
 import { useAppSdk } from '../../hooks/appSdk';
 import { useTranslation } from '../../hooks/translation';
 import { useToastMutationError } from '../../hooks/useNotification';
+import { isUserCancellation } from '@tonkeeper/core/dist/errors/UserCancelledError';
 import { Modal } from '../../primitives/Modal';
 import {
     useCreateOnrampOrder,
@@ -114,49 +119,63 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
     const [session, setSession] = useState(0);
 
     // Every entry starts a fresh session: nothing picked in an earlier, closed
-    // one (asset, payment method, fiat, quote) carries over. Clearing here
+    // one (asset, payment method, fiat, quote) carries over. Clearing on open
     // rather than on close keeps the last screen intact through the close
-    // animation.
-    const wasOpen = useRef(isOpen);
-    useLayoutEffect(() => {
-        const justOpened = isOpen && !wasOpen.current;
-        wasOpen.current = isOpen;
-        if (!justOpened) return;
-        setStep(initialStep(entry, buyAsset));
-        setSelectedAsset(selectionOf(buyAsset));
-        setSelectedMethod(undefined);
-        setProviderOpen(false);
-        setPreferredFiat(undefined);
-        setSession(n => n + 1);
-    }, [isOpen, entry, buyAsset]);
+    // animation; doing it during render keeps that last screen from mounting
+    // again, and reporting itself, in the new session.
+    const [wasOpen, setWasOpen] = useState(isOpen);
+    if (isOpen !== wasOpen) {
+        setWasOpen(isOpen);
+        if (isOpen) {
+            setStep(initialStep(entry, buyAsset));
+            setSelectedAsset(selectionOf(buyAsset));
+            setSelectedMethod(undefined);
+            setProviderOpen(false);
+            setPreferredFiat(undefined);
+            setSession(n => n + 1);
+        }
+    }
 
     const {
         data: layout,
         isLoading: isLayoutLoading,
         isError: isLayoutError,
+        error: layoutError,
         refetch: refetchLayout
     } = useExchangeLayout('deposit');
     const userFiat = useUserFiat();
 
-    // The sheet and asset picker are skipped for a targeted asset, so their
-    // funnel steps are reported on open to keep the deposit funnel continuous.
-    const reportedTargetRef = useRef(false);
+    // Reported on entry, ahead of any loading. A targeted asset skips the sheet
+    // and the asset picker, so their funnel steps go out here too.
+    const { tracker } = useAppContext();
+    const reportedEntryRef = useRef(false);
     useEffect(() => {
-        if (!isOpen || !buyAsset) {
-            reportedTargetRef.current = false;
+        if (!isOpen) {
+            reportedEntryRef.current = false;
             return;
         }
-        if (reportedTargetRef.current) return;
-        reportedTargetRef.current = true;
-        analytics.started(from, ['receive_tokens', 'buy_with_fiat']);
-        analytics.optionClick(from, 'buy_with_fiat');
-        analytics.clickFiatAsset(from, canonicalAssetId(buyAsset.assetId));
-    }, [isOpen, buyAsset, analytics, from]);
+        if (reportedEntryRef.current || !tracker) return;
+        reportedEntryRef.current = true;
+        if (buyAsset || entry === 'add_funds') {
+            void analytics.rampEntry(from);
+        }
+        void analytics.started(
+            from,
+            layout && !layout.items.length
+                ? ['receive_tokens']
+                : ['receive_tokens', 'buy_with_fiat']
+        );
+        if (buyAsset) {
+            void analytics.optionClick(from, 'buy_with_fiat');
+            void analytics.clickFiatAsset(from, canonicalAssetId(buyAsset.assetId));
+        }
+    }, [isOpen, tracker, buyAsset, entry, layout, analytics, from]);
 
     const {
         data: assetDetail,
         isLoading: isAssetDetailLoading,
         isError: isAssetDetailError,
+        error: assetDetailError,
         refetch: refetchAssetDetail
     } = useOnrampAsset(selectedAsset?.assetId);
     const buyingSymbol = selectedAsset?.symbol ?? assetDetail?.symbol;
@@ -212,22 +231,42 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
 
     const modalOpen = isOpen;
 
+    const reportFailure = (failure: DepositFailure) => void analytics.error(from, failure);
+    useReportDepositFailure(
+        !isOpen || step !== 'add_funds'
+            ? undefined
+            : isLayoutError
+            ? {
+                  step: 'add_funds',
+                  error_type: 'load_failed',
+                  shown_as: 'message',
+                  error_code: depositErrorCode(layoutError)
+              }
+            : layout && !layout.items.length
+            ? { step: 'add_funds', error_type: 'empty', shown_as: 'none' }
+            : undefined,
+        reportFailure
+    );
+    useReportDepositFailure(
+        !isOpen || step !== 'payment_method'
+            ? undefined
+            : isAssetDetailError
+            ? {
+                  step: 'payment_method',
+                  error_type: 'load_failed',
+                  shown_as: 'message',
+                  error_code: depositErrorCode(assetDetailError),
+                  fiat
+              }
+            : assetDetail &&
+              !assetDetail.paymentMethods.some(m => !fiat || m.providers.some(p => p.fiat === fiat))
+            ? { step: 'payment_method', error_type: 'empty', shown_as: 'empty_state', fiat }
+            : undefined,
+        reportFailure
+    );
+
     // View events fire once per screen entry; the refs stop re-renders of an
     // already open screen from repeating them.
-    const startedRef = useRef(false);
-    useEffect(() => {
-        if (!modalOpen || step !== 'add_funds') {
-            startedRef.current = false;
-            return;
-        }
-        if (startedRef.current || isLayoutLoading) return;
-        startedRef.current = true;
-        analytics.started(
-            from,
-            layout?.items.length ? ['receive_tokens', 'buy_with_fiat'] : ['receive_tokens']
-        );
-    }, [modalOpen, step, isLayoutLoading, layout, analytics, from]);
-
     const viewedMethodsRef = useRef<string | undefined>();
     useEffect(() => {
         if (!modalOpen || step !== 'payment_method') {
@@ -243,7 +282,11 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
     }, [modalOpen, step, assetDetail, fiat, analytics, analyticsCtx]);
 
     const placeOrder = (quote: OnrampQuoteResult) => {
-        if (!selectedAsset || !destinationAddress || !fiat) return;
+        if (!selectedAsset || !fiat) return;
+        if (!destinationAddress) {
+            reportFailure({ step: 'continue', error_type: 'address_failed', shown_as: 'none' });
+            return;
+        }
         createOrder.mutate(
             {
                 targetAssetId: selectedAsset.assetId,
@@ -256,16 +299,35 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
             },
             {
                 onSuccess: order => {
-                    analytics.continueToRampProvider(
-                        { ...analyticsCtx, provider: quote.merchant },
-                        quote
-                    );
                     if (order.widgetUrl) {
+                        void analytics.continueToRampProvider(
+                            { ...analyticsCtx, provider: quote.merchant },
+                            quote
+                        );
                         sdk.openPage(order.widgetUrl);
+                    } else {
+                        reportFailure({
+                            step: 'continue',
+                            error_type: 'widget_url_missing',
+                            shown_as: 'none',
+                            fiat,
+                            provider: quote.merchant
+                        });
                     }
                     onClose();
                 },
-                onError: toastError
+                onError: error => {
+                    toastError(error);
+                    if (isUserCancellation(error)) return;
+                    reportFailure({
+                        step: 'continue',
+                        error_type: 'order_failed',
+                        shown_as: 'message',
+                        error_code: depositErrorCode(error),
+                        fiat,
+                        provider: quote.merchant
+                    });
+                }
             }
         );
     };
@@ -344,7 +406,7 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
                     onRetry={refetchLayout}
                 />
             )}
-            {step === 'receive' && <MultichainReceiveBody />}
+            {step === 'receive' && <MultichainReceiveBody from={from} />}
             {step === 'choose_asset' && (
                 <OnrampAssetPicker
                     onSelect={asset => {
@@ -355,6 +417,7 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
                     selectedAssetId={selectedAsset?.assetId}
                     fiat={preferredFiat ?? userFiat}
                     onViewed={assetIds => analytics.viewFiatChooseAsset(from, assetIds)}
+                    onFailure={reportFailure}
                 />
             )}
             {step === 'payment_method' && (
@@ -374,7 +437,13 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
                         setStep('enter_amount');
                     }}
                     onSelectP2P={() => {
-                        if (!selectedAsset || !buyingSymbol || !destinationAddress || !fiat) {
+                        if (!selectedAsset || !buyingSymbol || !fiat) return;
+                        if (!destinationAddress) {
+                            reportFailure({
+                                step: 'p2p',
+                                error_type: 'address_failed',
+                                shown_as: 'none'
+                            });
                             return;
                         }
                         analytics.clickFiatPaymentMethod({
@@ -390,11 +459,30 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
                             },
                             {
                                 onSuccess: result => {
-                                    analytics.continueToP2pMarket(from);
-                                    sdk.openPage(result.deeplinkUrl);
+                                    if (result.deeplinkUrl) {
+                                        void analytics.continueToP2pMarket(from);
+                                        sdk.openPage(result.deeplinkUrl);
+                                    } else {
+                                        reportFailure({
+                                            step: 'p2p',
+                                            error_type: 'p2p_session_failed',
+                                            shown_as: 'none',
+                                            fiat
+                                        });
+                                    }
                                     onClose();
                                 },
-                                onError: toastError
+                                onError: error => {
+                                    toastError(error);
+                                    if (isUserCancellation(error)) return;
+                                    reportFailure({
+                                        step: 'p2p',
+                                        error_type: 'p2p_session_failed',
+                                        shown_as: 'message',
+                                        error_code: depositErrorCode(error),
+                                        fiat
+                                    });
+                                }
                             }
                         );
                     }}
@@ -426,6 +514,7 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
                             provider: quote.merchant
                         })
                     }
+                    onFailure={reportFailure}
                     onContinue={quote => {
                         analytics.clickRampInsertAmountContinue({
                             ...analyticsCtx,

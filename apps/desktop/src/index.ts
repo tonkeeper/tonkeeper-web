@@ -14,6 +14,8 @@ import {
     setProtocolHandlerWindowsLinux
 } from './electron/protocol';
 import { tonConnectSSE } from './electron/sseEvetns';
+import { startWalletNotifications } from './electron/walletNotifications/startWalletNotifications';
+import { runsInBackground } from './electron/walletNotifications/backgroundMode';
 
 // Compatibility-sensitive: Electron derives its default userData directory from
 // this internal name. User-facing branding is applied in menus and page metadata.
@@ -90,7 +92,7 @@ switch (process.platform) {
 // for applications and their menu bar to stay active until the user quits
 // explicitly with Cmd + Q.
 app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') {
+    if (process.platform !== 'darwin' && !runsInBackground()) {
         app.quit();
     }
 });
@@ -113,3 +115,4 @@ if (process.platform !== 'linux') {
 }
 
 startUpdateCheck();
+startWalletNotifications();

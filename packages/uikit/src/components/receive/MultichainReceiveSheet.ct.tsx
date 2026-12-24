@@ -10,13 +10,13 @@ import { MultichainReceiveSheet } from './MultichainReceiveSheet';
 
 screenshotEachMode(
     'MultichainReceiveSheet chain list',
-    () => <MultichainReceiveSheet isOpen onClose={() => {}} />,
+    () => <MultichainReceiveSheet isOpen onClose={() => {}} from="wallet_screen" />,
     ['desktop', 'mobile'],
     { target: 'dialog' }
 );
 
 test('MultichainReceiveSheet opens to the chain list', async ({ mount, page }) => {
-    await mount(<MultichainReceiveSheet isOpen onClose={() => {}} />);
+    await mount(<MultichainReceiveSheet isOpen onClose={() => {}} from="wallet_screen" />);
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByText('Bitcoin')).toBeVisible();
     await expect(dialog.getByText('Ethereum')).toBeVisible();
@@ -26,7 +26,7 @@ test('MultichainReceiveSheet selecting a chain switches to the address step', as
     mount,
     page
 }) => {
-    await mount(<MultichainReceiveSheet isOpen onClose={() => {}} />);
+    await mount(<MultichainReceiveSheet isOpen onClose={() => {}} from="wallet_screen" />);
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: /Ethereum/ }).click();
     // The chain list is replaced by the per-chain QR view, so the other
@@ -38,7 +38,9 @@ test('MultichainReceiveSheet with a pinned chain opens on that address with no b
     mount,
     page
 }) => {
-    await mount(<MultichainReceiveSheet isOpen onClose={() => {}} chain="btc" />);
+    await mount(
+        <MultichainReceiveSheet isOpen onClose={() => {}} from="wallet_screen" chain="btc" />
+    );
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: /Bitcoin/ })).toBeVisible();
     await expect(dialog.getByText('Ethereum')).toBeHidden();

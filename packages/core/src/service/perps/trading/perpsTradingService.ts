@@ -164,6 +164,28 @@ export class PerpsTradingService {
     }
 
     /**
+     * Settles what a first trade needs besides the trading key while the seed
+     * is open: the account tier, whose fee is part of the price a review shows,
+     * and the integrator approval, which the owner key signs. A submit does
+     * whatever is left undone here.
+     */
+    async prepareTrading(mnemonic: string[]): Promise<void> {
+        const { integrator, accountTier } = this.submitDeps;
+        const session = await this.submitDeps.session();
+        if (!session) return;
+        const approve = async () => {
+            if (!integrator) return;
+            await perpsExclusive(perpsTradeLockName(this.deps.walletId), async () => {
+                const approval = await integrator.prepare(session, false, mnemonic);
+                if (approval === undefined) return;
+                const lane = this.submitDeps.lane(session);
+                await lane.run(() => integrator.submit(approval, session, lane));
+            });
+        };
+        await Promise.all([accountTier?.(session), approve()]);
+    }
+
+    /**
      * Reads the market as `submitOpen` does, so that the review and the plan
      * signed agree on whether a leverage update comes first.
      */

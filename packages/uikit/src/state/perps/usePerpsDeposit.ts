@@ -2,11 +2,16 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import BigNumber from 'bignumber.js';
 
+import { resolvePerpsTonJettonWallet } from '@tonkeeper/core/dist/service/perps/funding/perpsTonJettonWallet';
 import { multichainApiWalletCredentials } from '@tonkeeper/core/dist/service/chainkit/walletAuthService';
 import {
+    getMultichainWalletAsset,
     getMultichainWalletAssets,
     MultichainWalletAsset
 } from '@tonkeeper/core/dist/service/multichainWalletService';
+import { EvmFeeMethod } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessFees';
+import { sendRelayedCalls } from '@tonkeeper/core/dist/service/evm-gasless/evmGaslessSendService';
+import { PerpsBatteryRelayError } from '@tonkeeper/core/dist/service/perps/funding/perpsDepositFeeMethod';
 import { PerpsDepositQuote } from '@tonkeeper/core/dist/service/perps/funding/perpsDepositQuote';
 import { perpsRequoteDelayMs } from '@tonkeeper/core/dist/service/perps/funding/perpsDepositRequote';
 import {
@@ -15,7 +20,10 @@ import {
     perpsDepositRefusalOf,
     quotePerpsDeposit
 } from '@tonkeeper/core/dist/service/perps/funding/perpsDepositQuoteService';
-import { parsePerpsFundingAssetId } from '@tonkeeper/core/dist/service/perps/funding/perpsFundingAssetId';
+import {
+    parsePerpsFundingAssetId,
+    PERPS_USDT_TON_ASSET_ID
+} from '@tonkeeper/core/dist/service/perps/funding/perpsFundingAssetId';
 import { PerpsOperationSource } from '@tonkeeper/core/dist/service/perps/funding/perpsOperationSender';
 import { chainKitAddressTypeOfWallet } from '@tonkeeper/core/dist/service/chainkit/chainKitClient';
 import {
@@ -56,9 +64,11 @@ import { useAppContext } from '../../hooks/appContext';
 import { useAppSdk } from '../../hooks/appSdk';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { anyOfKeysParts, QueryKey } from '../../libs/queryKey';
+import { useEvmGaslessRelayer, useRepricedFeeError } from '../multichain/evm-gasless/useEvmGasless';
+import { usePerpsBatteryPayment } from './usePerpsBatteryFee';
 import { getAccountSecret } from '../mnemonic';
 import { useUserFiat } from '../fiat';
-import { useActiveAccount } from '../wallet';
+import { useActiveAccount, useActiveApi } from '../wallet';
 import { usePerpsAccount } from './usePerpsAccount';
 
 const QUOTE_DEBOUNCE_MS = 400;
@@ -76,8 +86,10 @@ export interface PerpsDepositSource {
 
 /**
  * The wallet's assets the backend takes a deposit from, as it lists them
- * (once each), and their ids in lowercase. Both stay unset when the listing
- * failed.
+ * (once each), and their ids in lowercase. The listing names USD₮ on TON only
+ * to app versions that may open an account with it; an account that exists is
+ * topped up from any version, so there it is read on its own. Both stay unset
+ * when the listing failed.
  */
 export const usePerpsDepositSources = (): {
     assets: readonly MultichainWalletAsset[] | undefined;
@@ -90,8 +102,13 @@ export const usePerpsDepositSources = (): {
 } => {
     const credentials = multichainApiWalletCredentials(useActiveAccount());
     const fiat = useUserFiat();
+    const { data: perpsAccount } = usePerpsAccount();
+    const hasPerpsAccount = perpsAccount?.kind === 'active';
 
-    const { data, isLoading, isFetching, isError } = useQuery<MultichainWalletAsset[], Error>(
+    const { data, isLoading, isFetching, isError } = useQuery<
+        { listed: MultichainWalletAsset[]; unlistedUsdtTon?: MultichainWalletAsset },
+        Error
+    >(
         [QueryKey.perpsDepositAssets, credentials?.walletId, fiat],
         async () => {
             const assets = new Map<string, MultichainWalletAsset>();
@@ -110,16 +127,33 @@ export const usePerpsDepositSources = (): {
                 });
                 cursor = page.nextCursor || undefined;
             } while (cursor);
-            return [...assets.values()];
+            const listed = [...assets.values()];
+            if (assets.has(PERPS_USDT_TON_ASSET_ID)) return { listed };
+            const usdt = await getMultichainWalletAsset({
+                ...credentials!,
+                assetId: PERPS_USDT_TON_ASSET_ID,
+                currency: fiat
+            }).catch(() => undefined);
+            return {
+                listed,
+                unlistedUsdtTon: usdt && new BigNumber(usdt.balance).gt(0) ? usdt : undefined
+            };
         },
         { enabled: credentials !== undefined, retry: 1, refetchOnWindowFocus: false }
     );
+    const assets = useMemo(
+        () =>
+            data && hasPerpsAccount && data.unlistedUsdtTon
+                ? [...data.listed, data.unlistedUsdtTon]
+                : data?.listed,
+        [data, hasPerpsAccount]
+    );
     const ids = useMemo(
-        () => (data ? new Set(data.map(asset => asset.assetId.toLowerCase())) : undefined),
-        [data]
+        () => (assets ? new Set(assets.map(asset => asset.assetId.toLowerCase())) : undefined),
+        [assets]
     );
     return {
-        assets: data,
+        assets,
         ids,
         isLoading: credentials !== undefined && isLoading,
         isFetching,
@@ -147,6 +181,7 @@ export const usePerpsSecurityConfig = () => {
 const usePerpsDepositParties = (assetId: string | undefined) => {
     const account = useActiveAccount();
     const { security, isReady } = usePerpsSecurityConfig();
+    const tonApi = useActiveApi();
     const credentials = multichainApiWalletCredentials(account);
     const sourceAsset = assetId ? parsePerpsFundingAssetId(assetId) : undefined;
     if (!credentials || !sourceAsset || account.type !== 'multichain') return undefined;
@@ -166,7 +201,20 @@ const usePerpsDepositParties = (assetId: string | undefined) => {
         address: wallet.rawAddress,
         addressType: chainKitAddressTypeOfWallet(wallet)
     };
-    return { credentials, sourceAsset, source, beneficiary: evm.rawAddress, security, isReady };
+    // A TON swap deposit is checked against the sender's own jetton wallet.
+    const tonJettonWallet = async (): Promise<string | undefined> =>
+        network === 'ton' && sourceAsset.tokenAddress
+            ? resolvePerpsTonJettonWallet(tonApi, wallet.rawAddress, sourceAsset.tokenAddress)
+            : undefined;
+    return {
+        credentials,
+        sourceAsset,
+        source,
+        beneficiary: evm.rawAddress,
+        security,
+        isReady,
+        tonJettonWallet
+    };
 };
 
 const unitsOf = (amount: BigNumber, decimals: number): string =>
@@ -198,7 +246,7 @@ export const usePerpsDepositQuote = (
 
     const query = useQuery<PerpsDepositQuote, unknown>(
         [QueryKey.perpsDepositQuote, parties?.credentials.walletId, source?.assetId, units],
-        ({ signal }) =>
+        async ({ signal }) =>
             quotePerpsDeposit(
                 createPerpsApi(parties!.credentials),
                 {
@@ -206,7 +254,8 @@ export const usePerpsDepositQuote = (
                     sourceAmountUnits: BigInt(units),
                     senderAddress: parties!.source.address,
                     beneficiary: parties!.beneficiary,
-                    security: parties!.security
+                    security: parties!.security,
+                    tonJettonWallet: await parties!.tonJettonWallet()
                 },
                 signal
             ),
@@ -287,6 +336,43 @@ export const usePerpsDepositMaxAmount = (
     return data !== undefined ? new BigNumber(data) : source.balance;
 };
 
+/** The wallet's seed for the steps of one tap. */
+export interface PerpsTapSeed {
+    /** Asks for the password on the first call only. */
+    open: () => Promise<string[]>;
+    /** Forgets the seed. The mutation cache outlives the tap and holds this object. */
+    close: () => void;
+}
+
+/**
+ * Starts a tap that needs the seed in several steps: all of them share it,
+ * and so one password prompt. The caller closes it when the tap ends.
+ */
+export const usePerpsTapSeed = (): (() => PerpsTapSeed) => {
+    const sdk = useAppSdk();
+    const { id } = useActiveAccount();
+    return useCallback(() => {
+        let opened: Promise<string[]> | undefined;
+        let closed = false;
+        return {
+            open: async () => {
+                if (closed) throw new Error('The tap has ended');
+                opened ??= getAccountSecret(sdk, id).then(secret => {
+                    if (secret.type !== 'mnemonic') {
+                        throw new Error('Perps requires a mnemonic account');
+                    }
+                    return secret.mnemonic;
+                });
+                return opened;
+            },
+            close: () => {
+                closed = true;
+                opened = undefined;
+            }
+        };
+    }, [sdk, id]);
+};
+
 const keyRegistrationOf = async (tradingKeyHex: string): Promise<PerpsKeyRegistration> => {
     const kit = await loadChainkit();
     const registration = perpsKeyRegistration(
@@ -301,29 +387,17 @@ const keyRegistrationOf = async (tradingKeyHex: string): Promise<PerpsKeyRegistr
 /**
  * The trading key a first deposit registers on the account it creates.
  * `needed` is false once the account trades with a key already. `ensure`
- * answers the registration, asking for the password when this session has
- * not derived the key yet; it throws when the prompt is closed.
+ * answers the registration, opening the seed when this session has not
+ * derived the key yet; it throws when the password prompt is closed.
  */
 export const usePerpsDepositKeyRegistration = () => {
-    const sdk = useAppSdk();
-    const account = useActiveAccount();
-    const walletId = multichainApiWalletCredentials(account)?.walletId;
+    const walletId = multichainApiWalletCredentials(useActiveAccount())?.walletId;
     const { data: perpsAccount } = usePerpsAccount();
     const needed = !(perpsAccount?.kind === 'active' && perpsAccount.hasL2Key);
 
-    const ensure = useMutation<PerpsKeyRegistration, unknown, void>(async () => {
+    const ensure = useMutation<PerpsKeyRegistration, unknown, PerpsTapSeed>(async seed => {
         if (!walletId) throw new Error('A multichain wallet is required');
-        const tradingKeyHex = await perpsTradingKey({
-            walletId,
-            mnemonic: async () => {
-                const secret = await getAccountSecret(sdk, account.id);
-                if (secret.type !== 'mnemonic') {
-                    throw new Error('Perps requires a mnemonic account');
-                }
-                return secret.mnemonic;
-            }
-        });
-        return keyRegistrationOf(tradingKeyHex);
+        return keyRegistrationOf(await perpsTradingKey({ walletId, mnemonic: seed.open }));
     });
 
     return { needed, ensure: ensure.mutateAsync, isEnsuring: ensure.isLoading };
@@ -359,7 +433,7 @@ export const usePerpsDepositReview = (
             units,
             registration?.publicKey
         ],
-        ({ signal }) =>
+        async ({ signal }) =>
             reviewPerpsDeposit(
                 createPerpsApi(parties!.credentials),
                 {
@@ -369,7 +443,8 @@ export const usePerpsDepositReview = (
                     beneficiary: parties!.beneficiary,
                     security: parties!.security,
                     source: parties!.source,
-                    registration
+                    registration,
+                    tonJettonWallet: await parties!.tonJettonWallet()
                 },
                 signal
             ),
@@ -395,11 +470,11 @@ export const usePerpsDepositReview = (
  */
 export const usePerpsDepositReviewer = (source: PerpsDepositSource) => {
     const parties = usePerpsDepositParties(source.assetId);
-    return (
+    return async (
         amount: BigNumber,
         registration?: PerpsKeyRegistration
     ): Promise<PerpsDepositReview> => {
-        if (!parties) return Promise.reject(new Error('A multichain wallet is required'));
+        if (!parties) throw new Error('A multichain wallet is required');
         return reviewPerpsDeposit(createPerpsApi(parties.credentials), {
             sourceAssetId: parties.sourceAsset.raw,
             sourceAmountUnits: BigInt(unitsOf(amount, source.decimals)),
@@ -407,7 +482,8 @@ export const usePerpsDepositReviewer = (source: PerpsDepositSource) => {
             beneficiary: parties.beneficiary,
             security: parties.security,
             source: parties.source,
-            registration
+            registration,
+            tonJettonWallet: await parties.tonJettonWallet()
         });
     };
 };
@@ -418,48 +494,93 @@ export const usePerpsDepositReviewer = (source: PerpsDepositSource) => {
  */
 export const usePayPerpsDeposit = (source: PerpsDepositSource) => {
     const sdk = useAppSdk();
-    const account = useActiveAccount();
     const client = useQueryClient();
     const parties = usePerpsDepositParties(source.assetId);
+    const relayer = useEvmGaslessRelayer();
+    const repriced = useRepricedFeeError();
+    const payWithBattery = usePerpsBatteryPayment();
 
     return useMutation<
         PerpsDepositOutcome,
         unknown,
         {
             review: PerpsDepositReview;
+            seed: PerpsTapSeed;
             validateNetworkFee?: (feeUnits: bigint) => void;
             acceptUnknownFee?: boolean;
             shownRequote?: PerpsDepositQuote;
+            /** Battery or a token pays the network fee through the relayer instead of the chain coin. */
+            relayedFee?: EvmFeeMethod;
         }
-    >(async ({ review, validateNetworkFee, acceptUnknownFee, shownRequote }) => {
+    >(async args => {
+        const { review, validateNetworkFee, acceptUnknownFee, shownRequote, relayedFee } = args;
         const walletAuthKey = parties?.credentials.walletAuthKey;
         if (!parties || !walletAuthKey) throw new Error('A multichain wallet is required');
-        const secret = await getAccountSecret(sdk, account.id);
-        if (secret.type !== 'mnemonic') {
-            throw new Error('A perps deposit requires a mnemonic account');
-        }
+        const mnemonic = await args.seed.open();
         const { walletId } = parties.credentials;
         // The seed is open now: the key is kept for the session, so the first trade asks for nothing.
-        await perpsTradingKey({ walletId, mnemonic: async () => secret.mnemonic }).catch(
-            () => undefined
-        );
+        await perpsTradingKey({ walletId, mnemonic: async () => mnemonic }).catch(() => undefined);
         const api = createPerpsApi(parties.credentials);
+        const relayerAssetId = relayedFee?.relayerAssetId;
         const outcome = await payPerpsDeposit({
             api,
             journal: new PerpsFundingJournal(sdk.storage, walletId, PERPS_ENVIRONMENT),
             walletId,
-            mnemonic: secret.mnemonic,
+            mnemonic,
             ensureBinding: () =>
                 ensurePerpsAccountBound(api, {
                     walletId,
                     walletAuthKey,
-                    mnemonic: secret.mnemonic,
+                    mnemonic,
                     beneficiary: parties.beneficiary
                 }),
             review,
             validateNetworkFee,
             acceptUnknownFee,
             shownRequote,
+            relayed: relayedFee
+                ? {
+                      send: async route => {
+                          const feeKind = relayedFee.kind === 'battery' ? 'battery' : 'token';
+                          const asRepriced = (error: unknown) =>
+                              repriced(error, {
+                                  kind: feeKind,
+                                  symbol: relayedFee.symbol,
+                                  decimals: relayedFee.decimals
+                              });
+                          if (route.kind !== 'evm') {
+                              try {
+                                  return await payWithBattery(
+                                      route,
+                                      relayedFee.fee,
+                                      review.quote.expiresAtMs,
+                                      mnemonic
+                                  );
+                              } catch (error) {
+                                  if (!(error instanceof PerpsBatteryRelayError)) throw error;
+                                  throw new PerpsBatteryRelayError(
+                                      asRepriced(error.failure),
+                                      error.mayHaveBroadcast
+                                  );
+                              }
+                          }
+                          if (!relayerAssetId) {
+                              throw new Error('The fee method is not a relayed one');
+                          }
+                          return sendRelayedCalls({
+                              relayer,
+                              calls: route.calls,
+                              assetId: relayerAssetId,
+                              feeKind,
+                              confirmedFee: relayedFee.fee,
+                              network: review.quote.sourceAsset.network,
+                              mnemonic
+                          }).catch(error => {
+                              throw asRepriced(error);
+                          });
+                      }
+                  }
+                : undefined,
             sourceSymbol: source.symbol,
             sourceDecimals: source.decimals
         });
@@ -468,7 +589,7 @@ export const usePayPerpsDeposit = (source: PerpsDepositSource) => {
         await recordPerpsOwnerAddress({
             storage: sdk.storage,
             walletId,
-            mnemonic: secret.mnemonic
+            mnemonic
         }).catch(() => undefined);
         // An account that is active already is checked and saved now.
         await ensurePerpsTradingReady({
@@ -476,7 +597,7 @@ export const usePayPerpsDeposit = (source: PerpsDepositSource) => {
             storage: sdk.storage,
             walletId,
             accountState: () => getPerpsAccountState(parties.credentials),
-            mnemonic: async () => secret.mnemonic
+            mnemonic: async () => mnemonic
         }).catch(() => undefined);
         await client.invalidateQueries(
             anyOfKeysParts(
@@ -487,6 +608,9 @@ export const usePayPerpsDeposit = (source: PerpsDepositSource) => {
                 QueryKey.perpsDeposits
             )
         );
+        if (relayedFee?.kind === 'battery') {
+            await client.invalidateQueries(anyOfKeysParts(QueryKey.batteryBalance));
+        }
         return outcome;
     });
 };

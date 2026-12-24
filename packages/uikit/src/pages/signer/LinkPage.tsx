@@ -1,4 +1,7 @@
-import { FC } from 'react';
+import { FC, useEffect, useRef } from 'react';
+import { toWalletFlowError, useWalletFlowAnalytics } from '../../hooks/analytics/wallet-flow';
+import { getOpenSignerPairing } from '../../hooks/analytics/pairing';
+import { useAppContext } from '../../hooks/appContext';
 import { AccountTonOnly } from '@tonkeeper/core/dist/entries/account';
 import { Network } from '@tonkeeper/core/dist/entries/network';
 import { formatAddress } from '@tonkeeper/core/dist/utils/common';
@@ -91,7 +94,19 @@ export const SignerLinkReview: FC<{
 
     const preview = useSignerLinkPreview(publicKey, name);
     const accounts = useAccountsStateQuery();
-    const { mutate, isLoading } = useAddSignerWallet();
+    const { mutateAsync, isLoading } = useAddSignerWallet();
+    const analytics = useWalletFlowAnalytics(accounts.data?.length ? 'main' : 'onboarding');
+    // Fixed on the first report: adding the first wallet would change `from` halfway.
+    const flow = useRef<typeof analytics>();
+    const { tracker } = useAppContext();
+    const isNewAccount =
+        !!preview.data && !!accounts.data && !accounts.data.some(a => a.id === preview.data.id);
+
+    useEffect(() => {
+        if (flow.current || !tracker || !isNewAccount || getOpenSignerPairing()) return;
+        flow.current = analytics;
+        analytics.importStarted('single', 'signer', 'deeplink');
+    }, [analytics, tracker, isNewAccount]);
 
     if (preview.isError || publicKey === null) {
         return (
@@ -117,12 +132,29 @@ export const SignerLinkReview: FC<{
             address={formatAddress(account.activeTonWallet.rawAddress, Network.MAINNET)}
             alreadyAdded={accounts.data.some(a => a.id === account.id)}
             isLoading={isLoading}
-            onConfirm={() =>
-                mutate(
-                    { publicKey, name, source: 'deeplink', activate: false },
-                    { onSuccess: onAdded }
-                )
-            }
+            onConfirm={() => {
+                const pairing = getOpenSignerPairing();
+                pairing?.session.reach('connected');
+                pairing?.session.importStarted();
+                // Not `mutate`: its callbacks are dropped once adding the wallet unmounts this.
+                mutateAsync({ publicKey, name, source: 'deeplink', activate: false }).then(
+                    added => {
+                        if (pairing) {
+                            pairing.success();
+                        } else {
+                            flow.current?.importSuccess('single', 'signer', 'deeplink');
+                        }
+                        onAdded?.(added);
+                    },
+                    e => {
+                        if (pairing) {
+                            pairing.error(e);
+                        } else {
+                            flow.current?.importError('single', 'signer', toWalletFlowError(e));
+                        }
+                    }
+                );
+            }}
             onCancel={onClose}
         />
     );

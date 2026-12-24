@@ -45,6 +45,8 @@ export const PerpsFundingForm: FC<{
     to: ReactNode;
     fee: PerpsFundingFeeLine;
     onFeeClick?: () => void;
+    /** What pays the network fee, with its picker; shown under the fee line while it is. */
+    feeMethod?: ReactNode;
     /** Shown under the fee line, only while the fee line is. */
     note?: string;
     presets: {
@@ -66,6 +68,7 @@ export const PerpsFundingForm: FC<{
     to,
     fee,
     onFeeClick,
+    feeMethod,
     note,
     presets,
     error,
@@ -148,6 +151,10 @@ export const PerpsFundingForm: FC<{
                         </button>
                     ) : null}
                 </div>
+
+                {feeMethod && fee.kind !== 'hidden' && (
+                    <div className="flex justify-center px-4">{feeMethod}</div>
+                )}
 
                 {note && fee.kind !== 'hidden' && (
                     <p className="px-4 text-center text-body2 text-textSecondary">{note}</p>

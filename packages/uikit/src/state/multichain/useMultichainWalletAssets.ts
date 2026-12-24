@@ -5,6 +5,7 @@ import BigNumber from 'bignumber.js';
 import {
     getOwnMultichainWalletAssets,
     isVerifiedMultichainAsset,
+    MULTICHAIN_WALLET_REQUEST_TIMEOUT_MS,
     multichainOwnedAccountTypes,
     MultichainOwnedAccountTypes,
     MultichainWalletAsset,
@@ -16,6 +17,7 @@ import {
 } from '@tonkeeper/core/dist/service/chainkit/walletAuthService';
 import { ensureMultichainWalletRegistered } from '@tonkeeper/core/dist/service/chainkit/multichainApiAuth';
 import { IStorage } from '@tonkeeper/core/dist/Storage';
+import { pTimeout } from '@tonkeeper/core/dist/utils/common';
 
 import { useAppSdk } from '../../hooks/appSdk';
 import { QueryKey } from '../../libs/queryKey';
@@ -63,8 +65,11 @@ export async function fetchMultichainWalletAssets(
 ): Promise<MultichainWalletAssetsData> {
     // A registration that didn't land at creation (offline, backend
     // hiccup) is retried here — reads only answer for wallets bound to
-    // the device. A retry failure is not fatal to the fetch attempt.
-    await ensureMultichainWalletRegistered(storage, credentials).catch(() => undefined);
+    // the device. A failed or stalled retry is not fatal to the fetch attempt.
+    await pTimeout(
+        ensureMultichainWalletRegistered(storage, credentials),
+        MULTICHAIN_WALLET_REQUEST_TIMEOUT_MS
+    ).catch(() => undefined);
 
     return getOwnMultichainWalletAssets({
         walletId: credentials.walletId,

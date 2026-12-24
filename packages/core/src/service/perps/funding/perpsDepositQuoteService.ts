@@ -30,6 +30,8 @@ export interface PerpsDepositQuoteInput {
     beneficiary: string;
     /** The backend's signed contract list; a deposit that names one of its addresses is refused without it. */
     security: PerpsSecurityConfig | undefined;
+    /** The sender's wallet of the jetton, for a deposit from TON; a swap deposit is refused without it. */
+    tonJettonWallet?: string;
 }
 
 /** The quote as the generated client decodes it, with the payload array of the response body beside it. */
@@ -82,7 +84,10 @@ export const quotePerpsDeposit = async (
     });
     return {
         ...quote,
-        relayPaymentUnits: checkPerpsDepositTerms(quote, { security: input.security })
+        relayPaymentUnits: checkPerpsDepositTerms(quote, {
+            security: input.security,
+            tonJettonWallet: input.tonJettonWallet
+        })
     };
 };
 

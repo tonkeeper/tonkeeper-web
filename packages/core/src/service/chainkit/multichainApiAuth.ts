@@ -1,6 +1,6 @@
 import { AppKey } from '../../Keys';
 import { IStorage } from '../../Storage';
-import { DeviceAuthService } from './deviceAuthService';
+import { DeviceSession } from './deviceAuthService';
 import {
     MultichainRegisterAccount,
     MultichainWalletAuthCredentials,
@@ -20,19 +20,19 @@ import {
  * - one 401 triggers a device-session refresh and a single replay with
  *   re-minted credentials.
  *
- * The shells construct one {@link DeviceAuthService} in `initChainKit`,
+ * The shells register one {@link DeviceSession} in `initChainKit`,
  * which registers it here; the REST services then wrap their `fetch`
  * through {@link createMultichainAuthorizedFetch} without threading the
  * session object through every call site.
  */
 
-let authSession: DeviceAuthService | null = null;
+let authSession: DeviceSession | null = null;
 
-export const setMultichainAuthSession = (session: DeviceAuthService): void => {
+export const setMultichainAuthSession = (session: DeviceSession): void => {
     authSession = session;
 };
 
-export const getMultichainAuthSession = (): DeviceAuthService | null => authSession;
+export const getMultichainAuthSession = (): DeviceSession | null => authSession;
 
 /** Test-only: drop the singleton so tests don't leak sessions into each other. */
 export const _resetMultichainAuthSessionForTests = (): void => {

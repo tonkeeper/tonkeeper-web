@@ -1,4 +1,4 @@
-import type { PerpsDepositProviderFees, PerpsDepositQuote } from './perpsDepositQuote';
+import type { PerpsDepositQuote } from './perpsDepositQuote';
 import type { PerpsPendingDeposit } from './perpsFundingJournal';
 
 /** How long after confirming a deposit may still be signed. */
@@ -37,7 +37,7 @@ export const journaledDepositMatchesQuote = (
     deposit.sourceAssetId.toLowerCase() === quote.sourceAsset.raw.toLowerCase() &&
     deposit.transmission.source.network === quote.sourceAsset.network;
 
-/** The quote a deposit was confirmed on, and the fees it showed. */
+/** The quote a deposit was confirmed on, and the network fee it showed. */
 export interface PerpsConfirmedTerms {
     readonly route: PerpsDepositQuote['route'];
     readonly provider: PerpsDepositQuote['provider'];
@@ -45,20 +45,16 @@ export interface PerpsConfirmedTerms {
     readonly sourceAmountUnits: bigint;
     readonly creditedUnits: bigint;
     readonly networkFeeUnits?: bigint;
-    readonly providerFees?: PerpsDepositProviderFees;
 }
-
-const feesNotHigher = (a?: PerpsDepositProviderFees, b?: PerpsDepositProviderFees): boolean => {
-    if (!a || !b) return a === b;
-    return a.destinationGasUsd.plus(a.providerUsd).gte(b.destinationGasUsd.plus(b.providerUsd));
-};
 
 /**
  * Whether a quote asked for after the user confirmed may be signed without
- * showing it: same amount and route, a credit that fell by at most 1%, and
- * fees that did not grow. A fee that cannot be read is not known to be no
- * higher. When neither fee can be read because the payment waits for an
+ * showing it: same amount and route, a credit that fell by at most 1%, and a
+ * network fee that did not grow. A fee that cannot be read is not known to be
+ * no higher. When neither fee can be read because the payment waits for an
  * approval, and the user acknowledged that, the network fee does not decide.
+ * The provider's fees are taken out of the credit already and move with every
+ * quote, so they are not compared on their own.
  */
 export const perpsRequoteIsAcceptable = (
     confirmed: PerpsConfirmedTerms,
@@ -77,13 +73,12 @@ export const perpsRequoteIsAcceptable = (
         return false;
     }
     if (next.networkFeeUnits === undefined && confirmed.networkFeeUnits === undefined) {
-        if (!unknownFeeAcknowledged) return false;
-    } else if (next.networkFeeUnits === undefined || confirmed.networkFeeUnits === undefined) {
-        return false;
-    } else if (next.networkFeeUnits > confirmed.networkFeeUnits) {
+        return unknownFeeAcknowledged;
+    }
+    if (next.networkFeeUnits === undefined || confirmed.networkFeeUnits === undefined) {
         return false;
     }
-    return feesNotHigher(confirmed.providerFees, next.providerFees);
+    return next.networkFeeUnits <= confirmed.networkFeeUnits;
 };
 
 /** What a one-tap payment does with a quote that replaced the one on screen. */
@@ -92,7 +87,7 @@ export type PerpsRequoteDecision = 'pay' | 'askPriceChanged' | 'waitForTap';
 /**
  * A new quote that needs another fee method or a top-up, or that costs more
  * than the one shown, waits for its own tap; one that credits less is shown
- * first; any other is paid as it is.
+ * first, unless it reads the same on screen; any other is paid as it is.
  */
 export const perpsRequoteDecision = (args: {
     shownCreditUnits: bigint;
@@ -101,7 +96,13 @@ export const perpsRequoteDecision = (args: {
     needsTopUp: boolean;
     /** The route, the provider or a fee is not what the user was shown. */
     costsMore?: boolean;
+    /** The new credit, formatted, is the text the user was shown. */
+    readsSame?: boolean;
 }): PerpsRequoteDecision => {
     if (args.feeMethodChanged || args.needsTopUp || args.costsMore) return 'waitForTap';
-    return args.nextCreditUnits < args.shownCreditUnits ? 'askPriceChanged' : 'pay';
+    if (args.nextCreditUnits >= args.shownCreditUnits) return 'pay';
+    // A large sum is shortened on screen, so equal text alone may hide a real loss.
+    const smallDrop =
+        args.nextCreditUnits * 10_000n >= args.shownCreditUnits * (10_000n - MAX_CREDIT_DROP_BPS);
+    return args.readsSame && smallDrop ? 'pay' : 'askPriceChanged';
 };

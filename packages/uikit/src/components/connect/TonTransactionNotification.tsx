@@ -1,5 +1,5 @@
 import { TonConnectTransactionPayload } from '@tonkeeper/core/dist/entries/tonConnect';
-import React, { FC, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import styled, { css } from 'styled-components';
 import { useAppSdk } from '../../hooks/appSdk';
 import { useTranslation } from '../../hooks/translation';
@@ -41,6 +41,8 @@ import { multisigViolationKey } from '../multisig/multisigViolationKey';
 import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBalanceError';
 import { BLOCKCHAIN_NAME } from '@tonkeeper/core/dist/entries/crypto';
 import { getErrorText } from '@tonkeeper/core/dist/errors/TranslatableError';
+import { isUserCancellation } from '@tonkeeper/core/dist/errors/UserCancelledError';
+import { isBroadcastOutcomeUnknown } from '@tonkeeper/core/dist/utils/broadcastOutcome';
 import { WalletId } from '@tonkeeper/core/dist/entries/wallet';
 import { useTonConnectConfirmOperation } from '../../hooks/analytics/ton-connect';
 
@@ -128,7 +130,17 @@ const TonTransactionContent: FC<{
     waitInvalidation?: boolean;
     multisigTTL?: MultisigOrderLifetimeMinutes;
     walletId?: WalletId;
-}> = ({ params, handleClose, waitInvalidation, multisigTTL, walletId }) => {
+    onSendStateChange?: (state: DappSendState) => void;
+    isSending?: () => boolean;
+}> = ({
+    params,
+    handleClose,
+    waitInvalidation,
+    multisigTTL,
+    walletId,
+    onSendStateChange,
+    isSending
+}) => {
     const sdk = useAppSdk();
 
     const { t } = useTranslation();
@@ -192,7 +204,9 @@ const TonTransactionContent: FC<{
     const confirmOperation = useTonConnectConfirmOperation('sendTransaction');
 
     const onSubmit = async () => {
+        if (isSending?.()) return;
         confirmOperation.start();
+        onSendStateChange?.('sending');
         try {
             const result = await mutateAsync();
             confirmOperation.succeed();
@@ -201,6 +215,8 @@ const TonTransactionContent: FC<{
         } catch (e) {
             confirmOperation.fail(e);
             sdk.hapticNotification('error');
+            onSendStateChange?.(isUserCancellation(e) ? 'idle' : 'failed');
+            if (isBroadcastOutcomeUnknown(e)) sdk.topMessage(t('send_may_have_been_sent'));
             setTimeout(() => handleClose(), 3000);
             console.error(e);
         }
@@ -306,28 +322,79 @@ const NotificationTitleWithWalletName: FC<{ onClose: () => void }> = ({ onClose 
     );
 };
 
+/**
+ * `sending`: confirmed and not answered yet. `failed`: confirmed, but the send
+ * failed, so the transaction may still be on chain.
+ */
+export type DappSendState = 'idle' | 'sending' | 'failed';
+
 export interface TonTransactionNotificationProps {
     params: TonConnectTransactionPayload | null;
-    handleClose: (result?: { boc: string; senderChoice: SenderChoice }) => void;
+    handleClose: (
+        result?: { boc: string; senderChoice: SenderChoice },
+        /** Without a result: the send was tried and failed, rather than the user declining. */
+        failure?: { sendFailed: boolean }
+    ) => void;
     waitInvalidation?: boolean;
     walletId?: WalletId;
     /** Page or manifest URL of the requesting dApp. */
     dappUrl?: string;
+    onSendStateChange?: (state: DappSendState) => void;
+    /** A send of this request is running, also when another sheet started it. */
+    isSending?: () => boolean;
 }
 
-export const TonTransactionNotification: FC<TonTransactionNotificationProps> = props => {
+/**
+ * The send state lives here, above both sheets: a change of the active account
+ * swaps the sheet, and the request on screen still has a payment behind it.
+ */
+export const TonTransactionNotification: FC<TonTransactionNotificationProps> = ({
+    handleClose,
+    onSendStateChange,
+    ...props
+}) => {
+    const sdk = useAppSdk();
     const { data: activeAccount } = useActiveAccountQuery();
+    const { params } = props;
+
+    const sendState = useRef<DappSendState>('idle');
+    useEffect(() => {
+        sendState.current = 'idle';
+    }, [params]);
+    const isSending = useCallback(() => sendState.current === 'sending', []);
+
+    const sheetProps = {
+        ...props,
+        isSending,
+        onSendStateChange: (state: DappSendState) => {
+            sendState.current = state;
+            onSendStateChange?.(state);
+        },
+        handleClose: (result?: { boc: string; senderChoice: SenderChoice }) => {
+            if (result) {
+                handleClose(result);
+            } else if (isSending()) {
+                // Nothing is sent yet while the Signer app has the message.
+                sdk.uiEvents.emit('signerTxCancel');
+            } else {
+                handleClose(undefined, { sendFailed: sendState.current === 'failed' });
+            }
+        }
+    };
+
     if (activeAccount?.type === 'multichain') {
-        return <TonConnectTransactionSheet {...props} />;
+        return <TonConnectTransactionSheet {...sheetProps} />;
     }
-    return <LegacyTonTransactionNotification {...props} />;
+    return <LegacyTonTransactionNotification {...sheetProps} />;
 };
 
 const LegacyTonTransactionNotification: FC<TonTransactionNotificationProps> = ({
     params,
     handleClose,
     waitInvalidation,
-    walletId
+    walletId,
+    onSendStateChange,
+    isSending
 }) => {
     const { t } = useTranslation();
     // This modal is mounted eagerly by ModalsRoot, so it can render before the
@@ -338,10 +405,13 @@ const LegacyTonTransactionNotification: FC<TonTransactionNotificationProps> = ({
 
     const onClose = useCallback(
         (result?: { boc: string; senderChoice: SenderChoice }) => {
-            setTimeout(() => setMultisigTTL(undefined), 400);
+            // The form holds the parameters of a running send, so it stays as it is.
+            if (result || !isSending?.()) {
+                setTimeout(() => setMultisigTTL(undefined), 400);
+            }
             handleClose(result);
         },
-        [setMultisigTTL, handleClose]
+        [setMultisigTTL, handleClose, isSending]
     );
 
     const Content = useCallback(() => {
@@ -374,6 +444,8 @@ const LegacyTonTransactionNotification: FC<TonTransactionNotificationProps> = ({
                     waitInvalidation={waitInvalidation}
                     multisigTTL={multisigTTL}
                     walletId={walletId}
+                    onSendStateChange={onSendStateChange}
+                    isSending={isSending}
                 />
             </>
         );
@@ -386,7 +458,9 @@ const LegacyTonTransactionNotification: FC<TonTransactionNotificationProps> = ({
         setMultisigTTL,
         t,
         waitInvalidation,
-        walletId
+        walletId,
+        onSendStateChange,
+        isSending
     ]);
 
     return (

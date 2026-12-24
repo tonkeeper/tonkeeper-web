@@ -27,11 +27,13 @@ export interface PerpsOneTapDeps<C, R> {
     /** Whether the candidate's route, provider or fees are worse than what the user was shown. */
     costsMore: (candidate: C) => boolean;
     feeUnknown: (candidate: C) => boolean;
+    /** Whether the candidate's credit reads on screen as the one the user was shown. */
+    readsSame?: (candidate: C) => boolean;
 }
 
 /**
  * Pays `target`. A quote that lapsed or was refused is replaced by a new one,
- * and that one is paid at once when it credits no less and costs no more
+ * and that one is paid at once when it reads no less and costs no more
  * than what the user was shown; otherwise it is returned and waits for a tap.
  */
 export const runPerpsOneTapPayment = async <C, R>(
@@ -65,7 +67,8 @@ export const runPerpsOneTapPayment = async <C, R>(
             nextCreditUnits: deps.creditedUnits(next),
             feeMethodChanged: false,
             needsTopUp: deps.needsTopUp(next),
-            costsMore: deps.costsMore(next)
+            costsMore: deps.costsMore(next),
+            readsSame: deps.readsSame?.(next)
         });
         if (decision === 'askPriceChanged') return { kind: 'askPriceChanged', next };
         if (decision === 'pay' && (deps.feeAccepted || !deps.feeUnknown(next))) {

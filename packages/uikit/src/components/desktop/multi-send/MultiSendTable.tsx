@@ -3,7 +3,7 @@ import { TON_ASSET } from '@tonkeeper/core/dist/entries/crypto/asset/constants';
 import { TonAsset, isTon } from '@tonkeeper/core/dist/entries/crypto/asset/ton-asset';
 import { DnsRecipient, TonRecipient } from '@tonkeeper/core/dist/entries/send';
 import { isW5Version } from '@tonkeeper/core/dist/entries/wallet';
-import { arrayToCsvString } from '@tonkeeper/core/dist/service/parserService';
+import { arrayToCsvString, csvToDataUrl } from '@tonkeeper/core/dist/service/parserService';
 import { shiftedDecimals } from '@tonkeeper/core/dist/utils/balance';
 import BigNumber from 'bignumber.js';
 import { FC, useEffect, useState } from 'react';
@@ -202,7 +202,7 @@ export const MultiSendTable: FC<{
                 : 'dns' in item.receiver
                 ? item.receiver.dns.account.name || item.receiver.address
                 : item.receiver.address,
-            item.amount?.value || '0',
+            removeGroupSeparator(item.amount?.value || '0').replace(getDecimalSeparator(), '.'),
             item.amount?.inFiat
                 ? fiat
                 : isTon(list.token.address)
@@ -231,7 +231,7 @@ export const MultiSendTable: FC<{
                 <MultisendAssetSelect asset={asset} onAssetChange={setAsset} />
                 <a
                     className={exportClassName}
-                    href={encodeURI('data:text/csv;charset=utf-8,' + downloadContent)}
+                    href={csvToDataUrl(downloadContent)}
                     download={list.name + '.csv'}
                 >
                     <ExportIcon />

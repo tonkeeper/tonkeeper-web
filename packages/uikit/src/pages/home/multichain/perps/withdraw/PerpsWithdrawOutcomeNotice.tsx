@@ -53,7 +53,7 @@ export const PerpsWithdrawOutcomeNotice: FC = () => {
 
     if (!outcome) return null;
     return (
-        <div className="pointer-events-none fixed left-1/2 top-6 z-50 -translate-x-1/2">
+        <div className="pointer-events-none fixed inset-x-0 top-6 z-50 flex justify-center">
             {outcome === 'confirmed' ? (
                 <Toast
                     text={t('perps_withdraw_status_confirmed')}

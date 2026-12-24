@@ -46,6 +46,9 @@ import {
     useMarkMigrationOpened
 } from '../../../../state/multichain/useMigration';
 import { INTERCEPT_LINKS_OPTION_TITLES } from './SettingsInterceptLinksPage';
+import { useQuantumReadinessStatus } from '../../../../state/quantumReadiness';
+import { QuantumReadinessSheet } from '../quantum/QuantumReadinessSheet';
+import { QuantumReadinessStatusText } from '../quantum/QuantumReadinessStatusText';
 import { SettingsListCell, SettingsListGroup } from './SettingsList';
 import { SettingsPageLayout } from './SettingsPageLayout';
 import { SettingsVersionFooter } from './SettingsVersionFooter';
@@ -108,6 +111,8 @@ export const MultichainSettingsPage: FC<{ compact?: boolean }> = ({ compact = fa
     const [supportOpen, setSupportOpen] = useState(false);
     const [signOutOpen, setSignOutOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
+    const [quantumOpen, setQuantumOpen] = useState(false);
+    const quantumStatus = useQuantumReadinessStatus();
 
     const fiatDisplay = fiat === FiatCurrencies.GRAM ? BRAND_CONFIG.coinSymbol : fiat;
     const toSettings = (route: MultichainSettingsRoute) =>
@@ -173,7 +178,7 @@ export const MultichainSettingsPage: FC<{ compact?: boolean }> = ({ compact = fa
                             onClick={onAddTonVersion}
                         />
                     )}
-                    {!!sdk.notifications && (
+                    {!!(sdk.notifications || sdk.walletNotifications) && (
                         <SettingsListCell
                             title={t('settings_notifications')}
                             rightIcon={<IcBell28 />}
@@ -218,6 +223,16 @@ export const MultichainSettingsPage: FC<{ compact?: boolean }> = ({ compact = fa
                         rightIcon={<IcLock28 />}
                         onClick={() => toSettings(MultichainSettingsRoute.security)}
                     />
+                    {quantumStatus && (
+                        <SettingsListCell
+                            title={t('quantum_readiness_settings_title')}
+                            subtitle={t('quantum_readiness_settings_subtitle')}
+                            rightNode={<QuantumReadinessStatusText status={quantumStatus} />}
+                            onClick={
+                                quantumStatus === 'ready' ? undefined : () => setQuantumOpen(true)
+                            }
+                        />
+                    )}
                     {i18n.enable && (
                         <SettingsListCell
                             title={t('settings_language')}
@@ -300,6 +315,7 @@ export const MultichainSettingsPage: FC<{ compact?: boolean }> = ({ compact = fa
             <SupportSheet isOpen={supportOpen} onClose={() => setSupportOpen(false)} />
             <SignOutSheet isOpen={signOutOpen} onClose={() => setSignOutOpen(false)} />
             <DeleteAccountSheet isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} />
+            <QuantumReadinessSheet isOpen={quantumOpen} onClose={() => setQuantumOpen(false)} />
         </SettingsPageLayout>
     );
 };

@@ -2,6 +2,7 @@ import { Cell } from '@ton/core';
 
 import { AppKey } from '../../../../Keys';
 import { TonWalletStandard } from '../../../../entries/wallet';
+import { UserCancelledError } from '../../../../errors/UserCancelledError';
 import { assertUnreachable } from '../../../../utils/types';
 import { delay } from '../../../../utils/common';
 import { createSignerTxDeepLink, parseSignerSignature } from '../../../signerService';
@@ -17,7 +18,8 @@ import { loadAccountOfType, pickWallet } from './_shared';
  *   external Signer app, the signature returns through `uiEvents`.
  * - `signer-deeplink` — open a deeplink to the Signer app. The web
  *   target navigates the window (no return path; UI resumes via stored
- *   message); other targets wait for `signerTxResponse` on `uiEvents`.
+ *   message); other targets wait for `signerTxResponse` on `uiEvents`,
+ *   until `signerTxCancel`: the Signer app does not report a refusal.
  */
 export const tonOnlyTonSigner: SignerFactory = async ({ sdk, accountId, walletId }) => {
     const account = await loadAccountOfType(sdk, accountId, 'ton-only');
@@ -70,10 +72,21 @@ export const tonOnlyTonSigner: SignerFactory = async ({ sdk, accountId, walletId
 
             sdk.openPage(deeplink);
 
-            return new Promise<Buffer>(res => {
-                sdk.uiEvents.once('signerTxResponse', options => {
+            return new Promise<Buffer>((res, rej) => {
+                const stop = () => {
+                    sdk.uiEvents.off('signerTxResponse', onResponse);
+                    sdk.uiEvents.off('signerTxCancel', onCancel);
+                };
+                const onResponse = (options: { params: { signatureHex: string } }) => {
+                    stop();
                     res(Buffer.from(options.params.signatureHex, 'hex'));
-                });
+                };
+                const onCancel = () => {
+                    stop();
+                    rej(new UserCancelledError('Signer request cancelled'));
+                };
+                sdk.uiEvents.on('signerTxResponse', onResponse);
+                sdk.uiEvents.on('signerTxCancel', onCancel);
             });
         };
         callback.type = 'cell' as const;

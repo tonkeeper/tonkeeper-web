@@ -2,6 +2,7 @@ import { spawn, spawnSync } from 'child_process';
 import { app, shell } from 'electron';
 import { copyFileSync, existsSync, readdirSync, unlinkSync } from 'fs';
 import path from 'path';
+import { setAutostart } from './walletNotifications/autostart';
 
 // Squirrel names shortcuts after the executable's ProductName. Installs from before the rename have
 // shortcuts under the old name, and creating the new ones does not remove them.
@@ -91,6 +92,7 @@ export const handleSquirrelEvent = () => {
             refreshIconCache();
             return true;
         case '--squirrel-uninstall':
+            setAutostart(false);
             removeLegacyShortcuts(stubPath);
             runUpdateExe([`--removeShortcut=${exeName}`]);
             return true;

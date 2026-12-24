@@ -12,6 +12,11 @@ import { useExchangeMerchants, useOnrampQuote } from '../../state/onramp';
 import { useTranslation } from '../../hooks/translation';
 import { cn } from '../../libs/css';
 import { InlineRetryRow } from '../shared/InlineRetryRow';
+import {
+    DepositFailure,
+    depositErrorCode,
+    useReportDepositFailure
+} from '../../hooks/analytics/ramp-flow';
 import { ChooseProviderContent } from './ChooseProviderModal';
 import {
     formatAmount,
@@ -45,11 +50,10 @@ export interface EnterAmountScreenProps {
     onContinue: (quote: OnrampQuoteResult) => void;
     /** Shows Continue busy while the caller places the order straight from this step. */
     isContinueLoading?: boolean;
-    /**
-     * Fires when a provider first appears on the card and again each time
-     * the shown provider changes, for the "view insert amount" analytics.
-     */
+    /** Fires once, when a provider first appears on the card. */
     onProviderViewed?: (quote: OnrampQuoteResult) => void;
+    /** Fires for each failure shown; an amount outside the limits only once per opening. */
+    onFailure?: (failure: DepositFailure) => void;
 }
 
 export type EnterAmountContentProps = Omit<
@@ -80,6 +84,7 @@ export const EnterAmountContent: FC<EnterAmountContentProps> = ({
     onContinue,
     isContinueLoading,
     onProviderViewed,
+    onFailure,
     providerOpen = false,
     onProviderOpenChange = () => undefined
 }) => {
@@ -210,10 +215,10 @@ export const EnterAmountContent: FC<EnterAmountContentProps> = ({
     // Drives the yellow "Min. amount" line that replaces the rate row.
     const selectedNeedsMin = !!selected && !items.some(i => i.merchant === selected.merchant);
 
-    const viewedMerchantRef = useRef<string | undefined>();
+    const viewedRef = useRef(false);
     useEffect(() => {
-        if (isPriming || !selected || viewedMerchantRef.current === selected.merchant) return;
-        viewedMerchantRef.current = selected.merchant;
+        if (isPriming || !selected || viewedRef.current) return;
+        viewedRef.current = true;
         onProviderViewed?.(selected);
     }, [isPriming, selected, onProviderViewed]);
 
@@ -254,6 +259,64 @@ export const EnterAmountContent: FC<EnterAmountContentProps> = ({
                 return undefined;
         }
     }, [amount, best, quote.data, quote.isLoading, fiat, t]);
+
+    const quoteFailure = ((): DepositFailure | undefined => {
+        if (isPriming || quote.isLoading) return undefined;
+        const failure = { step: 'amount' as const, shown_as: 'message' as const, fiat };
+        if (quote.isError) {
+            return {
+                ...failure,
+                error_type: 'quote_failed',
+                error_code: depositErrorCode(quote.error)
+            };
+        }
+        // Limits are judged against the typed amount. An empty field still reports what the
+        // probe quote answered.
+        const current = lastSentRef.current === amount && isValidAmount(amount);
+        if (!current && amount !== '') return undefined;
+        if (best && !selectedNeedsMin) return undefined;
+        const typed = Number(amount);
+        const reason = quote.data?.unavailableReason;
+        const { minAmount, maxAmount } = selected ?? {};
+        if (current) {
+            if (reason === 'amount_above_max' || (maxAmount && typed > Number(maxAmount))) {
+                return { ...failure, error_type: 'amount_above_max' };
+            }
+            if (reason === 'amount_below_min' || (minAmount && typed < Number(minAmount))) {
+                return { ...failure, error_type: 'amount_below_min' };
+            }
+        }
+        if (reason?.startsWith('amount_')) return undefined;
+        if (reason) {
+            return {
+                ...failure,
+                shown_as: current ? 'message' : 'none',
+                error_type: 'not_available',
+                error_code: reason
+            };
+        }
+        return selected ? undefined : { ...failure, shown_as: 'empty_state', error_type: 'empty' };
+    })();
+    const reportedLimits = useRef(new Set<string>());
+    useReportDepositFailure(quoteFailure, failure => {
+        if (failure.error_type.startsWith('amount_')) {
+            if (reportedLimits.current.has(failure.error_type)) return;
+            reportedLimits.current.add(failure.error_type);
+        }
+        onFailure?.(failure);
+    });
+    useReportDepositFailure(
+        merchants.isError
+            ? {
+                  step: 'amount',
+                  error_type: 'load_failed',
+                  shown_as: 'none',
+                  error_code: depositErrorCode(merchants.error),
+                  fiat
+              }
+            : undefined,
+        onFailure
+    );
 
     const canContinue =
         !isPriming && !!selected && !selectedNeedsMin && !quote.isLoading && isValidAmount(amount);

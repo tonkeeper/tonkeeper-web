@@ -4,8 +4,18 @@ import { sign } from '@ton/crypto';
 import { mnemonicToKeypair } from '../../../mnemonicService';
 import { deriveMetaKeyPair } from '../../meta-keys';
 import { getAccountSecret } from '../../secrets';
-import { SignerFactory } from '../../types';
+import { CellSigner, SignerFactory } from '../../types';
 import { loadAccountOfType, pickWallet } from './_shared';
+
+/** Signs TON messages with a multichain account's seed that is open already. */
+export const multichainTonSignerOf = (mnemonic: string[]): CellSigner => {
+    const callback = async (message: Cell) => {
+        const keyPair = await mnemonicToKeypair(mnemonic, 'bip39');
+        return sign(message.hash(), keyPair.secretKey);
+    };
+    callback.type = 'cell' as const;
+    return callback;
+};
 
 /**
  * TON signer for multichain accounts. Mirrors `mnemonicLikeTonSigner`
@@ -30,10 +40,5 @@ export const multichainTonSigner: SignerFactory = async ({ sdk, accountId, walle
         options.onMetaKeyPair(await deriveMetaKeyPair(secret.mnemonic, 'bip39'));
     }
 
-    const callback = async (message: Cell) => {
-        const keyPair = await mnemonicToKeypair(secret.mnemonic, 'bip39');
-        return sign(message.hash(), keyPair.secretKey);
-    };
-    callback.type = 'cell' as const;
-    return callback;
+    return multichainTonSignerOf(secret.mnemonic);
 };

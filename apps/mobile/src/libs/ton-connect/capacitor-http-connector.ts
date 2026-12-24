@@ -3,14 +3,15 @@ import {
     TonConnectSSE
 } from '@tonkeeper/core/dist/service/tonConnect/ton-connect-sse';
 import { AccountConnection } from '@tonkeeper/core/dist/service/tonConnect/connectionService';
+import { TonConnectRequestInbox } from '@tonkeeper/core/dist/service/tonConnect/requestInbox';
 import { TonConnectAppRequestPayload } from '@tonkeeper/core/dist/entries/tonConnect';
 import { App } from '@capacitor/app';
 import { isSignerLink } from '@tonkeeper/uikit/dist/state/signer';
-import { atom, replaySubject, subject } from '@tonkeeper/core/dist/entries/atom';
+import { atom, replaySubject } from '@tonkeeper/core/dist/entries/atom';
 import { capacitorStorage } from '../appSdk';
 
 const tonConnectDisconnect$ = replaySubject<AccountConnection>('all');
-const tonConnectRequest$ = subject<TonConnectAppRequestPayload>();
+const tonConnectRequests = new TonConnectRequestInbox();
 const signerResponse$ = replaySubject<{
     signatureHex: string;
 }>('all');
@@ -19,7 +20,7 @@ export const tonConnectSSE = new TonConnectSSE({
     storage: capacitorStorage,
     listeners: {
         onDisconnect: connection => tonConnectDisconnect$.next(connection),
-        onRequest: params => tonConnectRequest$.next(params)
+        onRequest: params => tonConnectRequests.push(params)
     },
     bridgeEndpointFetcher: createBridgeEndpointFetcher({
         platform: 'pro_mobile_ios',
@@ -37,7 +38,7 @@ export const subscribeToHttpTonConnectDisconnect = (
 export const subscribeToHttpTonConnectRequest = (
     listener: (value: TonConnectAppRequestPayload) => void
 ) => {
-    return tonConnectRequest$.subscribe(listener);
+    return tonConnectRequests.subscribe(listener);
 };
 
 export const subscribeToSignerResponse = (listener: (value: { signatureHex: string }) => void) => {

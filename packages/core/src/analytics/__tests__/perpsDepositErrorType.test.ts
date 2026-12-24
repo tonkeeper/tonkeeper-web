@@ -9,7 +9,9 @@ import {
     perpsAmountClosedState,
     perpsCanOpenWithFunds,
     perpsConfirmClosedState,
+    perpsCanReachMinimum,
     perpsDepositFailureFields,
+    perpsOrderFormClosedState,
     perpsDepositPaymentErrorType,
     perpsFundingBalanceBucket,
     perpsHoldsFunds,
@@ -114,7 +116,7 @@ describe('perps analytics fields', () => {
     });
 
     it('perpsDepositFailureFields gates the fields by error type', () => {
-        const ctx = { assetId: 'x', balanceUsd: new BigNumber(5), amountUsd: new BigNumber(0.5) };
+        const ctx = { assetId: 'x', spendableUsd: new BigNumber(5), amountUsd: new BigNumber(0.5) };
         const below = perpsDepositFailureFields('below_minimum', {
             ...ctx,
             refusal: { kind: 'belowMinimum', usd: 2 } as never
@@ -126,5 +128,46 @@ describe('perps analytics fields', () => {
         expect(fee.battery_offered).toBe(false);
         expect(fee.gasless_offered).toBe(false);
         expect(fee).not.toHaveProperty('can_reach_minimum');
+        expect(fee).not.toHaveProperty('battery_sufficient');
+    });
+
+    it('perpsDepositFailureFields reports the offered fee methods', () => {
+        const ctx = { assetId: 'x' };
+        const offered = perpsDepositFailureFields('insufficient_network_fee', {
+            ...ctx,
+            feeOffers: { batteryOffered: true, batterySufficient: false, gaslessOffered: true }
+        });
+        expect(offered.battery_offered).toBe(true);
+        expect(offered.battery_sufficient).toBe(false);
+        expect(offered.gasless_offered).toBe(true);
+        const none = perpsDepositFailureFields('insufficient_network_fee', {
+            ...ctx,
+            feeOffers: { batteryOffered: false, gaslessOffered: false }
+        });
+        expect(none.battery_offered).toBe(false);
+        expect(none).not.toHaveProperty('battery_sufficient');
+    });
+});
+
+describe('order form and minimum reports', () => {
+    it('compares the spendable balance with a known minimum only', () => {
+        expect(perpsCanReachMinimum(new BigNumber(10), '10')).toBe(true);
+        expect(perpsCanReachMinimum(new BigNumber(9.99), '10')).toBe(false);
+        expect(perpsCanReachMinimum(undefined, '10')).toBeUndefined();
+        expect(perpsCanReachMinimum(new BigNumber(10), undefined)).toBeUndefined();
+    });
+
+    it('names the state the order form was closed in', () => {
+        const form = { hasMargin: true, canReview: true };
+        expect(perpsOrderFormClosedState({ ...form, errorType: undefined })).toBe('ready');
+        expect(perpsOrderFormClosedState({ ...form, errorType: 'below_minimum' })).toBe(
+            'below_minimum'
+        );
+        expect(perpsOrderFormClosedState({ ...form, errorType: undefined, canReview: false })).toBe(
+            'not_ready'
+        );
+        expect(
+            perpsOrderFormClosedState({ errorType: undefined, hasMargin: false, canReview: false })
+        ).toBe('no_amount');
     });
 });

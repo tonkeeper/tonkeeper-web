@@ -31,6 +31,10 @@ import { useCanViewTwoFA } from '../../state/two-fa';
 import { useCanUseTronForActiveWallet } from '../../state/tron/tron';
 import { useNavigate } from '../../hooks/router/useNavigate';
 import { FLAGGED_FEATURE, useIsFeatureEnabled } from '../../state/tonendpoint';
+import { useTheme } from 'styled-components';
+import { useQuantumReadinessStatus } from '../../state/quantumReadiness';
+import { QuantumReadinessSheet } from '../../pages/home/multichain/quantum/QuantumReadinessSheet';
+import { QUANTUM_READINESS_STATUS_KEY } from '../../pages/home/multichain/quantum/QuantumReadinessStatusText';
 
 const SingleAccountSettings = () => {
     const { t } = useTranslation();
@@ -44,6 +48,9 @@ const SingleAccountSettings = () => {
     const canUseTron = useCanUseTronForActiveWallet();
 
     const isNftEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.NFT);
+    const theme = useTheme();
+    const quantumStatus = useQuantumReadinessStatus();
+    const [quantumOpen, setQuantumOpen] = useState(false);
 
     const accountItems = useMemo(() => {
         const items: SettingsItem[] = [
@@ -150,6 +157,14 @@ const SingleAccountSettings = () => {
             icon: <SecurityIcon />,
             action: () => navigate(relative(SettingsRoute.security))
         });
+        if (quantumStatus) {
+            items.push({
+                name: t('quantum_readiness_settings_title'),
+                icon: t(QUANTUM_READINESS_STATUS_KEY[quantumStatus]),
+                iconColor: quantumStatus === 'not-ready' ? undefined : theme.textSecondary,
+                action: () => quantumStatus !== 'ready' && setQuantumOpen(true)
+            });
+        }
         if (isAccountTonWalletStandard(account)) {
             items.push({
                 name: t('settings_connected_apps'),
@@ -185,13 +200,16 @@ const SingleAccountSettings = () => {
         canUseBattery,
         canUseTron,
         isNftEnabled,
-        rename
+        rename,
+        quantumStatus,
+        theme
     ]);
 
     return (
         <>
             <SettingsList items={accountItems} />
             <SettingsList items={mainItems} />
+            <QuantumReadinessSheet isOpen={quantumOpen} onClose={() => setQuantumOpen(false)} />
         </>
     );
 };
@@ -212,6 +230,9 @@ const MultipleAccountSettings = () => {
     const canUseTron = useCanUseTronForActiveWallet();
 
     const isNftEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.NFT);
+    const theme = useTheme();
+    const quantumStatus = useQuantumReadinessStatus();
+    const [quantumOpen, setQuantumOpen] = useState(false);
 
     const accountItems = useMemo(() => {
         const items: SettingsItem[] = [
@@ -320,6 +341,14 @@ const MultipleAccountSettings = () => {
             icon: <SecurityIcon />,
             action: () => navigate(relative(SettingsRoute.security))
         });
+        if (quantumStatus) {
+            items.push({
+                name: t('quantum_readiness_settings_title'),
+                icon: t(QUANTUM_READINESS_STATUS_KEY[quantumStatus]),
+                iconColor: quantumStatus === 'not-ready' ? undefined : theme.textSecondary,
+                action: () => quantumStatus !== 'ready' && setQuantumOpen(true)
+            });
+        }
         if (isAccountTonWalletStandard(account)) {
             items.push({
                 name: t('settings_connected_apps'),
@@ -360,13 +389,16 @@ const MultipleAccountSettings = () => {
         canUseBattery,
         canUseTron,
         isNftEnabled,
-        rename
+        rename,
+        quantumStatus,
+        theme
     ]);
 
     return (
         <>
             <SettingsList items={accountItems} />
             <SettingsList items={mainItems} />
+            <QuantumReadinessSheet isOpen={quantumOpen} onClose={() => setQuantumOpen(false)} />
             <DeleteAccountNotification
                 account={deleteAccount ? account : undefined}
                 handleClose={() => setDeleteAccount(false)}

@@ -107,7 +107,7 @@ export const HomeMultichainActions: FC<{ compact?: boolean }> = ({ compact = fal
                 buyAsset: assetId ? { assetId } : undefined
             });
         } else if (action === MULTICHAIN_ACTION_RECEIVE) {
-            openRamp({ entry: 'receive', from: 'wallet_screen' });
+            openRamp({ entry: 'receive', from: 'deep_link' });
         } else if (action === MULTICHAIN_ACTION_SWAP) {
             setSwapOpen(true);
         } else if (action === MULTICHAIN_ACTION_STAKE) {

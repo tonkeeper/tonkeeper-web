@@ -42,6 +42,7 @@ import { DesktopStakingPage } from '@tonkeeper/uikit/dist/desktop-pages/staking'
 import { DesktopTokens } from '@tonkeeper/uikit/dist/desktop-pages/tokens/DesktopTokens';
 import { useTrackLocation } from '@tonkeeper/uikit/dist/hooks/analytics';
 import { useTrackLaunchApp } from '@tonkeeper/uikit/dist/hooks/analytics/launch-app';
+import { useTrackTonApiTimeout } from '@tonkeeper/uikit/dist/hooks/analytics/tonapi-timeout';
 import { useTrackWalletOpen } from '@tonkeeper/uikit/dist/hooks/analytics/wallet-open';
 import { useRecommendations } from '@tonkeeper/uikit/dist/hooks/browser/useRecommendations';
 import { useDebuggingTools } from '@tonkeeper/uikit/dist/hooks/useDebuggingTools';
@@ -174,6 +175,7 @@ const DesktopView: FC<{
     useTrackLocation();
     useTrackLaunchApp();
     useTrackWalletOpen();
+    useTrackTonApiTimeout();
     useDebuggingTools();
     useRealtimeUpdatesInvalidation();
 

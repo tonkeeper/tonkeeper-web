@@ -49,7 +49,11 @@ export const HomeMultichainAddress: FC = () => {
                     className="transition-colors duration-100 hover:text-textPrimary"
                 />
             </button>
-            <MultichainReceiveSheet isOpen={receiveOpen} onClose={() => setReceiveOpen(false)} />
+            <MultichainReceiveSheet
+                isOpen={receiveOpen}
+                onClose={() => setReceiveOpen(false)}
+                from="wallet_screen"
+            />
         </>
     );
 };

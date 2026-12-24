@@ -14,7 +14,7 @@ import {
     lp,
     utf8
 } from './proofPrimitives';
-import { DeviceAuthService } from './deviceAuthService';
+import { DeviceSession } from './deviceAuthService';
 import { multichainApiOrigin } from '../multichainEndpoints';
 
 /**
@@ -217,7 +217,7 @@ interface WalletRegisterResult {
  * or the backend rejects the item.
  */
 export const registerMultichainWallet = async (
-    session: DeviceAuthService,
+    session: DeviceSession,
     credentials: MultichainWalletAuthCredentials,
     accounts: MultichainRegisterAccount[],
     fetchImpl: typeof fetch = fetch

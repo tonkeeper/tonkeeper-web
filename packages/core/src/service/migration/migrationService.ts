@@ -17,6 +17,7 @@ import { TronAccountBalances, TronApi } from '../../tronApi';
 import { getWalletSeqNo } from '../ton-blockchain/utils';
 import {
     getMigrationWallets,
+    hasTonWalletAssets,
     MigrationPrepared,
     MigrationWalletValue,
     prepareMigration
@@ -213,11 +214,7 @@ export async function loadMigratableWalletValues({
     return candidates.flatMap(candidate => {
         const value = valueByAddress.get(Address.parse(candidate.tonAddress).toRawString());
         const tonBalance = new BigNumber(value?.balance ?? '0');
-        const hasTonAssets =
-            !!value &&
-            (tonBalance.gt(0) ||
-                value.nftCount > 0 ||
-                value.jettons.some(j => new BigNumber(j.balance).gt(0)));
+        const hasTonAssets = !!value && hasTonWalletAssets(value);
 
         const tron = candidate.tronAddress ? tronBalances.get(candidate.tronAddress) : undefined;
         const tronUsdt = new BigNumber(tron?.usdt ?? 0);

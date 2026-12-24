@@ -4,6 +4,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { Message } from './libs/message';
 import { AccountConnection } from '@tonkeeper/core/dist/service/tonConnect/connectionService';
+import { TonConnectRequestInbox } from '@tonkeeper/core/dist/service/tonConnect/requestInbox';
 import { TonConnectAppRequestPayload } from '@tonkeeper/core/dist/entries/tonConnect';
 import { atom, replaySubject, subject } from '@tonkeeper/core/dist/entries/atom';
 import type { PendingUpdate } from './electron/pendingUpdate';
@@ -15,10 +16,16 @@ let tcSubscribers = 0;
 // A link that arrives while nothing listens (cold start, or a shell swap between the old
 // subscription and the new one) waits here for the next subscriber, once.
 let pendingTcRequest: TcRequest | null = null;
-const tonConnectRequests$ = subject<TonConnectAppRequestPayload>();
+const tonConnectRequests = new TonConnectRequestInbox();
 const tonConnectDisconnects$ = replaySubject<AccountConnection>('all');
 const refreshes$ = replaySubject<void>('all');
 const updateState$ = atom<PendingUpdate | null>(undefined);
+
+type WalletPushClick = { pushId: string; walletId?: string; deeplink?: string };
+const walletPushClicks$ = subject<WalletPushClick>();
+let walletPushClickSubscribers = 0;
+// A click that opened the window arrives before the app listens; it waits for the listener.
+let pendingWalletPushClick: WalletPushClick | null = null;
 
 ipcRenderer.on('tc', (_event, url: string, isColdStart?: boolean) => {
     const request = { url, isColdStart: isColdStart === true };
@@ -29,12 +36,19 @@ ipcRenderer.on('tc', (_event, url: string, isColdStart?: boolean) => {
     tcRequests$.next(request);
 });
 ipcRenderer.on('tonConnectRequest', (_event, value: TonConnectAppRequestPayload) =>
-    tonConnectRequests$.next(value)
+    tonConnectRequests.push(value)
 );
 ipcRenderer.on('disconnect', (_event, value: AccountConnection) =>
     tonConnectDisconnects$.next(value)
 );
 ipcRenderer.on('refresh', () => refreshes$.next());
+ipcRenderer.on('wallet-push-click', (_event, click: WalletPushClick) => {
+    if (walletPushClickSubscribers === 0) {
+        pendingWalletPushClick = click;
+        return;
+    }
+    walletPushClicks$.next(click);
+});
 ipcRenderer.on('update-state', (_event, value: PendingUpdate | null) => updateState$.next(value));
 
 contextBridge.exposeInMainWorld('backgroundApi', {
@@ -58,13 +72,26 @@ contextBridge.exposeInMainWorld('backgroundApi', {
         };
     },
     onTonConnectRequest: (callback: (value: TonConnectAppRequestPayload) => void): (() => void) => {
-        return tonConnectRequests$.subscribe(callback);
+        return tonConnectRequests.subscribe(callback);
     },
     onTonConnectDisconnect: (callback: (value: AccountConnection) => void) => {
         tonConnectDisconnects$.subscribe(callback);
     },
     onRefresh: (callback: () => void) => {
         refreshes$.subscribe(callback);
+    },
+    onWalletPushClick: (callback: (click: WalletPushClick) => void): (() => void) => {
+        walletPushClickSubscribers++;
+        const unsubscribe = walletPushClicks$.subscribe(callback);
+        if (pendingWalletPushClick) {
+            const click = pendingWalletPushClick;
+            pendingWalletPushClick = null;
+            callback(click);
+        }
+        return () => {
+            walletPushClickSubscribers--;
+            unsubscribe();
+        };
     },
     onUpdateState: (callback: (value: PendingUpdate | null) => void): (() => void) => {
         const unsubscribe = updateState$.subscribe(callback);

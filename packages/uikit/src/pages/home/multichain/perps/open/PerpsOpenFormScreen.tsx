@@ -1,4 +1,4 @@
-import { FC, ReactNode } from 'react';
+import { FC, ReactNode, useEffect } from 'react';
 import BigNumber from 'bignumber.js';
 
 import {
@@ -18,6 +18,16 @@ import { MultichainDetailCell } from '../../MultichainDetailCell';
 import { PerpsOrderTitle } from './PerpsOrderTitle';
 
 const USD_DECIMALS = 2;
+
+/** What the form holds, as its reports need it. */
+export interface PerpsOpenFormSnapshot {
+    margin: BigNumber;
+    /** The typed text and its unit, which change only when the user edits. */
+    typed: string;
+    isMax: boolean;
+    errorType: 'below_minimum' | 'insufficient_balance' | undefined;
+    canReview: boolean;
+}
 
 export interface PerpsOpenFormScreenProps {
     isOpen: boolean;
@@ -74,6 +84,7 @@ export interface PerpsOpenFormScreenProps {
     exceedsText?: string;
     /** Why `available` could not be read; shown in its place. */
     availableError?: string;
+    onSnapshot?: (snapshot: PerpsOpenFormSnapshot) => void;
 }
 
 const RowValue: FC<{ children: ReactNode }> = ({ children }) => (
@@ -128,7 +139,8 @@ export const PerpsOpenFormScreen: FC<PerpsOpenFormScreenProps> = ({
     details,
     warning,
     exceedsText,
-    availableError
+    availableError,
+    onSnapshot
 }) => {
     const { t } = useTranslation();
     const price = limitPrice ?? currentPrice;
@@ -155,6 +167,20 @@ export const PerpsOpenFormScreen: FC<PerpsOpenFormScreenProps> = ({
 
     const insufficient = available !== undefined && margin.gt(available);
     const belowMinimum = hasMargin && margin.lt(minimumMargin);
+    const canReview =
+        hasMargin && available !== undefined && !insufficient && !belowMinimum && !warning;
+    const errorType = belowMinimum
+        ? 'below_minimum'
+        : insufficient
+        ? 'insufficient_balance'
+        : undefined;
+    const typed = `${entry.input}:${inBase}`;
+    const marginKey = margin.toFixed();
+    useEffect(() => {
+        onSnapshot?.({ margin, typed, isMax: entry.isMax, errorType, canReview });
+        // `marginKey` stands for `margin`, which is a new object on every render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [marginKey, typed, entry.isMax, errorType, canReview, onSnapshot]);
     const title = titleOverride ?? `${t(side === 'long' ? 'perps_long' : 'perps_short')} ${symbol}`;
 
     const depositLink = (
@@ -323,13 +349,7 @@ export const PerpsOpenFormScreen: FC<PerpsOpenFormScreenProps> = ({
                         variant="primaryBlue"
                         size="large"
                         fullWidth
-                        disabled={
-                            !hasMargin ||
-                            available === undefined ||
-                            insufficient ||
-                            belowMinimum ||
-                            !!warning
-                        }
+                        disabled={!canReview}
                         onClick={() => onReview?.(margin)}
                     >
                         {t('perps_deposit_review')}

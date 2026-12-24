@@ -1,4 +1,4 @@
-import { withHttpErrorBody } from '../../../utils/httpError';
+import { broadcastRequestError } from '../../../utils/broadcastOutcome';
 import { APIConfig } from '../../../entries/apis';
 import { BlockchainApi, EmulationApi } from '../../../tonApiV2';
 import BigNumber from 'bignumber.js';
@@ -95,7 +95,7 @@ export class LedgerMessageSender implements ISender {
                 }
             });
         } catch (e) {
-            throw await withHttpErrorBody(e);
+            throw await broadcastRequestError(e);
         }
         return externals[0];
     }
@@ -185,7 +185,7 @@ export class LedgerMessageSender implements ISender {
                         sendBlockchainMessageRequest: { boc: external.toBoc().toString('base64') }
                     });
                 } catch (e) {
-                    throw await withHttpErrorBody(e);
+                    throw await broadcastRequestError(e);
                 }
                 return external;
             },
@@ -335,7 +335,7 @@ export class LedgerMessageSender implements ISender {
                         }
                     });
                 } catch (e) {
-                    throw await withHttpErrorBody(e);
+                    throw await broadcastRequestError(e);
                 }
                 return externalMessages[0];
             },

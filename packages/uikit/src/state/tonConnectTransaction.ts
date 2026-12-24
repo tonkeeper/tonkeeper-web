@@ -2,8 +2,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { TonConnectTransactionPayload } from '@tonkeeper/core/dist/entries/tonConnect';
 import { isTonEstimationDetailed, TonEstimationDetailed } from '@tonkeeper/core/dist/entries/send';
 import { WalletId } from '@tonkeeper/core/dist/entries/wallet';
+import {
+    confirmTonBroadcast,
+    signedMessageOf
+} from '@tonkeeper/core/dist/service/ton-blockchain/confirmTonBroadcast';
+import { isBroadcastOutcomeUnknown } from '@tonkeeper/core/dist/utils/broadcastOutcome';
 import { Sender } from '@tonkeeper/core/dist/service/ton-blockchain/sender';
 import { useMemo } from 'react';
+import { useActiveApi } from './wallet';
+import { useBroadcastStatus } from '../hooks/useBroadcastStatus';
 import { useTonConnectTransactionService } from '../hooks/blockchain/useBlockchainService';
 import { SenderChoice, useGetEstimationSender, useGetSender } from '../hooks/blockchain/useSender';
 import { useToQueryKeyPart } from '../hooks/useToQueryKeyPart';
@@ -20,14 +27,18 @@ export const useTonConnectTransactionSendMutation = (
         waitInvalidation?: boolean;
         /** The wallet the request is bound to; sending fails when another one is active. */
         walletId?: WalletId;
+        /** Looks a lost broadcast up, and repeats the same message, before failing. */
+        confirmBroadcast?: boolean;
     }
 ) => {
     const account = useActiveAccount();
     const client = useQueryClient();
     const getSender = useGetSender();
     const tonConnectService = useTonConnectTransactionService();
+    const api = useActiveApi();
+    const { checking, start, stopChecking } = useBroadcastStatus();
 
-    return useMutation<string, Error>(async () => {
+    const mutation = useMutation<string, Error>(async () => {
         if (!estimate) {
             throw new Error('Transaction estimate is not ready');
         }
@@ -54,7 +65,22 @@ export const useTonConnectTransactionSendMutation = (
             sender = await getSender(options.senderChoice);
         }
 
-        const boc = await tonConnectService.send(sender, estimate, params);
+        let boc: string;
+        try {
+            boc = await tonConnectService.send(sender, estimate, params);
+        } catch (error) {
+            const message = signedMessageOf(error);
+            if (!options.confirmBroadcast || !message || !isBroadcastOutcomeUnknown(error)) {
+                throw error;
+            }
+            const { signal, onChecking, finish } = start();
+            onChecking();
+            const sent = await confirmTonBroadcast(api, message, { signal }).finally(finish);
+            if (!sent) {
+                throw error;
+            }
+            boc = message.toBoc().toString('base64');
+        }
 
         const invalidationPromise = client.invalidateQueries(
             anyOfKeysParts(account.id, account.activeTonWallet.id)
@@ -64,6 +90,8 @@ export const useTonConnectTransactionSendMutation = (
         }
         return boc;
     });
+
+    return { ...mutation, checking, stopChecking };
 };
 
 export const useTonConnectTransactionEstimation = (

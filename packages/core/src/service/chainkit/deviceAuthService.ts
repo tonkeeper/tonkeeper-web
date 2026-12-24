@@ -87,6 +87,22 @@ interface StoredTokens {
     refreshToken: string;
 }
 
+export interface DeviceSessionInfo {
+    deviceId: string;
+    accessToken: string;
+    expiresAt: number;
+}
+
+/**
+ * What the request layers need from a device session. The desktop renderer
+ * gets it from the main process, which owns the only {@link DeviceAuthService}
+ * of the install: the refresh token is single-use, so two owners would burn it.
+ */
+export interface DeviceSession extends ChainKitSessionTokenProvider {
+    getUserId(): Promise<string>;
+    getSessionInfo(): Promise<DeviceSessionInfo | null>;
+}
+
 interface DeviceTokensResponse {
     device_id: string;
     device_jwt: string;
@@ -143,14 +159,18 @@ const signProof = async (privateKey: CryptoKey, message: Uint8Array): Promise<st
     return bytesToHex(new Uint8Array(signature));
 };
 
-export class DeviceAuthService implements ChainKitSessionTokenProvider {
+export class DeviceAuthService implements DeviceSession {
     private current: Session | null = null;
 
     private inFlight: Promise<Session> | null = null;
 
     private readonly userIdentity: UserIdentityService;
 
-    constructor(private readonly storage: IStorage, private readonly config: DeviceAuthConfig) {
+    constructor(
+        private readonly storage: IStorage,
+        private readonly config: DeviceAuthConfig,
+        private readonly fetchImpl: typeof fetch = (input, init) => fetch(input, init)
+    ) {
         this.userIdentity = new UserIdentityService(storage);
     }
 
@@ -182,11 +202,7 @@ export class DeviceAuthService implements ChainKitSessionTokenProvider {
      * `null` when no session can be established, same contract as
      * {@link getAccessToken}.
      */
-    async getSessionInfo(): Promise<{
-        deviceId: string;
-        accessToken: string;
-        expiresAt: number;
-    } | null> {
+    async getSessionInfo(): Promise<DeviceSessionInfo | null> {
         if (!DEVICE_AUTH_ENABLED) {
             return null;
         }
@@ -214,6 +230,13 @@ export class DeviceAuthService implements ChainKitSessionTokenProvider {
         }
         this.current = null;
         return this.getAccessToken();
+    }
+
+    /** Drops the device identity, so the next request registers a new device. */
+    async forget(): Promise<void> {
+        this.current = null;
+        await this.storage.delete(AppKey.MULTICHAIN_DEVICE_TOKENS);
+        await this.storage.delete(AppKey.MULTICHAIN_DEVICE_CERTIFICATE);
     }
 
     private async session(): Promise<Session> {
@@ -260,12 +283,13 @@ export class DeviceAuthService implements ChainKitSessionTokenProvider {
     private async register(certificate: StoredCertificate): Promise<Session> {
         const challenge = await this.fetchChallenge();
         const devicePub = hexToBytes(certificate.publicKey);
+        const clientVersion = trimBuildVersion(this.config.clientVersion);
         const message = concatBytes(
             lp(utf8(DEVICE_REGISTER_DOMAIN)),
             lp(devicePub),
             lp(utf8(this.config.platform)),
             lp(be64(this.config.appId)),
-            lp(utf8(this.config.clientVersion)),
+            lp(utf8(clientVersion)),
             lp(base64UrlDecode(challenge))
         );
         const proof = await signProof(await this.privateKey(certificate), message);
@@ -277,7 +301,7 @@ export class DeviceAuthService implements ChainKitSessionTokenProvider {
             challenge,
             platform: this.config.platform,
             app_id: this.config.appId,
-            client_version: this.config.clientVersion
+            client_version: clientVersion
         });
         return this.persist(pair);
     }
@@ -300,7 +324,7 @@ export class DeviceAuthService implements ChainKitSessionTokenProvider {
     }
 
     private async fetchChallenge(): Promise<string> {
-        const response = await fetch(devicesUrl('challenge'));
+        const response = await this.fetchImpl(devicesUrl('challenge'));
         if (!response.ok) {
             throw new Error(`device challenge failed: ${response.status}`);
         }
@@ -309,7 +333,7 @@ export class DeviceAuthService implements ChainKitSessionTokenProvider {
     }
 
     private async tokensRequest(url: string, body: object): Promise<DeviceTokensResponse> {
-        const response = await fetch(url, {
+        const response = await this.fetchImpl(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', F: await this.getUserId() },
             body: JSON.stringify(body)

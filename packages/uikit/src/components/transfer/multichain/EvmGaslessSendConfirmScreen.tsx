@@ -65,7 +65,9 @@ export const EvmGaslessSendConfirmScreen: FC<SendConfirmScreenProps> = props => 
         reset: () => {
             coinSend.reset();
             gaslessSend.reset();
-        }
+        },
+        checking: coinSend.checking,
+        stopChecking: coinSend.stopChecking
     };
 
     const sendStarted = isSendStarted(send);

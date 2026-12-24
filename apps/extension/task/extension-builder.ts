@@ -31,7 +31,10 @@ const readRootDotEnv = (): Record<string, string> => {
  * literal, so only variables meant to ship may reach it.
  */
 const isPublicEnvKey = (key: string) =>
-    key.startsWith('REACT_APP_') || key === 'WALLETCONNECT_PROJECT_ID' || key === 'NODE_ENV';
+    key.startsWith('REACT_APP_') ||
+    key === 'WALLETCONNECT_PROJECT_ID' ||
+    key === 'FIREBASE_VAPID_KEY' ||
+    key === 'NODE_ENV';
 
 const pickPublicEnv = (env: Record<string, string | undefined>): Record<string, string> =>
     Object.fromEntries(
@@ -95,6 +98,9 @@ export class ExtensionBuilder {
                     define: {
                         'process.env': pickPublicEnv({ ...this.env, ...extraEnv }),
                         __APP_VERSION__: JSON.stringify(this.version),
+                        __FIREBASE_VAPID_KEY__: JSON.stringify(
+                            extraEnv.FIREBASE_VAPID_KEY ?? this.env.FIREBASE_VAPID_KEY ?? ''
+                        ),
                         __WALLETCONNECT_PROJECT_ID__: JSON.stringify(
                             extraEnv.WALLETCONNECT_PROJECT_ID ??
                                 this.env.WALLETCONNECT_PROJECT_ID ??

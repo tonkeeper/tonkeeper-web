@@ -128,6 +128,7 @@ jobs:
               run: yarn build:web
               env:
                   WALLETCONNECT_PROJECT_ID: ${{ vars.WALLETCONNECT_PROJECT_ID }}
+                  FIREBASE_VAPID_KEY: ${{ vars.FIREBASE_VAPID_KEY }}
                   MIGRATION_OLD_ORIGIN:
                       ${{ inputs.migration_old_origin || vars.MIGRATION_OLD_ORIGIN }}
                   MIGRATION_NEW_ORIGIN:

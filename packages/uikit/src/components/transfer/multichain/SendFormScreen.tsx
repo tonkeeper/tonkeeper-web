@@ -152,6 +152,8 @@ export const SendFormScreen: FC<SendFormScreenProps> = ({
             ? t('send_address_blacklisted')
             : resolution.status === 'wrong_network'
             ? t('address_network_mismatch')
+            : resolution.status === 'unavailable'
+            ? t('send_address_check_failed')
             : addressTouched && resolution.status === 'not_found'
             ? t('send_address_domain_not_found')
             : addressTouched && resolution.status === 'invalid'
@@ -247,6 +249,7 @@ export const SendFormScreen: FC<SendFormScreenProps> = ({
                     // desktop/web/extension shells set `hideQrScanner`.
                     onScan={hideQrScanner ? undefined : openScanner}
                     error={addressError}
+                    onRetry={resolution.status === 'unavailable' ? resolution.retry : undefined}
                 />
 
                 {address.trim() === '' && (

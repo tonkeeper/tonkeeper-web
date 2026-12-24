@@ -18,6 +18,7 @@ import {
     ResponseError
 } from '../../../../batteryApi';
 import { NotEnoughGaslessBalanceError } from '../../../../errors/NotEnoughGaslessBalanceError';
+import { isBroadcastOutcomeUnknown } from '../../../../utils/broadcastOutcome';
 import { WalletOutgoingMessage } from '../../encoder/types';
 import { FEE_ACTION_NAME, GaslessMessageSender } from '../gasless-message-sender';
 
@@ -167,6 +168,20 @@ describe('GaslessMessageSender', () => {
         estimateGaslessCost.mockRejectedValue(failure);
 
         await expect(sender.estimate(outgoing)).rejects.toBe(failure);
+    });
+
+    it('leaves the outcome open when the Battery answer to a send is lost', async () => {
+        const { sender, sendMessage } = setup();
+        const failure = new TypeError('Failed to fetch');
+        sendMessage.mockRejectedValue(failure);
+
+        const error = await sender
+            .withConfirmedCommission(confirmedEstimation(payWithAsset, '12000'))
+            .send(outgoing)
+            .catch(e => e);
+
+        expect(error).toBe(failure);
+        expect(isBroadcastOutcomeUnknown(error)).toBe(true);
     });
 
     it('signs the confirmed commission and sends through the Battery', async () => {

@@ -120,6 +120,7 @@ export const MultichainAssetActionRow: FC<{
             )}
             {receiveOpen && (
                 <MultichainReceiveSheet
+                    from="jetton_screen"
                     isOpen
                     onClose={() => setReceiveOpen(false)}
                     chain={receiveChain?.id}

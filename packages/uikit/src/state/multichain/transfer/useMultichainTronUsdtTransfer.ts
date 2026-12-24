@@ -113,20 +113,20 @@ const tronWebFor = async (tronApi: TronApi, mnemonic: string[]) => {
 };
 
 const multichainTronSigner =
-    (sdk: IAppSdk, tronApi: TronApi, account: Account): TronSigner =>
+    (tronApi: TronApi, mnemonic: () => Promise<string[]>): TronSigner =>
     async (tx: Transaction) => {
-        const tronWeb = await tronWebFor(tronApi, await bip39Mnemonic(sdk, account));
+        const tronWeb = await tronWebFor(tronApi, await mnemonic());
         return tronWeb.trx.sign(tx);
     };
 
 /** Signs the TRON transfer and the TON fee message of a TON-paid fee in one unlock. */
 const multichainMultiPayloadSigner =
-    (sdk: IAppSdk, tronApi: TronApi, account: Account): MultiTransactionsSigner =>
+    (tronApi: TronApi, mnemonic: () => Promise<string[]>): MultiTransactionsSigner =>
     async txs => {
-        const mnemonic = await bip39Mnemonic(sdk, account);
+        const words = await mnemonic();
         const [tronWeb, tonKeyPair] = await Promise.all([
-            tronWebFor(tronApi, mnemonic),
-            mnemonicToKeypair(mnemonic, 'bip39')
+            tronWebFor(tronApi, words),
+            mnemonicToKeypair(words, 'bip39')
         ]);
         return Promise.all(
             txs.map(tx =>
@@ -189,8 +189,12 @@ export interface MultichainTronTransferParams {
 const usdtAmount = (params: MultichainTronTransferParams) =>
     new AssetAmount<TronAsset>({ asset: TRON_USDT_ASSET, weiAmount: params.amount.toString() });
 
-/** Builds a sender for each method; `forSigning` decides whether it can broadcast. */
-const useTronSenderFactory = (forSigning: boolean) => {
+/**
+ * Builds a sender for each method; `forSigning` decides whether it can
+ * broadcast. It signs with `unlocked`, the seed the caller has open, or asks
+ * for the password.
+ */
+export const useTronSenderFactory = (forSigning: boolean) => {
     const sdk = useAppSdk();
     const tronApi = useTronApi();
     const tonApi = useActiveApi();
@@ -202,10 +206,11 @@ const useTronSenderFactory = (forSigning: boolean) => {
     const { mutateAsync: requestAuthToken } = useRequestBatteryAuthToken();
 
     return useCallback(
-        async (type: MultichainTronFeeMethodType): Promise<ITronSender> => {
+        async (type: MultichainTronFeeMethodType, unlocked?: string[]): Promise<ITronSender> => {
             if (!tronWallet) throw new Error('The account has no TRON wallet');
+            const mnemonic = async () => unlocked ?? bip39Mnemonic(sdk, account);
             const tronSigner = forSigning
-                ? multichainTronSigner(sdk, tronApi, account)
+                ? multichainTronSigner(tronApi, mnemonic)
                 : estimationOnlySigner;
             if (type === TRON_SENDER_TYPE.TRX) {
                 return new TronTrxSender(tronApi, tronWallet, tronSigner);
@@ -232,9 +237,7 @@ const useTronSenderFactory = (forSigning: boolean) => {
                 batteryApi,
                 tronWallet,
                 tonWallet,
-                forSigning
-                    ? multichainMultiPayloadSigner(sdk, tronApi, account)
-                    : estimationOnlySigner,
+                forSigning ? multichainMultiPayloadSigner(tronApi, mnemonic) : estimationOnlySigner,
                 token
             );
         },

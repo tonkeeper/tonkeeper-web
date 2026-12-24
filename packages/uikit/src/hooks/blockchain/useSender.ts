@@ -32,6 +32,7 @@ import { Account, AccountTonMultisig } from '@tonkeeper/core/dist/entries/accoun
 import { TON_ASSET } from '@tonkeeper/core/dist/entries/crypto/asset/constants';
 import { getMultisigSignerInfo } from '../../state/multisig';
 import { Multisig } from '@tonkeeper/core/dist/tonApiV2';
+import type { CellSigner } from '@tonkeeper/core/dist/entries/signer';
 import { estimationSigner } from '@tonkeeper/core/dist/service/ton-blockchain/utils';
 import {
     isStandardTonWallet,
@@ -532,8 +533,12 @@ export const useGetSender = () => {
     const client = useQueryClient();
 
     return useCallback(
+        /** `unlockedSigner` signs for the active wallet instead of one that asks for the password. */
         // eslint-disable-next-line complexity
-        async (senderChoice: SenderChoice = EXTERNAL_SENDER_CHOICE): Promise<Sender> => {
+        async (
+            senderChoice: SenderChoice = EXTERNAL_SENDER_CHOICE,
+            unlockedSigner?: CellSigner
+        ): Promise<Sender> => {
             if (activeAccount.type === 'watch-only') {
                 throw new Error("Can't send a transfer using this account");
             }
@@ -634,7 +639,7 @@ export const useGetSender = () => {
                 throw new Error("Can't send a transfer using this wallet type");
             }
 
-            const signer = await getSigner(activeAccount.id);
+            const signer = unlockedSigner ?? (await getSigner(activeAccount.id));
 
             if (!signer) {
                 throw new Error("Can't send a transfer using this account");

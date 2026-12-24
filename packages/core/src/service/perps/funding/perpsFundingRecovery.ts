@@ -61,7 +61,12 @@ const advance = async (
             const main = steps.find(step => step.payloadId === mainId);
             // A reload cut the broadcast short. While the quote holds, the
             // signed bytes go out again; they cannot pay twice.
-            if (main?.broadcastAttempted && !main.acknowledged && expiresAtMs > nowMs) {
+            if (
+                main?.broadcastAttempted &&
+                !main.acknowledged &&
+                !main.relayed &&
+                expiresAtMs > nowMs
+            ) {
                 await rebroadcastPerpsSteps({
                     operationId: transmission.operationId,
                     payloadsJson: transmission.payloadsJson,

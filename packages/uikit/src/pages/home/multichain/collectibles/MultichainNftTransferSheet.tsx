@@ -89,6 +89,8 @@ const NftTransferRecipientSheet: FC<{
             ? t('send_address_blacklisted')
             : resolution.status === 'wrong_network'
             ? t('address_network_mismatch')
+            : resolution.status === 'unavailable'
+            ? t('send_address_check_failed')
             : touched && resolution.status === 'invalid'
             ? t('send_address_error')
             : undefined;
@@ -120,6 +122,7 @@ const NftTransferRecipientSheet: FC<{
                     onPaste={onPaste}
                     onBlur={() => setTouched(true)}
                     error={addressError}
+                    onRetry={resolution.status === 'unavailable' ? resolution.retry : undefined}
                 />
                 <div className="flex flex-col">
                     <Input

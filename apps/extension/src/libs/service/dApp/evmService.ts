@@ -12,7 +12,7 @@ import { DAppPageMeta } from '../../../entries/message';
 import { ExtensionStorage } from '../../storage';
 import { customPopupManager } from '../../background/custom-popup-manager';
 import { showNotificationInPopup } from '../backgroundPopUpService';
-import { awaitPopupResponse } from './utils';
+import { awaitPopupResponse, nextPopupRequestId } from './utils';
 import { backgroundEventsEmitter } from '../../event';
 import ExtensionPlatform from '../extension';
 
@@ -70,11 +70,7 @@ export const isEvmMethod = (method: string): boolean =>
  * fallback, though without the `tabs` permission its title and favicon
  * are usually unavailable.
  */
-const requestAccounts = async (
-    id: number,
-    origin: string,
-    pageMeta?: DAppPageMeta
-): Promise<string[]> => {
+const requestAccounts = async (origin: string, pageMeta?: DAppPageMeta): Promise<string[]> => {
     const existing = await connectionOf(origin);
     if (existing) {
         return [existing.address];
@@ -84,6 +80,7 @@ const requestAccounts = async (
     const name = pageMeta?.title ?? tab?.title;
     const icon = pageMeta?.icon ?? tab?.favIconUrl;
 
+    const id = nextPopupRequestId();
     const closePopup = await customPopupManager.openPopup();
     showNotificationInPopup({
         kind: 'evmConnectRequest',
@@ -113,14 +110,10 @@ const requestAccounts = async (
  * account that approved the connection, and returns the signature or
  * transaction hash.
  */
-const signRequest = async (
-    id: number,
-    origin: string,
-    method: string,
-    params: unknown[]
-): Promise<string> => {
+const signRequest = async (origin: string, method: string, params: unknown[]): Promise<string> => {
     const connection = await requireConnection(origin);
 
+    const id = nextPopupRequestId();
     const closePopup = await customPopupManager.openPopup();
     showNotificationInPopup({
         kind: 'evmSignRequest',
@@ -174,7 +167,6 @@ const SIGNING_METHODS = new Set([
  * stored connection state; connect and signing methods open the popup.
  */
 export const handleEvmRequest = async (
-    id: number,
     origin: string,
     method: string,
     params: unknown[],
@@ -182,7 +174,7 @@ export const handleEvmRequest = async (
 ): Promise<unknown> => {
     switch (method) {
         case 'eth_requestAccounts':
-            return requestAccounts(id, origin, pageMeta);
+            return requestAccounts(origin, pageMeta);
         case 'eth_accounts': {
             const connection = await connectionOf(origin);
             return connection ? [connection.address] : [];
@@ -200,7 +192,7 @@ export const handleEvmRequest = async (
             return null;
         default:
             if (SIGNING_METHODS.has(method)) {
-                return signRequest(id, origin, method, params);
+                return signRequest(origin, method, params);
             }
             throw new EvmRpcError(`Method "${method}" is not supported`, 4200);
     }

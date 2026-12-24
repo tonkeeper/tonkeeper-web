@@ -10,6 +10,7 @@ import { TonTransactionNotification } from './TonTransactionNotification';
 import { SignDataNotification } from './SignDataNotification';
 import {
     sendTransactionErrorResponse,
+    sendTransactionFailureResponse,
     sendTransactionSuccessResponse
 } from '@tonkeeper/core/dist/service/tonConnect/connectService';
 import {
@@ -40,11 +41,13 @@ export const TonConnectRequestNotification: FC<{
                 params={request?.kind === 'sendTransaction' ? request.payload : null}
                 walletId={request?.walletId}
                 dappUrl={request?.connection.manifest.url}
-                handleClose={result => {
+                handleClose={(result, failure) => {
                     if (request) {
                         handleClose(
                             result
                                 ? sendTransactionSuccessResponse(request.id, result.boc)
+                                : failure?.sendFailed
+                                ? sendTransactionFailureResponse(request.id)
                                 : sendTransactionErrorResponse(request.id)
                         );
                         if (result) {

@@ -78,3 +78,32 @@ test('SendAddressField swaps to Clear once filled, and clearing fires onClear', 
     await clear.click();
     expect(cleared).toBe(1);
 });
+
+test('SendAddressField offers Retry next to the error only when it can retry', async ({
+    mount
+}) => {
+    let retried = 0;
+    const c = await mount(
+        <SendAddressField
+            value={TON_ADDRESS}
+            onChange={noop}
+            onClear={noop}
+            onPaste={noop}
+            error="Couldn’t check the address."
+            onRetry={() => (retried += 1)}
+        />
+    );
+    await c.getByRole('button', { name: 'Retry' }).click();
+    expect(retried).toBe(1);
+
+    await c.update(
+        <SendAddressField
+            value={TON_ADDRESS}
+            onChange={noop}
+            onClear={noop}
+            onPaste={noop}
+            error="Invalid address"
+        />
+    );
+    await expect(c.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+});

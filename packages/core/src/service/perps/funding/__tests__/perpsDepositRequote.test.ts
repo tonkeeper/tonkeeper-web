@@ -1,5 +1,4 @@
 /* eslint-disable import/no-extraneous-dependencies */
-import BigNumber from 'bignumber.js';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -21,8 +20,7 @@ const confirmed: PerpsConfirmedTerms = {
     sourceAssetId: 'base/mainnet/erc20/0x833589fcd6edb6e08f4c7c32d4f71b54bda02913',
     sourceAmountUnits: 5_000_000n,
     creditedUnits: 10_000_000n,
-    networkFeeUnits: 100n,
-    providerFees: { destinationGasUsd: new BigNumber(0.1), providerUsd: new BigNumber(0.2) }
+    networkFeeUnits: 100n
 };
 
 describe('perpsSigningDeadlineMs', () => {
@@ -87,16 +85,10 @@ describe('perpsRequoteIsAcceptable', () => {
         ).toBe(false);
     });
 
-    it('refuses higher provider fees', () => {
+    it('accepts a credit that moved by a fraction of a cent with the provider fees', () => {
         expect(
-            perpsRequoteIsAcceptable(confirmed, {
-                ...confirmed,
-                providerFees: {
-                    destinationGasUsd: new BigNumber(0.1),
-                    providerUsd: new BigNumber(0.21)
-                }
-            })
-        ).toBe(false);
+            perpsRequoteIsAcceptable(confirmed, { ...confirmed, creditedUnits: 9_999_987n })
+        ).toBe(true);
     });
 });
 
@@ -170,6 +162,21 @@ describe('perpsRequoteDecision', () => {
 
     it('asks first when the new quote credits less', () => {
         expect(perpsRequoteDecision({ ...same, nextCreditUnits: 99n })).toBe('askPriceChanged');
+    });
+
+    it('pays a slightly smaller credit that reads the same on screen', () => {
+        const next = { ...same, shownCreditUnits: 5_734_900n, nextCreditUnits: 5_730_100n };
+        expect(perpsRequoteDecision({ ...next, readsSame: true })).toBe('pay');
+        expect(perpsRequoteDecision({ ...next, readsSame: false })).toBe('askPriceChanged');
+    });
+
+    it('asks about a drop above 1% even when it reads the same', () => {
+        expect(perpsRequoteDecision({ ...same, nextCreditUnits: 98n, readsSame: true })).toBe(
+            'askPriceChanged'
+        );
+        expect(perpsRequoteDecision({ ...same, needsTopUp: true, readsSame: true })).toBe(
+            'waitForTap'
+        );
     });
 
     it('waits for its own tap when the new quote costs more, even if it credits more', () => {

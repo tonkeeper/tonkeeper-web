@@ -1,6 +1,7 @@
 import { delay, isValidUrlProtocol } from '@tonkeeper/core/dist/utils/common';
 import { BrowserWindow, IpcMainInvokeEvent, Menu, WebContents, ipcMain, shell } from 'electron';
 import isDev from 'electron-is-dev';
+import log from 'electron-log/main';
 import path from 'path';
 import { Cookie } from 'tough-cookie';
 import { authorizedOpenUrlProtocols, handleBackgroundMessage } from '../electron/background';
@@ -106,6 +107,14 @@ const lockAppNavigation = (contents: WebContents) => {
 export abstract class MainWindow {
     static mainWindow: BrowserWindow | undefined = undefined;
 
+    private static loaded: Promise<void> = Promise.resolve();
+
+    /** A message sent before the page has loaded has no receiver and is lost. */
+    static async sendWhenLoaded(channel: string, ...args: unknown[]) {
+        await this.loaded;
+        this.mainWindow?.webContents.send(channel, ...args);
+    }
+
     static async openMainWindow() {
         if (this.mainWindow !== undefined && this.mainWindow !== null) return this.mainWindow;
 
@@ -144,7 +153,9 @@ export abstract class MainWindow {
         lockAppNavigation(this.mainWindow.webContents);
 
         // and load the index.html of the app.
-        this.mainWindow.loadURL(MAIN_WINDOW_WEBPACK_ENTRY);
+        this.loaded = this.mainWindow
+            .loadURL(MAIN_WINDOW_WEBPACK_ENTRY)
+            .catch(e => log.error('main window: page not loaded', e));
 
         if (isDev) {
             // Open the DevTools.

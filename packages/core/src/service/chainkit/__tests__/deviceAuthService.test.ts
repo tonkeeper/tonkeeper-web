@@ -265,6 +265,19 @@ describe('DeviceAuthService', () => {
         });
     });
 
+    it('registers a release candidate under its plain version', async () => {
+        enqueue(CHALLENGE_URL, 200, { challenge: challengeValue(1) });
+        enqueueTokens('jwt-1', 'refresh-1');
+        const service = new DeviceAuthService(new MemoryStorage(), {
+            platform: PLATFORM,
+            appId: APP_ID,
+            clientVersion: '26.12.2-rc.1'
+        });
+        await expect(service.getAccessToken()).resolves.toBe('jwt-1');
+
+        expect(callsTo(REGISTER_URL)[0].body!.client_version).toBe('26.12.2');
+    });
+
     it.each([
         ['26.12.2-rc.1', '26.12.2'],
         ['926.12.1', '926.12.1']

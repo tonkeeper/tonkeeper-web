@@ -4,12 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 import BigNumber from 'bignumber.js';
 
 import { WalletVersion } from '../../entries/wallet';
+import { TimeoutError } from '../../utils/common';
 import {
     getMultichainWalletAsset,
     getMultichainWalletAssets,
     getOwnMultichainWalletAssets,
     isForeignAccountAsset,
     isPlaceholderTokenImage,
+    MULTICHAIN_WALLET_REQUEST_TIMEOUT_MS,
     MultichainApiHttpError,
     multichainOwnedAccountTypes,
     multichainOwnedAccountTypesForTonVersions,
@@ -238,6 +240,26 @@ describe('getMultichainWalletAssets', () => {
         expect(error).toBeInstanceOf(MultichainApiHttpError);
         expect(error.status).toBe(404);
         expect(error.message).toMatch(/404/);
+    });
+
+    it('rejects and cancels the request when the backend never answers', async () => {
+        vi.useFakeTimers();
+        try {
+            const fetchImpl = vi.fn(() => new Promise<Response>(() => undefined));
+            const result = getMultichainWalletAssets({
+                walletId: 'w1',
+                currency: 'USD',
+                fetchImpl: fetchImpl as unknown as typeof fetch
+            }).catch(e => e);
+
+            await vi.advanceTimersByTimeAsync(MULTICHAIN_WALLET_REQUEST_TIMEOUT_MS);
+
+            expect(await result).toBeInstanceOf(TimeoutError);
+            const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+            expect(init.signal?.aborted).toBe(true);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });
 

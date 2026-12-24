@@ -35,6 +35,7 @@ export type AnalyticsIdentityProps = {
     uuid_persistent: string;
     sessionId: string;
     firebase_user_id?: string;
+    device_id?: string;
 };
 
 export async function getUserIdentityProps(
@@ -50,6 +51,11 @@ export async function getUserIdentityProps(
 
     if (userIdentity.getFirebaseUserId) {
         result.firebase_user_id = await userIdentity.getFirebaseUserId();
+    }
+
+    const deviceId = await userIdentity.getDeviceId?.();
+    if (deviceId) {
+        result.device_id = deviceId;
     }
 
     return result;

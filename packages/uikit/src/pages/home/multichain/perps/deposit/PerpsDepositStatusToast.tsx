@@ -20,7 +20,7 @@ export const PerpsDepositStatusToastView: FC<{ status: PerpsDepositToastStatus }
 }) => {
     const { t } = useTranslation();
     return (
-        <div className="pointer-events-none fixed left-1/2 top-6 z-50 -translate-x-1/2">
+        <div className="pointer-events-none fixed inset-x-0 top-6 z-50 flex justify-center">
             {status === 'adding' ? (
                 <Toast text={t('perps_deposit_adding_funds')} loading />
             ) : status === 'deposited' ? (

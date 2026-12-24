@@ -7,6 +7,7 @@ import {
     AssetFromJSON,
     GetWalletAssets200ResponseFromJSON
 } from '../multichainApiGenerated';
+import { pTimeout } from '../utils/common';
 import { createMultichainAuthorizedFetch } from './chainkit/multichainApiAuth';
 import { multichainApiBaseUrl } from './multichainEndpoints';
 
@@ -349,8 +350,30 @@ export async function saveMultichainAssetsFilters(
     }
 }
 
+export const MULTICHAIN_WALLET_REQUEST_TIMEOUT_MS = 20_000;
+
+/**
+ * One page of the wallet's assets. A stalled connection never settles on
+ * its own, which would leave the screens on their skeleton with no way to
+ * retry, so the limit covers device auth and the response body as well.
+ */
 export async function getMultichainWalletAssets(
     args: GetMultichainWalletAssetsArgs
+): Promise<MultichainWalletAssetsResponse> {
+    const controller = new AbortController();
+    try {
+        return await pTimeout(
+            requestMultichainWalletAssets(args, controller.signal),
+            MULTICHAIN_WALLET_REQUEST_TIMEOUT_MS
+        );
+    } finally {
+        controller.abort();
+    }
+}
+
+async function requestMultichainWalletAssets(
+    args: GetMultichainWalletAssetsArgs,
+    signal: AbortSignal
 ): Promise<MultichainWalletAssetsResponse> {
     const fetchImpl = createMultichainAuthorizedFetch(
         { walletId: args.walletId, walletAuthKey: args.walletAuthKey },
@@ -375,7 +398,8 @@ export async function getMultichainWalletAssets(
 
     const response = await fetchImpl(url, {
         method: 'GET',
-        headers: { Accept: 'application/json' }
+        headers: { Accept: 'application/json' },
+        signal
     });
 
     if (!response.ok) {

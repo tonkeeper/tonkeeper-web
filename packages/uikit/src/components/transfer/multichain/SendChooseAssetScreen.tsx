@@ -11,6 +11,7 @@ import { Button, ChainChip, Loader, SkeletonScope, useIsSkeleton } from '../../.
 import { Modal } from '../../../primitives/Modal';
 import { SearchField } from '../../../primitives/SearchField';
 import { useTranslation } from '../../../hooks/translation';
+import { useTrackAssetsTimeout } from '../../../hooks/analytics/assets-timeout';
 import { useAppContext } from '../../../hooks/appContext';
 import { formatFiatCurrency } from '../../../hooks/balance';
 import { useMultichainSendAssets } from '../../../state/multichain/useMultichainSendAssets';
@@ -112,6 +113,7 @@ export const SendChooseAssetScreen: FC<SendChooseAssetScreenProps> = ({
     const {
         assets: walletAssets,
         isPreviousData,
+        error,
         isError,
         refetch,
         hasNextPage,
@@ -150,6 +152,7 @@ export const SendChooseAssetScreen: FC<SendChooseAssetScreenProps> = ({
     // and gets a retry in place of the list; a failed later page keeps the
     // rows already shown and offers the retry in the list footer.
     const showError = !assets && isError;
+    useTrackAssetsTimeout('send', isOpen, showError ? error : undefined);
     const isLoading = !assets && !isError;
     const viewAssets = assets ?? PLACEHOLDER_ASSETS;
     const retryLoadMore = () => (hasNextPage ? fetchNextPage() : refetch());

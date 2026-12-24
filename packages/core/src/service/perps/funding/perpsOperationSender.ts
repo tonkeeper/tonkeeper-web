@@ -56,6 +56,8 @@ export interface PerpsSignedStep {
     readonly hash?: string;
     readonly acknowledged: boolean;
     readonly broadcastAttempted: boolean;
+    /** Sent by the relayer, which signs and broadcasts itself: there are no bytes to send again. */
+    readonly relayed?: boolean;
 }
 
 /** The address an operation was quoted for, on the chain it is sent on. */

@@ -324,6 +324,14 @@ export const useOpenAddWalletDeeplink = () => {
     }, [onOpen]);
 };
 
+export const useOpenHistoryDeeplink = () => {
+    const navigate = useNavigate();
+    const isMultichain = useIsMultichainAccount();
+    return useCallback(() => {
+        navigate(isMultichain ? MultichainRoute.history : AppRoute.activity);
+    }, [navigate, isMultichain]);
+};
+
 export const useOpenMainDeeplink = () => {
     const navigate = useNavigate();
     const isMultichain = useIsMultichainAccount();

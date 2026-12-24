@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 import { AnalyticsEvent } from '@tonkeeper/core/dist/analytics';
 import { normalizeAnalyticsAssetId } from '@tonkeeper/core/dist/analytics/asset-id';
@@ -70,6 +70,7 @@ const quoteAmount = (quote: RampQuote) => {
 
 const depositBase = (ctx: DepositRampContext) => ({
     from: ctx.from,
+    deposit_screen: 'add_funds' as const,
     add_funds_option: 'buy_with_fiat' as const,
     buy_asset: asset(ctx.buyAsset),
     sell_asset: ctx.fiat ?? ''
@@ -94,6 +95,48 @@ const withdrawFields = (ctx: WithdrawRampContext) => ({
     provider_name: ctx.provider ?? ''
 });
 
+type DepositError = Extract<AnalyticsEvent, { eventName: 'deposit_error' }>;
+type ReceiveAction = Extract<AnalyticsEvent, { eventName: 'deposit_receive_action' }>;
+
+/** One failure or empty branch of the Add Funds flow. */
+export interface DepositFailure {
+    step: DepositError['step'];
+    error_type: DepositError['error_type'];
+    shown_as: DepositError['shown_as'];
+    /** An HTTP status or a backend code, never a message. */
+    error_code?: string;
+    fiat?: string;
+    provider?: string;
+}
+
+/** The HTTP status or the code of a failed request, when it carries one. */
+export const depositErrorCode = (error: unknown): string | undefined => {
+    const { response, code } = (error ?? {}) as {
+        response?: { status?: unknown };
+        code?: unknown;
+    };
+    if (typeof response?.status === 'number') return String(response.status);
+    return typeof code === 'string' || typeof code === 'number' ? String(code) : undefined;
+};
+
+/**
+ * Reports a failure each time the screen switches to it. `occurrence` tells apart repeats of the
+ * same failure that stay on screen between attempts.
+ */
+export const useReportDepositFailure = (
+    failure: DepositFailure | undefined,
+    report: ((failure: DepositFailure) => void) | undefined,
+    occurrence?: number
+) => {
+    const latest = useRef({ failure, report });
+    latest.current = { failure, report };
+    const key = failure && `${failure.step}:${failure.error_type}:${failure.error_code ?? ''}`;
+    useEffect(() => {
+        const { failure: shown, report: send } = latest.current;
+        if (key && shown) send?.(shown);
+    }, [key, occurrence]);
+};
+
 /**
  * Add Funds funnel, mirroring the native `deposit_*` flow events. A new step or method of the flow
  * adds its event here, and its failure branches send `deposit_error`: see the checklist in
@@ -104,9 +147,51 @@ export const useDepositFlowAnalytics = () => {
     const walletMode = useActiveAccount().type === 'multichain' ? 'multi' : 'single';
     return useMemo(
         () => ({
+            rampEntry: (from: RampSource) =>
+                track({
+                    eventName: 'deposit_ramp_entry',
+                    from,
+                    wallet_mode: walletMode,
+                    deposit_screen: 'add_funds'
+                }),
+            viewReceive: (from: RampSource, network?: ReceiveAction['network']) =>
+                track({
+                    eventName: 'deposit_view_receive_tokens',
+                    from,
+                    wallet_mode: walletMode,
+                    add_funds_option: 'receive_tokens',
+                    deposit_screen: 'add_funds',
+                    network
+                }),
+            receiveAction: (
+                from: RampSource,
+                action: ReceiveAction['action'],
+                place: ReceiveAction['place'],
+                network: ReceiveAction['network']
+            ) =>
+                track({
+                    eventName: 'deposit_receive_action',
+                    from,
+                    wallet_mode: walletMode,
+                    deposit_screen: 'add_funds',
+                    action,
+                    place,
+                    network
+                }),
+            error: (from: RampSource, { fiat, provider, ...failure }: DepositFailure) =>
+                track({
+                    eventName: 'deposit_error',
+                    from,
+                    wallet_mode: walletMode,
+                    deposit_screen: 'add_funds',
+                    fiat_currency: fiat,
+                    provider_name: provider,
+                    ...failure
+                }),
             started: (from: RampSource, availableOptions: AddFundsOption[]) =>
                 track({
                     eventName: 'deposit_started',
+                    deposit_screen: 'add_funds',
                     from,
                     wallet_mode: walletMode,
                     available_options: availableOptions
@@ -114,6 +199,7 @@ export const useDepositFlowAnalytics = () => {
             optionClick: (from: RampSource, option: AddFundsOption) =>
                 track({
                     eventName: 'deposit_option_click',
+                    deposit_screen: 'add_funds',
                     from,
                     wallet_mode: walletMode,
                     add_funds_option: option
@@ -121,6 +207,7 @@ export const useDepositFlowAnalytics = () => {
             viewFiatChooseAsset: (from: RampSource, assetIds: string[]) =>
                 track({
                     eventName: 'deposit_view_fiat_choose_asset',
+                    deposit_screen: 'add_funds',
                     from,
                     add_funds_option: 'buy_with_fiat',
                     available_options: assetIds.map(asset)
@@ -128,6 +215,7 @@ export const useDepositFlowAnalytics = () => {
             clickFiatAsset: (from: RampSource, buyAsset: string) =>
                 track({
                     eventName: 'deposit_click_fiat_asset',
+                    deposit_screen: 'add_funds',
                     from,
                     add_funds_option: 'buy_with_fiat',
                     buy_asset: asset(buyAsset)
@@ -147,6 +235,7 @@ export const useDepositFlowAnalytics = () => {
             continueToP2pMarket: (from: RampSource) =>
                 track({
                     eventName: 'deposit_continue_to_p2p_market',
+                    deposit_screen: 'add_funds',
                     from,
                     wallet_mode: walletMode,
                     add_funds_option: 'buy_with_p2p_market'

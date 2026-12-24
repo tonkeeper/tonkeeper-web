@@ -134,6 +134,41 @@ export interface InstallUpdateMessage {
     king: 'update-install';
 }
 
+export type DeviceSessionCall = 'access-token' | 'session-info' | 'user-id' | 'refresh';
+
+export interface DeviceSessionMessage {
+    king: 'device-session';
+    call: DeviceSessionCall;
+    expiredToken?: string;
+}
+
+export interface SetMultichainEndpointsMessage {
+    king: 'multichain-endpoints-set';
+    domain?: string;
+    realtime?: string;
+}
+
+export interface WalletNotificationsWalletsPayload {
+    walletIds: string[];
+    activeWalletId?: string;
+    locale: string;
+}
+
+export interface GetWalletNotificationsMessage {
+    king: 'wallet-notifications-get';
+}
+
+export interface SetWalletNotificationsMessage {
+    king: 'wallet-notifications-set';
+    enabled: boolean;
+    wallets: WalletNotificationsWalletsPayload;
+}
+
+export interface SyncWalletNotificationsMessage {
+    king: 'wallet-notifications-sync';
+    wallets: WalletNotificationsWalletsPayload;
+}
+
 export type Message =
     | GetStorageMessage
     | SetStorageMessage
@@ -162,4 +197,9 @@ export type Message =
     | ConfirmDialog
     | TakeKeychainReportsMessage
     | GetUpdateStateMessage
-    | InstallUpdateMessage;
+    | InstallUpdateMessage
+    | DeviceSessionMessage
+    | SetMultichainEndpointsMessage
+    | GetWalletNotificationsMessage
+    | SetWalletNotificationsMessage
+    | SyncWalletNotificationsMessage;

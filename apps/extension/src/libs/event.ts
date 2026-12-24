@@ -60,6 +60,8 @@ export type NotificationData =
 export interface PupUpEvents {
     approveRequest: PayloadRequest;
     rejectRequest: number;
+    /** The user confirmed, but the wallet could not send. */
+    failRequest: number;
 
     tonConnectDisconnect: string[];
     /** dApp origin whose injected-EVM connection the user removed in the popup. */
@@ -97,6 +99,8 @@ export interface TrackEvent {
 export interface BackgroundEvents {
     approveRequest: PayloadRequest;
     rejectRequest: number;
+    /** The user confirmed, but the wallet could not send. */
+    failRequest: number;
 
     closedPopUp: number;
 

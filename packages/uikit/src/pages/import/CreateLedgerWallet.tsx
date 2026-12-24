@@ -32,7 +32,7 @@ import {
 import { LedgerConnectionSteps } from '../../components/ledger/LedgerConnectionSteps';
 import { useConfirmDiscardNotification } from '../../components/modals/ConfirmDiscardNotificationControlled';
 import { useNavigate } from '../../hooks/router/useNavigate';
-import { useImportFlowAnalytics } from '../../hooks/analytics/wallet-flow';
+import { useLedgerPairingAnalytics } from '../../hooks/analytics/pairing';
 
 const ConnectLedgerWrapper = styled.div`
     display: flex;
@@ -63,13 +63,14 @@ export const CreateLedgerWallet: FC<{ afterCompleted: () => void }> = ({ afterCo
     useNativeBackButton(sdk, navigateHome);
     const [moveNext, setMoveNext] = useState(false);
 
+    const importAnalytics = useLedgerPairingAnalytics();
     const {
         isDeviceConnected,
         mutate: connectLedger,
         reset: resetConnection,
         data: tonTransport,
         isError: isConnectionError
-    } = useConnectLedgerMutation();
+    } = useConnectLedgerMutation(importAnalytics.deviceEvents);
 
     const onStartConnection = useCallback(() => {
         resetConnection();
@@ -97,14 +98,14 @@ export const CreateLedgerWallet: FC<{ afterCompleted: () => void }> = ({ afterCo
 
     useEffect(() => {
         if (tonTransport) {
+            importAnalytics.session.reach('app_opened');
             setTimeout(() => setMoveNext(true), 500);
         }
-    }, [tonTransport]);
+    }, [tonTransport, importAnalytics]);
 
-    const importAnalytics = useImportFlowAnalytics('ledger');
     useEffect(() => {
         if (isConnectionError) {
-            importAnalytics.error(new Error('Ledger connection failed'));
+            importAnalytics.connectionError();
         }
     }, [isConnectionError, importAnalytics]);
 
@@ -194,7 +195,7 @@ const ChooseLedgerAccounts: FC<{
     tonTransport: LedgerTonTransport;
     onCancel: () => void;
     afterCompleted: () => void;
-    importAnalytics: ReturnType<typeof useImportFlowAnalytics>;
+    importAnalytics: ReturnType<typeof useLedgerPairingAnalytics>;
 }> = ({ tonTransport, onCancel, afterCompleted, importAnalytics }) => {
     const { t } = useTranslation();
     const { mutateAsync: getLedgerWallets, data: ledgerAccountData } = useLedgerWallets(
@@ -211,6 +212,10 @@ const ChooseLedgerAccounts: FC<{
     useEffect(() => {
         getLedgerWallets(tonTransport).then(data => setSelectedIndexes(data.preselectedIndexes));
     }, [tonTransport, getLedgerWallets]);
+
+    useEffect(() => {
+        importAnalytics.session.reach('accounts_view');
+    }, [importAnalytics]);
 
     const chosenSomeAccounts = !!Object.values(selectedIndexes).filter(Boolean).length;
 
@@ -255,8 +260,9 @@ const ChooseLedgerAccounts: FC<{
                 walletEmoji={ledgerAccountData!.emoji}
                 name={ledgerAccountData!.name}
                 walletColorId={resolveWalletColor(ledgerAccountData!.accountId).id}
-                submitHandler={({ name, emoji, colorId }) =>
-                    setWalletColor(ledgerAccountData!.accountId, colorId)
+                submitHandler={({ name, emoji, colorId }) => {
+                    importAnalytics.session.importStarted();
+                    return setWalletColor(ledgerAccountData!.accountId, colorId)
                         .then(() =>
                             addAccountsMutation({
                                 name,
@@ -271,8 +277,8 @@ const ChooseLedgerAccounts: FC<{
                         .then(() => {
                             importAnalytics.success();
                             afterCompleted();
-                        }, importAnalytics.error)
-                }
+                        }, importAnalytics.error);
+                }}
             />
         );
     }

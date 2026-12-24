@@ -31,7 +31,7 @@ export const useAppWidth = () => {
 
 export const useAnalytics = (
     config: TonendpointConfig | undefined,
-    activeAccount?: Account,
+    activeAccount?: Account | null,
     accounts?: Account[]
 ) => {
     const network = useActiveTonNetwork();
@@ -54,13 +54,16 @@ export const useAnalytics = (
             tracker.init({
                 application: extensionType ?? 'Extension',
                 walletType: toWalletType(activeAccount?.activeTonWallet),
-                activeAccount: activeAccount!,
+                activeAccount: activeAccount ?? undefined,
                 accounts: accounts!,
                 network
             });
 
             return tracker;
         },
-        { enabled: accounts !== undefined && activeAccount !== undefined && config !== undefined }
+        {
+            enabled: accounts !== undefined && activeAccount !== undefined && config !== undefined,
+            keepPreviousData: true
+        }
     );
 };

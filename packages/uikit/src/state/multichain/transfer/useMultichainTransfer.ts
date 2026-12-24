@@ -11,6 +11,7 @@ import {
 import { multichainApiWalletCredentials } from '@tonkeeper/core/dist/service/chainkit/walletAuthService';
 
 import { normalizeAnalyticsAssetId } from '@tonkeeper/core/dist/analytics/asset-id';
+import { isBroadcastOutcomeUnknown } from '@tonkeeper/core/dist/utils/broadcastOutcome';
 
 import { QueryKey, anyOfKeysParts } from '../../../libs/queryKey';
 import { registerPendingActivity, schedulePostBroadcastRefresh } from './pendingActivity';
@@ -20,6 +21,8 @@ import {
     useTrackTransactionSent
 } from '../../../hooks/analytics/events-hooks';
 import { useAppSdk } from '../../../hooks/appSdk';
+import { useBroadcastStatus } from '../../../hooks/useBroadcastStatus';
+import { useTranslation } from '../../../hooks/translation';
 import { useActiveAccount } from '../../wallet';
 import { getAccountSecret } from '../../mnemonic';
 
@@ -87,8 +90,10 @@ export const useMultichainSendTransfer = () => {
     const account = useActiveAccount();
     const client = useQueryClient();
     const trackTransactionSent = useTrackTransactionSent();
+    const { checking, start, stopChecking } = useBroadcastStatus();
+    const { t } = useTranslation();
 
-    return useMutation<
+    const mutation = useMutation<
         { hash: string },
         Error,
         MultichainTransferInput & { initiatedBy?: TransferInitiatedBy }
@@ -97,7 +102,16 @@ export const useMultichainSendTransfer = () => {
         if (secret.type !== 'mnemonic') {
             throw new Error('Multichain send requires a mnemonic account');
         }
-        const result = await sendMultichainTransfer({ ...input, mnemonic: secret.mnemonic });
+        const { finish, ...status } = start();
+        const result = await sendMultichainTransfer({ ...input, mnemonic: secret.mnemonic }, status)
+            .catch(error => {
+                // The confirm may be closed by now, so the warning cannot live in it.
+                if (isBroadcastOutcomeUnknown(error)) {
+                    sdk.topMessage(t('send_may_have_been_sent'));
+                }
+                throw error;
+            })
+            .finally(finish);
 
         trackTransactionSent({
             category: 'transfer',
@@ -126,4 +140,6 @@ export const useMultichainSendTransfer = () => {
         schedulePostBroadcastRefresh(client);
         return result;
     });
+
+    return { ...mutation, checking, stopChecking };
 };

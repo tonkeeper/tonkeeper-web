@@ -1,10 +1,11 @@
-import { FC, useState } from 'react';
+import { FC, useState, useRef } from 'react';
 import BigNumber from 'bignumber.js';
 
 import { perpsAutoCloseFault } from '@tonkeeper/core/dist/service/perps/perpsAutoClose';
 import { formatPerpsPriceShort } from '@tonkeeper/core/dist/service/perps/perpsFormat';
 import { PerpsMarketDetails } from '@tonkeeper/core/dist/service/perps/perpsMarkets';
 
+import { PerpsBalanceRowState } from '../../../../../hooks/analytics/perps';
 import { useTranslation } from '../../../../../hooks/translation';
 import { perpsAvailableBalance, usePerpsAccount } from '../../../../../state/perps/usePerpsAccount';
 import { usePerpsDepositSources } from '../../../../../state/perps/usePerpsDeposit';
@@ -21,6 +22,7 @@ import { PerpsLeverageSheet } from './PerpsLeverageSheet';
 import { PerpsLimitPriceSheet } from './PerpsLimitPriceSheet';
 import { PerpsOpenFormScreen } from './PerpsOpenFormScreen';
 import { PerpsOrderType } from './PerpsOrderTitle';
+import { usePerpsOrderFormReports } from './usePerpsOrderFormReports';
 import { PerpsOrderTypeSheet } from './PerpsOrderTypeSheet';
 import { PerpsTradeConfirmScreen } from './PerpsTradeConfirmScreen';
 import { usePerpsLiquidationPreview, usePerpsLiquidationPrice } from './usePerpsLiquidationPreview';
@@ -67,6 +69,7 @@ export const PerpsOpenFlow: FC<{
     usePerpsDepositSources();
     const livePrice = usePerpsMarkPrices([ticker], details.fetchedAtMs)[ticker];
     const [depositOpen, setDepositOpen] = useState(false);
+    const balanceRowState = useRef<PerpsBalanceRowState>();
     const [leverageOpen, setLeverageOpen] = useState(false);
     /** The margin typed and the leverage on the ruler while the leverage sheet is open. */
     const [leverageMargin, setLeverageMargin] = useState(() => new BigNumber(0));
@@ -153,12 +156,23 @@ export const PerpsOpenFlow: FC<{
         limitPrice
     });
 
+    const reports = usePerpsOrderFormReports({
+        marketId: market.marketIndex,
+        side,
+        leverage,
+        limitPrice: limitPrice?.toFixed(),
+        available,
+        minimumMargin,
+        formShown: !depositOpen
+    });
+
     if (depositOpen) {
         return (
             <PerpsDepositFlow
                 isOpen={isOpen}
                 onClose={() => setDepositOpen(false)}
                 source="open_position"
+                balanceRowState={balanceRowState.current}
             />
         );
     }
@@ -167,7 +181,11 @@ export const PerpsOpenFlow: FC<{
         <>
             <PerpsOpenFormScreen
                 isOpen={isOpen}
-                onClose={onClose}
+                onClose={() => {
+                    if (reviewMargin === undefined) reports.closed();
+                    onClose();
+                }}
+                onSnapshot={reports.onSnapshot}
                 side={side}
                 symbol={symbol}
                 sizeDecimals={market.sizeDecimals}
@@ -188,7 +206,10 @@ export const PerpsOpenFlow: FC<{
                     setAutoCloseLiquidation(undefined);
                     setAutoCloseMargin(margin);
                 }}
-                onDeposit={() => setDepositOpen(true)}
+                onDeposit={() => {
+                    balanceRowState.current = reports.balanceRowState();
+                    setDepositOpen(true);
+                }}
                 onReview={margin => {
                     // A return typed before the leverage or price changed may no longer be
                     // reachable, and a stop loss may now sit past liquidation: the sheet shows

@@ -1156,10 +1156,14 @@ export const useMutateDeleteAll = () => {
                     console.error(e);
                 }
             }
+            // Needs the push token and the device session, which the storage still holds.
+            await sdk.walletNotifications?.forget?.();
 
             await sdk.keychain?.clearStorage();
             await storage.clearAccountFromState();
             await sdk.storage.clear();
+            // The installation stays the same, so its next user id owes no install report.
+            await sdk.storage.set(AppKey.INSTALL_APP_REPORTED, true);
         } finally {
             // The reload keeps the current URL, so onboarding would otherwise
             // open on the page the user signed out from.

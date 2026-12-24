@@ -33,7 +33,8 @@ export const getNumberLocale = () => locale;
 export const getNumberSeparators = (): Separators => {
     let separators = separatorsByLocale.get(locale);
     if (!separators) {
-        const parts = new Intl.NumberFormat(locale).formatToParts(1000.1);
+        // Italian, Spanish and Bulgarian leave four-digit numbers ungrouped, so the sample is longer.
+        const parts = new Intl.NumberFormat(locale).formatToParts(1000000.1);
         separators = {
             decimalSeparator: parts.find(part => part.type === 'decimal')?.value ?? '.',
             groupingSeparator: parts.find(part => part.type === 'group')?.value ?? ','

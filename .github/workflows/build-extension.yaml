@@ -35,6 +35,7 @@ jobs:
               uses: borales/actions-yarn@v5
               env:
                   WALLETCONNECT_PROJECT_ID: ${{ vars.WALLETCONNECT_PROJECT_ID }}
+                  FIREBASE_VAPID_KEY: ${{ vars.FIREBASE_VAPID_KEY }}
               with:
                   cmd: build:extension
 

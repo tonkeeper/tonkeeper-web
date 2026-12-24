@@ -1,17 +1,24 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { Account, ChainMediator, Fee, Transaction } from '@tonkeeper/chainkit';
+import type { Account, ChainMediator, CryptoWallet, Fee, Transaction } from '@tonkeeper/chainkit';
 import { Wallet, getBytes, isHexString } from 'ethers';
 
 import { IAppSdk } from '../../AppSdk';
 import { chainkit, loadChainkit, loadChainkitWallet } from '../../chains/chainkitLoader';
 import { unwrap } from '../../chains/result';
 import { AccountMultichain } from '../../entries/account';
+import { IStorage } from '../../Storage';
 import { ChainKitNetwork, chainKitChainOf, getChainKitMediator } from '../chainkit/chainKitClient';
+import {
+    BroadcastStatusOptions,
+    broadcastEvmTransaction,
+    signedEvmTransaction
+} from '../chainkit/evmBroadcast';
 import { MultichainFeeEstimation } from '../chainkit/multichainTransferService';
 import { getAccountSecret } from '../sign/secrets';
 import { inspectTronTransaction } from '../tron-blockchain/tron-transaction';
 import { WalletConnectNetwork } from './wcChains';
 import { solanaMessageText } from './wcRequestSummary';
+import { wcSignedTransactions } from './wcSignedTransactions';
 import {
     Eip712TypedData,
     WalletConnectEvmTransaction,
@@ -155,14 +162,20 @@ const buildEvmCall = async (
     return { mediator, account, call, fee };
 };
 
-const sendEvmTransaction = async (
+export interface ExecuteWalletConnectOptions extends BroadcastStatusOptions {
+    /**
+     * Keeps the signed `eth_sendTransaction` until the dApp is answered. Only for a caller
+     * whose unanswered request can come back.
+     */
+    storage?: IStorage;
+}
+
+const signEvmSendTransaction = async (
     network: ChainKitNetwork,
     transaction: WalletConnectEvmTransaction,
-    mnemonic: string[]
-): Promise<string> => {
-    await loadChainkit();
+    wallet: CryptoWallet
+) => {
     const chain = chainKitChainOf(network);
-    const wallet = chainkit().CryptoWallet.Companion.fromMnemonic(mnemonic.join(' '));
     const { mediator, account, call, fee } = await buildEvmCall(
         network,
         transaction,
@@ -180,7 +193,76 @@ const sendEvmTransaction = async (
         )
     );
 
-    return unwrap(await mediator.transaction.sendEncodedTransaction(account, sigSet.firstOutput()));
+    return signedEvmTransaction(sigSet.firstOutput());
+};
+
+const sendEvmTransaction = async (
+    request: Extract<WalletConnectRequestPayload, { kind: 'eth_sendTransaction' }>,
+    mnemonic: string[],
+    { storage, ...status }: ExecuteWalletConnectOptions
+): Promise<string> => {
+    await loadChainkit();
+    const { network, transaction } = request;
+    const mediator = await getChainKitMediator(network);
+    const chain = chainKitChainOf(network);
+    const kit = chainkit();
+    const wallet = kit.CryptoWallet.Companion.fromMnemonic(mnemonic.join(' '));
+
+    const journal = storage && wcSignedTransactions(storage);
+    let signed = await journal?.get(request);
+    const sentBefore = signed !== undefined;
+    if (!signed) {
+        signed = await signEvmSendTransaction(network, transaction, wallet);
+        if (status.signal?.aborted) {
+            throw new Error('The request was closed before the transaction was sent');
+        }
+        await journal?.set(request, signed);
+    }
+
+    const account = kit.Account.Companion.owned(
+        wallet.getAddress(chain),
+        kit.Asset.Coin.Companion.of(chain),
+        wallet.getPublicKeyHex(chain),
+        ''
+    );
+    return broadcastEvmTransaction({
+        mediator,
+        account,
+        transaction: signed,
+        sentBefore,
+        ...status
+    });
+};
+
+/**
+ * Finishes an `eth_sendTransaction` that was signed before: sends the same
+ * bytes and follows them by hash. Needs no keys.
+ */
+export const resumeWalletConnectTransaction = async (
+    storage: IStorage,
+    request: WalletConnectRequestPayload,
+    status: BroadcastStatusOptions = {}
+): Promise<string> => {
+    const signed = await wcSignedTransactions(storage).get(request);
+    if (!signed || request.kind !== 'eth_sendTransaction') {
+        throw new Error('No signed transaction for this request');
+    }
+    await loadChainkit();
+    const mediator = await getChainKitMediator(request.network);
+    const chain = chainKitChainOf(request.network);
+    const kit = chainkit();
+    const account = kit.Account.Companion.watch(
+        kit.Address.Companion.force(request.transaction.from!, chain),
+        kit.Asset.Coin.Companion.of(chain)
+    );
+    status.onChecking?.();
+    return broadcastEvmTransaction({
+        mediator,
+        account,
+        transaction: signed,
+        sentBefore: true,
+        ...status
+    });
 };
 
 /**
@@ -302,15 +384,17 @@ const sendSolanaTransaction = async (mnemonic: string[], signed: string): Promis
 export const executeWalletConnectRequest = async (
     sdk: IAppSdk,
     account: AccountMultichain,
-    request: WalletConnectRequestPayload
+    request: WalletConnectRequestPayload,
+    options: ExecuteWalletConnectOptions = {}
 ): Promise<unknown> => {
     const mnemonic = await getWalletConnectMnemonic(sdk, account);
-    return executeWalletConnectRequestWithMnemonic(mnemonic, request);
+    return executeWalletConnectRequestWithMnemonic(mnemonic, request, options);
 };
 
 export const executeWalletConnectRequestWithMnemonic = async (
     mnemonic: string[],
-    request: WalletConnectRequestPayload
+    request: WalletConnectRequestPayload,
+    options: ExecuteWalletConnectOptions = {}
 ): Promise<unknown> => {
     await assertRequestAddressedTo(mnemonic, request);
     switch (request.kind) {
@@ -336,7 +420,7 @@ export const executeWalletConnectRequestWithMnemonic = async (
             );
         }
         case 'eth_sendTransaction': {
-            return sendEvmTransaction(request.network, request.transaction, mnemonic);
+            return sendEvmTransaction(request, mnemonic, options);
         }
         case 'tron_signMessage': {
             const privateKey = await getChainPrivateKeyHex(mnemonic, 'tron');

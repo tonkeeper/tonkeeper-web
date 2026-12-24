@@ -65,7 +65,8 @@ class CapacitorTonConnectInjectedConnector {
     };
 
     private requestsHandler: (
-        request: TonConnectAppRequestPayload
+        request: TonConnectAppRequestPayload,
+        onAccepted: () => Promise<void>
     ) => Promise<WalletResponse<RpcMethod>> = () => {
         throw new Error('Requests handler is not set');
     };
@@ -81,7 +82,11 @@ class CapacitorTonConnectInjectedConnector {
     }
 
     setRequestsHandler(
-        handler: (request: TonConnectAppRequestPayload) => Promise<WalletResponse<RpcMethod>>
+        handler: (
+            request: TonConnectAppRequestPayload,
+            /** Runs only for a request that is not turned away as "another one is in progress". */
+            onAccepted: () => Promise<void>
+        ) => Promise<WalletResponse<RpcMethod>>
     ) {
         this.requestsHandler = handler;
     }
@@ -239,8 +244,7 @@ class CapacitorTonConnectInjectedConnector {
                     kind: 'sendTransaction',
                     payload
                 };
-                await this.selectWallet(wallet.id);
-                return this.requestsHandler(value);
+                return this.requestsHandler(value, () => this.selectWallet(wallet.id));
             }
             case 'signData': {
                 const payload = signDataRequestPayloadSchema.parse(
@@ -263,8 +267,7 @@ class CapacitorTonConnectInjectedConnector {
                     kind: 'signData',
                     payload
                 };
-                await this.selectWallet(wallet.id);
-                return this.requestsHandler(value);
+                return this.requestsHandler(value, () => this.selectWallet(wallet.id));
             }
             default: {
                 return {

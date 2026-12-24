@@ -2,8 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MultichainPromo } from '@tonkeeper/uikit/dist/components/modals/MultichainPromoModal';
 import { TwoFASecurityGuard } from '@tonkeeper/uikit/dist/components/settings/two-fa/TwoFASecurityGuard';
 import { MULTICHAIN_ENABLED } from '@tonkeeper/core/dist/multichain';
-import { initChainKit } from '@tonkeeper/core/dist/service/chainkit/initChainKit';
-import { WEB_PUSH_APP_ID } from '@tonkeeper/core/dist/service/chainkit/deviceAuthService';
+import { initChainKitWithSession } from '@tonkeeper/core/dist/service/chainkit/initChainKit';
 import { Account, AccountMultichain } from '@tonkeeper/core/dist/entries/account';
 import { localizationText } from '@tonkeeper/core/dist/entries/language';
 import { getApiConfig, setProApiUrl } from '@tonkeeper/core/dist/entries/network';
@@ -52,6 +51,7 @@ import { DesktopStakingPage } from '@tonkeeper/uikit/dist/desktop-pages/staking'
 import { DesktopTokens } from '@tonkeeper/uikit/dist/desktop-pages/tokens/DesktopTokens';
 import { useTrackLocation } from '@tonkeeper/uikit/dist/hooks/analytics';
 import { useTrackLaunchApp } from '@tonkeeper/uikit/dist/hooks/analytics/launch-app';
+import { useTrackTonApiTimeout } from '@tonkeeper/uikit/dist/hooks/analytics/tonapi-timeout';
 import { useTrackWalletOpen } from '@tonkeeper/uikit/dist/hooks/analytics/wallet-open';
 import { AppContext, IAppContext } from '@tonkeeper/uikit/dist/hooks/appContext';
 import { AppSdkContext } from '@tonkeeper/uikit/dist/hooks/appSdk';
@@ -99,6 +99,9 @@ import styled, { createGlobalStyle } from 'styled-components';
 import { DesktopAppSdk } from '../libs/appSdk';
 import { useAnalytics, useAppHeight, useAppWidth } from '../libs/hooks';
 import { DeepLinkSubscription } from './components/DeepLink';
+import { MainProcessDeviceSession } from '../libs/deviceSession';
+import { WalletPushClickSubscription } from '@tonkeeper/uikit/dist/components/walletNotifications/WalletPushClickSubscription';
+import { WalletNotificationsSync } from './components/WalletNotifications';
 import { MultichainConnectSubscription } from '@tonkeeper/uikit/dist/pages/home/multichain/connect/MultichainConnectSubscription';
 import { TonConnectSubscription } from './components/TonConnectSubscription';
 import { KeychainProtectionAnalytics } from './components/KeychainProtectionAnalytics';
@@ -147,11 +150,7 @@ const GlobalStyle = createGlobalStyle`
 `;
 
 const sdk = new DesktopAppSdk();
-initChainKit(sdk.storage, {
-    platform: 'desktop',
-    appId: WEB_PUSH_APP_ID,
-    clientVersion: sdk.version
-});
+initChainKitWithSession(sdk.storage, new MainProcessDeviceSession());
 
 export const Providers = () => {
     const { t: tSimple, i18n } = useTranslation();
@@ -350,6 +349,7 @@ export const Loader: FC = () => {
                 <ModalsRoot />
                 <ProtectWalletModal locked={lock} />
                 <KeychainProtectionAnalytics />
+                <WalletNotificationsSync />
             </CryptoStrategyInstaller>
         </AppContext.Provider>
     );
@@ -370,6 +370,7 @@ export const Content: FC<{
     useTrackLocation();
     useTrackLaunchApp();
     useTrackWalletOpen();
+    useTrackTonApiTimeout();
     usePrefetch();
     useDebuggingTools();
     useRealtimeUpdatesInvalidation();
@@ -434,6 +435,7 @@ export const Content: FC<{
                 <MultichainNewNetworksPrompt afterKeychainPasswordModal />
                 <TonConnectSubscription />
                 <DeepLinkSubscription />
+                <WalletPushClickSubscription />
                 <MultichainConnectSubscription />
             </>
         );
@@ -539,6 +541,7 @@ const BackgroundElements = () => {
             <AddFavoriteNotification />
             <EditFavoriteNotification />
             <DeepLinkSubscription />
+            <WalletPushClickSubscription />
             <MultichainConnectSubscription />
             <PairSignerNotification />
             <ConnectLedgerNotification />

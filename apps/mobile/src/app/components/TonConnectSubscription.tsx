@@ -8,6 +8,7 @@ import {
 } from '@tonkeeper/uikit/dist/state/tonConnect';
 import {
     RpcMethod,
+    SEND_TRANSACTION_ERROR_CODES,
     TonConnectAppRequestPayload,
     WalletResponse
 } from '@tonkeeper/core/dist/entries/tonConnect';
@@ -30,10 +31,13 @@ import {
     markRequestHandled
 } from '@tonkeeper/core/dist/service/tonConnect/handledRequests';
 import { CapacitorDappBrowser } from '../../libs/plugins/dapp-browser-plugin';
-import { useValueRef } from '@tonkeeper/uikit/dist/libs/common';
+import { TonConnectError } from '@tonkeeper/core/dist/entries/exception';
 
 const useInjectedBridgeRequestsSubscription = (
-    setRequest: (params: TonConnectAppRequestPayload) => void
+    acceptRequest: (
+        params: TonConnectAppRequestPayload,
+        onAccepted: () => Promise<void>
+    ) => Promise<void>
 ) => {
     const ref = useRef<{
         resolve: (value: WalletResponse<RpcMethod>) => void;
@@ -41,19 +45,21 @@ const useInjectedBridgeRequestsSubscription = (
     } | null>(null);
     useEffect(() => {
         capacitorTonConnectInjectedConnector.setRequestsHandler(
-            (request: TonConnectAppRequestPayload) => {
+            (request: TonConnectAppRequestPayload, onAccepted: () => Promise<void>) => {
                 return new Promise<WalletResponse<RpcMethod>>(async (resolve, reject) => {
-                    if (ref.current) {
-                        ref.current.reject('Request Cancelled');
+                    try {
+                        await acceptRequest(request, onAccepted);
+                    } catch (e) {
+                        reject(e);
+                        return;
                     }
+                    // Only the request on screen owns the answer: it must not go to another dApp.
                     ref.current = { resolve, reject };
-
                     await CapacitorDappBrowser.setIsMainViewInFocus('tc-action', true);
-                    setRequest(request);
                 });
             }
         );
-    }, [setRequest]);
+    }, [acceptRequest]);
 
     return ref;
 };
@@ -72,7 +78,8 @@ const useInjectedBridgeDisconnectSubscription = (
 
 export const TonConnectSubscription = () => {
     const [request, setRequest] = useState<TonConnectAppRequestPayload | undefined>(undefined);
-    const requestRef = useValueRef(request);
+    /** Set as soon as a request is accepted; one request is confirmed at a time. */
+    const pendingRequest = useRef<TonConnectAppRequestPayload | undefined>(undefined);
 
     const { mutate: disconnectHttp } = useDisconnectTonConnectAppFromActiveWallet({
         skipEmit: true
@@ -89,25 +96,35 @@ export const TonConnectSubscription = () => {
     const queryClient = useQueryClient();
 
     const onTransaction = useCallback(
-        async (r: TonConnectAppRequestPayload) => {
+        async (r: TonConnectAppRequestPayload, onAccepted?: () => Promise<void>) => {
             if (r.connection.type === 'http' && isRequestHandled(r.connection, r.id)) {
                 return;
             }
-            if (requestRef.current) {
-                throw new Error('Request already in progress');
+            if (pendingRequest.current) {
+                throw new TonConnectError(
+                    'Another request is in progress',
+                    SEND_TRANSACTION_ERROR_CODES.BAD_REQUEST_ERROR
+                );
             }
+            pendingRequest.current = r;
 
-            await queryClient.invalidateQueries([QueryKey.account]);
+            try {
+                await onAccepted?.();
+                await queryClient.invalidateQueries([QueryKey.account]);
+            } catch (e) {
+                pendingRequest.current = undefined;
+                throw e;
+            }
             setRequest(r);
         },
-        [requestRef, queryClient]
+        [queryClient]
     );
 
     const injectedBridgeResponseRef = useInjectedBridgeRequestsSubscription(onTransaction);
 
     useInjectedBridgeDisconnectSubscription(disconnectInjected);
 
-    useEffect(() => subscribeToHttpTonConnectRequest(onTransaction), [onTransaction]);
+    useEffect(() => subscribeToHttpTonConnectRequest(r => onTransaction(r)), [onTransaction]);
 
     useEffect(
         () => subscribeToHttpTonConnectDisconnect(c => disconnectHttp({ connection: c })),
@@ -143,7 +160,8 @@ export const TonConnectSubscription = () => {
     const { mutateAsync: responseAsync } = useTonConnectHttpResponseMutation();
     const handleClose = useCallback(
         async (response: WalletResponse<RpcMethod>) => {
-            if (!request) {
+            // A closed sheet can still finish signing: its late answer belongs to nobody now.
+            if (!request || pendingRequest.current !== request) {
                 return;
             }
 
@@ -157,6 +175,7 @@ export const TonConnectSubscription = () => {
                     return;
                 } finally {
                     setRequest(undefined);
+                    pendingRequest.current = undefined;
                     await CapacitorDappBrowser.setIsMainViewInFocus('tc-action', false);
                 }
             } else {
@@ -164,7 +183,10 @@ export const TonConnectSubscription = () => {
                     await responseAsync({ connection: request.connection, response });
                 } finally {
                     markRequestHandled(request.connection, request.id);
-                    setRequest(undefined);
+                    if (pendingRequest.current === request) {
+                        setRequest(undefined);
+                        pendingRequest.current = undefined;
+                    }
                 }
             }
         },

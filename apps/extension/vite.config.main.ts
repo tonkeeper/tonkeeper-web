@@ -28,10 +28,19 @@ const vendorChunk = (id: string, meta: Rollup.ManualChunkMeta) => {
 };
 
 export default defineConfig(async () => {
-    const { injectCSP, metaTagCspConfig } = await import('@tonkeeper/core/dist/utils/csp');
+    const { injectCSP, metaTagCspConfig, webPushConnectSrc } = await import(
+        '@tonkeeper/core/dist/utils/csp'
+    );
     return {
         ...sharedConfig,
-        plugins: [...sharedConfig.plugins, react(), injectCSP(metaTagCspConfig)],
+        plugins: [
+            ...sharedConfig.plugins,
+            react(),
+            injectCSP({
+                ...metaTagCspConfig,
+                'connect-src': [...metaTagCspConfig['connect-src'], ...webPushConnectSrc]
+            })
+        ],
         publicDir: 'public',
         build: {
             ...sharedConfig.build,

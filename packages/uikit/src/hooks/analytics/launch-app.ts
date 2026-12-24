@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { useAccountsStateQuery } from '../../state/accounts';
 import { useAppContext } from '../appContext';
+import { useAppSdk } from '../appSdk';
 import { useAnalyticsTrack } from './index';
 
 /**
@@ -23,6 +24,7 @@ let launchReported = false;
  */
 export const useTrackLaunchApp = () => {
     const { tracker } = useAppContext();
+    const sdk = useAppSdk();
     const track = useAnalyticsTrack();
     const { data: accounts } = useAccountsStateQuery();
 
@@ -33,6 +35,12 @@ export const useTrackLaunchApp = () => {
         if (launchReported || !tracker || accounts === undefined) return;
         launchReported = true;
 
+        void sdk.userIdentity.takeInstallPending?.().then(pending => {
+            // An install that already has wallets was updated or moved here, not installed.
+            if (pending && accounts.length === 0) {
+                void track({ eventName: 'install_app' });
+            }
+        });
         track({ eventName: 'launch_app', wallets_count: accounts.length });
-    }, [tracker, accounts, track]);
+    }, [tracker, accounts, track, sdk]);
 };

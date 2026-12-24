@@ -7,7 +7,7 @@ import { ChainKitNetwork, isSupportedChainKitNetwork } from '../../chainkit/chai
 /**
  * A funding asset as the backend spells it: `<chain>/mainnet/coin` for a
  * chain's own coin, `<chain>/mainnet/erc20/<address>` for a token, `bep20`
- * on bsc, `trc20/<base58>` on tron.
+ * on bsc, `trc20/<base58>` on tron, `jetton/<raw address>` for USD₮ on ton.
  */
 export interface PerpsFundingAssetId {
     readonly raw: string;
@@ -22,6 +22,11 @@ export interface PerpsFundingAssetId {
  */
 export const PERPS_USDC_ETHEREUM_ASSET_ID =
     'eth/mainnet/erc20/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
+
+const USDT_TON_MASTER = '0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe';
+
+/** The one jetton a deposit can be paid with. */
+export const PERPS_USDT_TON_ASSET_ID = `ton/mainnet/jetton/${USDT_TON_MASTER}`;
 
 /**
  * What a withdrawal can pay out in, in this order, as both native apps list
@@ -74,6 +79,10 @@ export const PERPS_USDC_SOURCE_ASSET_IDS: ReadonlySet<string> = new Set([
     'polygon/mainnet/erc20/0x3c499c542cef5e3811e1192ce70d8cc03d5c3359'
 ]);
 
+/** Networks whose deposit payloads this client can check and sign; Solana's it cannot read. */
+const isPayableNetwork = (network: ChainKitNetwork): boolean =>
+    isEvmPayloadNetwork(network) || network === 'ton' || network === 'tron' || network === 'btc';
+
 /** The coin a chain's network fee is paid in, as it is spelled for display. */
 export const fundingCoinSymbol = (network: ChainKitNetwork): string => {
     switch (network) {
@@ -121,7 +130,7 @@ export const parsePerpsFundingAssetId = (raw: string): PerpsFundingAssetId | und
     const parts = spelled.map(part => part.toLowerCase());
     if (parts.length < 3) return undefined;
     const network = fundingNetworkOfChainId(`${parts[0]}/${parts[1]}`);
-    if (!network) return undefined;
+    if (!network || !isPayableNetwork(network)) return undefined;
 
     const kind = parts[2];
     if (kind === 'coin' && parts.length === 3) {
@@ -137,6 +146,9 @@ export const parsePerpsFundingAssetId = (raw: string): PerpsFundingAssetId | und
     // Base58 is case-sensitive, so a Tron token keeps the spelling it came with.
     if (kind === 'trc20' && network === 'tron' && seeIfValidTronAddress(spelled[3])) {
         return { raw, network, tokenAddress: spelled[3] };
+    }
+    if (kind === 'jetton' && network === 'ton' && parts[3] === USDT_TON_MASTER) {
+        return { raw, network, tokenAddress: USDT_TON_MASTER };
     }
     return undefined;
 };

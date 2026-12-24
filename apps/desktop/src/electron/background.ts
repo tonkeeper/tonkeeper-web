@@ -6,6 +6,8 @@ import { keychainSettings, StoredSecrets } from './keychainSettings';
 import { cookieJar } from './cookie';
 import { tonConnectSSE } from './sseEvetns';
 import { getPendingUpdate, installPendingUpdate } from './pendingUpdate';
+import { deviceSession, handleDeviceSessionCall, setMultichainEndpoints } from './deviceSession';
+import { walletNotifications } from './walletNotifications/walletNotifications';
 import { isValidUrlProtocol } from '@tonkeeper/core/dist/utils/common';
 import * as electron from 'electron';
 import BaseWindow = Electron.BaseWindow;
@@ -123,6 +125,9 @@ export const handleBackgroundMessage = async (
         case 'storage-delete':
             return rendererStorage.delete(message.key);
         case 'storage-clear':
+            // The app forgets every wallet: the device and its notifications go with them.
+            await walletNotifications.turnOff();
+            await deviceSession.forget();
             return rendererStorage.clear();
         case 'keychain-settings-get': {
             await keychainSettings.recover(storedSecrets);
@@ -227,6 +232,16 @@ export const handleBackgroundMessage = async (
             return getPendingUpdate();
         case 'update-install':
             return installPendingUpdate();
+        case 'device-session':
+            return handleDeviceSessionCall(message.call, message.expiredToken);
+        case 'multichain-endpoints-set':
+            return setMultichainEndpoints({ domain: message.domain, realtime: message.realtime });
+        case 'wallet-notifications-get':
+            return walletNotifications.isEnabled();
+        case 'wallet-notifications-set':
+            return walletNotifications.setEnabled(message.enabled === true, message.wallets);
+        case 'wallet-notifications-sync':
+            return walletNotifications.sync(message.wallets);
         default:
             throw new Error(`Unknown message: ${JSON.stringify(message)}`);
     }

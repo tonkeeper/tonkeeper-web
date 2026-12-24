@@ -5,6 +5,7 @@ import { safeWindowOpen } from '@tonkeeper/core/dist/utils/common';
 import { BrowserStorage } from './storage';
 import { NEW_ORIGIN } from '../migration/config';
 import { disableScroll, enableScroll, getScrollbarWidth } from './scroll';
+import { createWebPushNotifications, isWebPushSupported } from './webPush';
 
 function iOS() {
     return (
@@ -41,6 +42,10 @@ export class BrowserAppSdk extends BaseApp {
     version = __APP_VERSION__;
 
     targetEnv = 'web' as const;
+
+    walletNotifications = isWebPushSupported()
+        ? createWebPushNotifications(this.storage)
+        : undefined;
 
     signerReturnUrl = `${NEW_ORIGIN}/`;
 

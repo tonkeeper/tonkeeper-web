@@ -1,6 +1,8 @@
 /* eslint-disable import/no-extraneous-dependencies */
 import { afterEach, describe, expect, it } from 'vitest';
 import { FiatCurrencies } from '../../entries/fiat';
+import { localizationText, languages } from '../../entries/language';
+import { formatSendValue, removeGroupSeparator } from '../send';
 import {
     formatAmount,
     formatCompact,
@@ -34,6 +36,18 @@ describe('number format language', () => {
             setNumberFormatLanguage(language);
             expect(formatAmount('1.5')).toMatch(/^1\D5$/);
             expect(formatCompact('3652000000')).toMatch(/[0-9]/);
+        }
+    });
+
+    it.each(languages.map(localizationText))('reads a grouped amount back in %s', language => {
+        setNumberFormatLanguage(language);
+        const { decimalSeparator, groupingSeparator } = getNumberSeparators();
+        expect(groupingSeparator).not.toBe(decimalSeparator);
+
+        for (const amount of ['0.5', '1.25', '1000', '1500.25', '25000', '1234567.89']) {
+            const shown = formatSendValue(toAmountInput(amount));
+            const read = removeGroupSeparator(shown).replace(decimalSeparator, '.');
+            expect(read).toBe(amount);
         }
     });
 

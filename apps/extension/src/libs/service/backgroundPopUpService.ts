@@ -54,6 +54,10 @@ popUpEventEmitter.on('rejectRequest', message => {
     backgroundEventsEmitter.emit('rejectRequest', message);
 });
 
+popUpEventEmitter.on('failRequest', message => {
+    backgroundEventsEmitter.emit('failRequest', message);
+});
+
 popUpEventEmitter.on('tonConnectDisconnect', message => {
     backgroundEventsEmitter.emit('tonConnectDisconnect', message);
 });

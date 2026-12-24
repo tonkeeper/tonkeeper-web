@@ -13,7 +13,7 @@ import { Configuration, DefaultApi, EmulationApi, ResponseError } from '../../..
 import { NotEnoughGaslessBalanceError } from '../../../errors/NotEnoughGaslessBalanceError';
 import { TonAsset, tonAssetAddressToString } from '../../../entries/crypto/asset/ton-asset';
 import { AssetAmount } from '../../../entries/crypto/asset/asset-amount';
-import { withHttpErrorBody } from '../../../utils/httpError';
+import { broadcastRequestError } from '../../../utils/broadcastOutcome';
 import { TonEstimation } from '../../../entries/send';
 import { rememberRelayerMessageHash } from './sent-message-hash';
 
@@ -95,7 +95,7 @@ export class GaslessMessageSender implements ISender {
             });
             rememberRelayerMessageHash(external, response);
         } catch (e) {
-            throw await withHttpErrorBody(e);
+            throw await broadcastRequestError(e);
         }
 
         return external;

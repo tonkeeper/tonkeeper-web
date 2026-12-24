@@ -19,6 +19,11 @@ import IcExclamationmarkCircle28 from '../../icons/components/IcExclamationmarkC
 import { ModalCenterError } from '../shared/ModalCenterState';
 import { InlineRetryRow } from '../shared/InlineRetryRow';
 import { useOnrampCatalog, useOnrampChains } from '../../state/onramp';
+import {
+    DepositFailure,
+    depositErrorCode,
+    useReportDepositFailure
+} from '../../hooks/analytics/ramp-flow';
 
 /** Purchasable asset row derived from an `OnrampAsset`. */
 export interface OnrampAssetRow {
@@ -225,22 +230,27 @@ export interface OnrampAssetPickerProps {
     fiat?: string;
     /** Called once, with the first unfiltered page, when the list is first shown. */
     onViewed?: (assetIds: string[]) => void;
+    /** Called each time the list fails to load or has nothing to offer. */
+    onFailure?: (failure: DepositFailure) => void;
 }
 
 export const OnrampAssetPicker: FC<OnrampAssetPickerProps> = ({
     onSelect,
     selectedAssetId,
     fiat,
-    onViewed
+    onViewed,
+    onFailure
 }) => {
     const [search, setSearch] = useState('');
     const [chain, setChain] = useState<string | undefined>(undefined);
 
-    const { data: chains } = useOnrampChains(fiat);
+    const { data: chains, isError: isChainsError, error: chainsError } = useOnrampChains(fiat);
     const {
         assets,
         isLoading,
         isError,
+        error,
+        errorUpdatedAt,
         isPreviousData,
         refetch,
         hasNextPage,
@@ -255,6 +265,34 @@ export const OnrampAssetPicker: FC<OnrampAssetPickerProps> = ({
         viewedRef.current = true;
         onViewed?.(assets.map(a => a.assetId));
     }, [assets, isPreviousData, search, chain, onViewed]);
+
+    useReportDepositFailure(
+        isError
+            ? {
+                  step: 'asset_picker',
+                  error_type: 'load_failed',
+                  shown_as: 'message',
+                  error_code: depositErrorCode(error),
+                  fiat
+              }
+            : assets?.length === 0 && !isPreviousData && !search.trim() && !chain
+            ? { step: 'asset_picker', error_type: 'empty', shown_as: 'empty_state', fiat }
+            : undefined,
+        onFailure,
+        isError ? errorUpdatedAt : undefined
+    );
+    useReportDepositFailure(
+        isChainsError
+            ? {
+                  step: 'asset_picker',
+                  error_type: 'load_failed',
+                  shown_as: 'none',
+                  error_code: depositErrorCode(chainsError),
+                  fiat
+              }
+            : undefined,
+        onFailure
+    );
 
     // Rows shown under a new filter are the previous filter's until its own
     // first page lands, so a failure there is a first-page retry, not a

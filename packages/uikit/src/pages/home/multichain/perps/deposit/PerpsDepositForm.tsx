@@ -21,8 +21,8 @@ export interface PerpsDepositFormProps {
     maxAmount: BigNumber | undefined;
     /** A message in place of the balance line, such as the minimum or a short balance. */
     amountError?: (amount: BigNumber) => string | undefined;
-    /** Every change of the typed amount, in the asset's units; the quote follows it. */
-    onAmountChange: (amount: BigNumber) => void;
+    /** Every change of the typed amount, in the asset's units, and whether MAX filled it; the quote follows it. */
+    onAmountChange: (amount: BigNumber, isMax: boolean) => void;
     onChooseAsset: () => void;
     onAddFunds: () => void;
     /** What reaches the perps account, formatted; unset while no quote is on screen. */
@@ -32,6 +32,8 @@ export interface PerpsDepositFormProps {
     perpsBalance: string;
     fee: PerpsFundingFeeLine;
     onFeeClick: () => void;
+    /** What pays the network fee, with its picker; unset while the coin is the only way. */
+    feeMethod?: ReactNode;
     /** The amount has a quote that can be paid. */
     payable: boolean;
     sending: boolean;
@@ -60,6 +62,7 @@ export const PerpsDepositForm: FC<PerpsDepositFormProps> = ({
     perpsBalance,
     fee,
     onFeeClick,
+    feeMethod,
     payable,
     sending,
     done,
@@ -72,16 +75,25 @@ export const PerpsDepositForm: FC<PerpsDepositFormProps> = ({
         trimLeadingZeros: true,
         price: asset.price,
         decimals: asset.decimals,
-        maxAmount
+        maxAmount,
+        waitForMax: true
     });
-    const { amount, converted, inFiat, isMax, canFlip } = entry;
+    const { amount, converted, inFiat, isMax, maxPending, canFlip } = entry;
 
     const amountKey = amount.toFixed();
     useEffect(() => {
-        onAmountChange(new BigNumber(amountKey));
+        onAmountChange(new BigNumber(amountKey), isMax);
         // The callback is the flow's own and need not be stable.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [amountKey]);
+    }, [amountKey, isMax]);
+
+    // MAX follows the fee method: another method leaves a different amount to send.
+    const maxKey = maxAmount?.toFixed();
+    useEffect(() => {
+        entry.onRefillMax();
+        // Only a change of the limit refills; the entry's own functions are new each render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [maxKey]);
 
     const hasAmount = amount.gt(0);
     const noBalance = asset.balance.lte(0);
@@ -94,6 +106,7 @@ export const PerpsDepositForm: FC<PerpsDepositFormProps> = ({
     const activeShare = [0.25, 0.5, 0.75].find(
         share =>
             !isMax &&
+            !maxPending &&
             !inFiat &&
             hasAmount &&
             amount.eq(shareOf(share).decimalPlaces(asset.decimals, BigNumber.ROUND_DOWN))
@@ -170,10 +183,11 @@ export const PerpsDepositForm: FC<PerpsDepositFormProps> = ({
             }
             fee={hasAmount ? fee : { kind: 'hidden' }}
             onFeeClick={onFeeClick}
+            feeMethod={feeMethod}
             note={t('perps_form_no_keeper_fee')}
             presets={{
                 activeShare,
-                isMax,
+                isMax: isMax || maxPending,
                 disabled: noBalance || sending,
                 onShare: share => entry.onSetAmount(shareOf(share)),
                 onMax: entry.onToggleMax

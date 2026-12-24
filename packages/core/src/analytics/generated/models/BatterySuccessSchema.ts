@@ -8,7 +8,7 @@ import type { BatteryPackSizeSchema } from './BatteryPackSizeSchema';
 import type { BatteryPaymentTypeSchema } from './BatteryPaymentTypeSchema';
 import type { BatteryPromoSchema } from './BatteryPromoSchema';
 /**
- * The purchase is credited to the battery. Same `from`, `type`, `size`, `promo` and `jetton` as the battery_select it follows. A cancelled store payment or a closed confirmation sends nothing.
+ * The purchase is credited to the battery. Same `from`, `type`, `size`, `promo` and `jetton` as the battery_select it follows. With `from = resend` there is no preceding battery_select. A cancelled store payment or a closed confirmation sends nothing.
  */
 export type BatterySuccessSchema = {
     eventName: string;

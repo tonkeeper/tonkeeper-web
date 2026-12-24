@@ -1,6 +1,11 @@
 {
     "$schema": "https://turbo.build/schema.json",
-    "globalEnv": ["WALLETCONNECT_PROJECT_ID", "MIGRATION_OLD_ORIGIN", "MIGRATION_NEW_ORIGIN"],
+    "globalEnv": [
+        "WALLETCONNECT_PROJECT_ID",
+        "FIREBASE_VAPID_KEY",
+        "MIGRATION_OLD_ORIGIN",
+        "MIGRATION_NEW_ORIGIN"
+    ],
     "tasks": {
         "build": {
             "dependsOn": ["^build"],

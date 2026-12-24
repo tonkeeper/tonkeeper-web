@@ -12,13 +12,17 @@ export type OpAttemptSchema = {
      */
     operation_id: string;
     /**
-     * High-level product flow.
+     * High-level product flow. wallet_connect: a request of a dapp connected
+     * through WalletConnect or through the EVM provider the in-app browser
+     * injects, confirmed on the multichain confirm screen. Android only for now.
+     *
      */
-    flow: 'transfer' | 'swap' | 'stake' | 'ton_connect';
+    flow: 'transfer' | 'swap' | 'stake' | 'ton_connect' | 'wallet_connect';
     /**
      * Operation within the flow. transfer: emulate | send.
      * swap: quote | emulate | send. stake: stake | unstake.
      * ton_connect: connect_wallet | confirm_transaction.
+     * wallet_connect: emulate | confirm_transaction.
      *
      */
     operation: 'emulate' | 'send' | 'quote' | 'stake' | 'unstake' | 'connect_wallet' | 'confirm_transaction';

@@ -1,3 +1,4 @@
+import BigNumber from 'bignumber.js';
 import { APIConfig } from '../../entries/apis';
 import {
     AccountStatus,
@@ -75,6 +76,12 @@ export interface MigrationWalletValue {
     jettons: JettonBalance[];
     nftCount: number;
 }
+
+/** A TON wallet is empty when it holds no TON, no jetton with a balance and no NFT. */
+export const hasTonWalletAssets = (value: MigrationWalletValue): boolean =>
+    new BigNumber(value.balance).gt(0) ||
+    value.nftCount > 0 ||
+    value.jettons.some(j => new BigNumber(j.balance).gt(0));
 
 const INSUFFICIENT_TON_GAS_CODE = 50000;
 

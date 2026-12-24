@@ -80,6 +80,8 @@ export interface TonendpointConfig {
         safe_mode_enabled: boolean;
         /** Perps is offered where this is on; the server decides per region. */
         perps_enabled?: boolean;
+        /** Quantum readiness (TEP-911 reserve keys) is offered where this is on. */
+        pq_ton_enabled?: boolean;
     };
 
     ton_connect_bridge: string;

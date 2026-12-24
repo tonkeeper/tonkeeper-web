@@ -121,6 +121,11 @@ export const PerpsWithdrawFlow: FC<{ isOpen: boolean; onClose: () => void }> = (
         setPayError(text);
     };
 
+    const payoutTextOf = (units: bigint, decimals: number) =>
+        withdrawPayoutText(units, decimals, asset.symbol);
+    const payoutOf = (target: PerpsWithdrawReview) =>
+        payoutTextOf(target.quote.minimumOutputUnits, target.destinationDecimals);
+
     const payReview = async (target: PerpsWithdrawReview, baseline: bigint, requoted = false) => {
         try {
             await pay.mutateAsync(target);
@@ -144,7 +149,8 @@ export const PerpsWithdrawFlow: FC<{ isOpen: boolean; onClose: () => void }> = (
                 shownCreditUnits: baseline,
                 nextCreditUnits: fresh.quote.minimumOutputUnits,
                 feeMethodChanged: false,
-                needsTopUp: false
+                needsTopUp: false,
+                readsSame: payoutTextOf(baseline, fresh.destinationDecimals) === payoutOf(fresh)
             });
             if (decision === 'askPriceChanged') {
                 setPriceChange({ next: fresh, shown: baseline });
@@ -168,12 +174,6 @@ export const PerpsWithdrawFlow: FC<{ isOpen: boolean; onClose: () => void }> = (
         }
     };
 
-    const payoutOf = (target: PerpsWithdrawReview) =>
-        withdrawPayoutText(
-            target.quote.minimumOutputUnits,
-            target.destinationDecimals,
-            asset.symbol
-        );
     const feeUsd =
         review &&
         perpsWithdrawFeeUsd(review, fiat === FiatCurrencies.USD ? asset.price : undefined);

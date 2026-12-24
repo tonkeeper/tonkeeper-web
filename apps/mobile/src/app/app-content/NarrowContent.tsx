@@ -13,6 +13,7 @@ import { useWindowsScroll } from '@tonkeeper/uikit/dist/components/Body';
 import { useAppWidth } from '../../libs/hooks';
 import { useTrackLocation } from '@tonkeeper/uikit/dist/hooks/analytics';
 import { useTrackLaunchApp } from '@tonkeeper/uikit/dist/hooks/analytics/launch-app';
+import { useTrackTonApiTimeout } from '@tonkeeper/uikit/dist/hooks/analytics/tonapi-timeout';
 import { useTrackWalletOpen } from '@tonkeeper/uikit/dist/hooks/analytics/wallet-open';
 import { useTrackPushClick } from '../../libs/push-click';
 import { useDebuggingTools } from '@tonkeeper/uikit/dist/hooks/useDebuggingTools';
@@ -155,6 +156,7 @@ const NarrowContentBody: FC<{
     useTrackLocation();
     useTrackLaunchApp();
     useTrackWalletOpen();
+    useTrackTonApiTimeout();
     useTrackPushClick();
     usePrefetch();
     useDebuggingTools();

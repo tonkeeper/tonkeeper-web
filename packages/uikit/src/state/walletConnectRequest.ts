@@ -6,14 +6,23 @@ import { walletConnectService } from '@tonkeeper/core/dist/service/walletConnect
 import { sessionAddressesOn } from '@tonkeeper/core/dist/service/walletConnect/wcChains';
 import {
     estimateWalletConnectSendFee,
-    executeWalletConnectRequest
+    executeWalletConnectRequest,
+    resumeWalletConnectTransaction
 } from '@tonkeeper/core/dist/service/walletConnect/wcExecutors';
 import {
     WalletConnectEvmTransaction,
     WalletConnectRequestPayload
 } from '@tonkeeper/core/dist/service/walletConnect/wcRequestTypes';
+import { wcSignedTransactions } from '@tonkeeper/core/dist/service/walletConnect/wcSignedTransactions';
+import {
+    EvmNonceTakenError,
+    isEvmBroadcastRefusal
+} from '@tonkeeper/core/dist/service/chainkit/evmBroadcast';
+import { isBroadcastOutcomeUnknown } from '@tonkeeper/core/dist/utils/broadcastOutcome';
 
 import { useAppSdk } from '../hooks/appSdk';
+import { useBroadcastStatus } from '../hooks/useBroadcastStatus';
+import { useTranslation } from '../hooks/translation';
 import { QueryKey } from '../libs/queryKey';
 import { useWalletConnectSessions } from './walletConnect';
 import { useAccountsState } from './wallet';
@@ -76,22 +85,96 @@ export const useWalletConnectRequestAccount = (
     }, [request, accounts, sessions]);
 };
 
+const isBroadcastRequest = ({ kind }: WalletConnectRequestPayload) =>
+    kind === 'eth_sendTransaction' || kind === 'solana_signAndSendTransaction';
+
 export const useExecuteWalletConnectRequest = () => {
     const sdk = useAppSdk();
-    return useMutation<
+    const { t } = useTranslation();
+    const { checking, start, stopChecking, abandon } = useBroadcastStatus();
+    const mutation = useMutation<
         void,
         Error,
-        { request: WalletConnectRequestPayload; account: AccountMultichain }
+        /** Without an account: finish the transaction already signed for the request. */
+        { request: WalletConnectRequestPayload; account?: AccountMultichain }
     >(async ({ request, account }) => {
-        const result = await executeWalletConnectRequest(sdk, account, request);
-        await walletConnectService.respondSuccess(request.topic, request.id, result);
+        const signed = wcSignedTransactions(sdk.storage);
+        const { finish, ...status } = start();
+        let result: unknown;
+        try {
+            result = account
+                ? await executeWalletConnectRequest(sdk, account, request, {
+                      ...status,
+                      storage: sdk.storage
+                  })
+                : await resumeWalletConnectTransaction(sdk.storage, request, status);
+        } catch (error) {
+            // A send that failed for good answers the dApp: confirming the same
+            // request again must not sign a second payment.
+            const unknown = isBroadcastOutcomeUnknown(error);
+            if (unknown || isEvmBroadcastRefusal(error)) {
+                // The answer throws when offline or when the request has expired; the user
+                // must read the warning in any case. An unanswered request keeps its
+                // signed bytes only while they may be on chain: a refused payment must
+                // not be sent later without a new confirmation. After a used nonce the
+                // bytes stay: they cannot pay again, and a node that lags may not show
+                // that they are the payment that used it.
+                const keepSigned = unknown || error instanceof EvmNonceTakenError;
+                sdk.topMessage(t(unknown ? 'send_may_have_been_sent' : 'send_failed'));
+                try {
+                    if (!keepSigned) await signed.delete(request);
+                    await walletConnectService.respondFailure(
+                        request.topic,
+                        request.id,
+                        error instanceof Error ? error.message : 'Transaction failed'
+                    );
+                    if (keepSigned) await signed.delete(request);
+                } catch (answerError) {
+                    console.error(answerError);
+                }
+            }
+            throw error;
+        } finally {
+            finish();
+        }
+        try {
+            await walletConnectService.respondSuccess(request.topic, request.id, result);
+        } catch (error) {
+            // The dApp does not know that it was paid and may ask again.
+            if (isBroadcastRequest(request)) {
+                sdk.topMessage(t('send_may_have_been_sent'));
+            }
+            throw error;
+        }
+        await signed.delete(request);
     });
+
+    return { ...mutation, checking, stopChecking, abandon };
 };
 
 export const useRejectWalletConnectRequest = () => {
-    return useMutation<void, Error, WalletConnectRequestPayload>(request =>
-        walletConnectService.respondError(request.topic, request.id, 'USER_REJECTED')
-    );
+    const sdk = useAppSdk();
+    const { t } = useTranslation();
+    return useMutation<void, Error, WalletConnectRequestPayload>(async request => {
+        const signed = wcSignedTransactions(sdk.storage);
+        // An unreadable journal does not prove that nothing was signed.
+        const maybeSent = await signed.get(request).then(
+            entry => entry !== undefined,
+            () => true
+        );
+        if (!maybeSent) {
+            await walletConnectService.respondError(request.topic, request.id, 'USER_REJECTED');
+            return;
+        }
+        // A signed payment may be on chain: the dApp must not read this as a refusal.
+        sdk.topMessage(t('send_may_have_been_sent'));
+        await walletConnectService.respondFailure(
+            request.topic,
+            request.id,
+            'Transaction status is unknown'
+        );
+        await signed.delete(request);
+    });
 };
 
 export const useWalletConnectSendFee = (request: WalletConnectRequestPayload | undefined) => {

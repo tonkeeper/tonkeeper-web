@@ -10,9 +10,10 @@ import { ReceiveQrCode } from './ReceiveQrCode';
 interface ReceiveChainAddressProps {
     chain: ReceiveChain;
     address: string;
+    onCopy?: (chain: ReceiveChain) => void;
 }
 
-export const ReceiveChainAddress: FC<ReceiveChainAddressProps> = ({ chain, address }) => {
+export const ReceiveChainAddress: FC<ReceiveChainAddressProps> = ({ chain, address, onCopy }) => {
     const sdk = useAppSdk();
     const { t } = useTranslation();
     const warningTemplate = t('receive_chain_warning');
@@ -30,8 +31,9 @@ export const ReceiveChainAddress: FC<ReceiveChainAddressProps> = ({ chain, addre
     });
 
     const handleCopy = useCallback(() => {
+        onCopy?.(chain);
         sdk.copyToClipboard(address, copiedMessage);
-    }, [sdk, address, copiedMessage]);
+    }, [sdk, address, copiedMessage, onCopy, chain]);
 
     return (
         <div className="flex flex-col items-center gap-4 pb-2">

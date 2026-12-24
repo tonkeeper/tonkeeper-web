@@ -39,6 +39,8 @@ export interface SendConfirmViewProps {
     feeError?: boolean;
     /** Send-failure message rendered under the table. */
     sendError?: string;
+    /** Neutral line about a send still in progress. */
+    sendStatus?: string;
     /** Confirm action slot — the confirm button, or the settled done / error row. */
     action: ReactNode;
 }
@@ -63,6 +65,7 @@ export const SendConfirmView: FC<SendConfirmViewProps> = ({
     feeSub,
     feeError,
     sendError,
+    sendStatus,
     action
 }) => {
     const { t } = useTranslation();
@@ -130,6 +133,10 @@ export const SendConfirmView: FC<SendConfirmViewProps> = ({
                 <MultichainDetailCell label={feeLabel} value={fee} sub={feeSub} last={!comment} />
                 {comment && <MultichainDetailCell label={t('send_comment')} value={comment} last />}
             </div>
+
+            {sendStatus && (
+                <p className="px-1 pt-3 text-center text-body2 text-textSecondary">{sendStatus}</p>
+            )}
 
             {sendError && (
                 <p

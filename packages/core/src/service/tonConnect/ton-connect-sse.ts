@@ -3,7 +3,7 @@ import {
     disconnectHttpAccountConnection,
     getTonWalletConnections
 } from './connectionService';
-import { isStandardTonWallet, TonContract, WalletId } from '../../entries/wallet';
+import { TonContract, WalletId } from '../../entries/wallet';
 import { getLastEventId, subscribeTonConnect } from './httpBridge';
 import { accountsStorage } from '../accountsStorage';
 import { IStorage } from '../../Storage';
@@ -161,20 +161,14 @@ export class TonConnectSSE {
         await this.reconnect();
     };
 
-    private getStandardWalletByClientSessionId = async (clientSessionId: string) => {
+    private getWalletByClientSessionId = async (clientSessionId: string) => {
         const walletId = this.dist[clientSessionId];
         if (walletId === undefined) {
             return null;
         }
 
         const accounts = await accountsStorage(this.storage).getAccounts();
-        const wallet = getWalletById(accounts, walletId);
-
-        if (!wallet || !isStandardTonWallet(wallet)) {
-            return null;
-        }
-
-        return wallet;
+        return getWalletById(accounts, walletId) ?? null;
     };
 
     private onDisconnect = async ({ connection, request }: TonConnectAppRequest<'http'>) => {
@@ -228,9 +222,7 @@ export class TonConnectSSE {
         const validatePayload = async (
             payload: TonConnectAppRequestPayload['payload']
         ): Promise<WalletId | undefined> => {
-            const wallet = await this.getStandardWalletByClientSessionId(
-                params.connection.clientSessionId
-            );
+            const wallet = await this.getWalletByClientSessionId(params.connection.clientSessionId);
             if (!wallet) {
                 await replyBadRequest('Unknown session');
                 return undefined;

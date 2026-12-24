@@ -8,7 +8,7 @@
     "scripts": {
         "storybook": "start-storybook -p 6006",
         "build-storybook": "build-storybook",
-        "build": "rm -fr dist tsconfig.build.tsbuildinfo && tsc -p tsconfig.build.json && mkdir -p dist/components/staking dist/components/modals dist/styles/fonts && cp -R src/components/staking/assets dist/components/staking/ && cp -R src/components/modals/assets dist/components/modals/ && cp src/styles/tailwind.css dist/styles/tailwind.css && cp src/styles/fonts/*.woff2 dist/styles/fonts/",
+        "build": "rm -fr dist tsconfig.build.tsbuildinfo && tsc -p tsconfig.build.json && mkdir -p dist/components/staking dist/components/modals dist/styles/fonts && cp -R src/components/staking/assets dist/components/staking/ && cp -R src/components/modals/assets dist/components/modals/ && mkdir -p dist/pages/home/multichain/quantum && cp -R src/pages/home/multichain/quantum/assets dist/pages/home/multichain/quantum/ && cp src/styles/tailwind.css dist/styles/tailwind.css && cp src/styles/fonts/*.woff2 dist/styles/fonts/",
         "dev": "tsc -w -p tsconfig.build.json",
         "start": "tsc -w",
         "build:pkg": "yarn build",

@@ -261,7 +261,11 @@ export const MultichainDesktopSidebar: FC<{
                 </div>
             </div>
             {footer}
-            <MultichainReceiveSheet isOpen={receiveOpen} onClose={() => setReceiveOpen(false)} />
+            <MultichainReceiveSheet
+                isOpen={receiveOpen}
+                onClose={() => setReceiveOpen(false)}
+                from="wallet_screen"
+            />
             <DashboardModal isOpen={dashboardOpen} onClose={() => setDashboardOpen(false)} />
             <ManageWalletsModal isOpen={manageOpen} onClose={() => setManageOpen(false)} />
         </aside>

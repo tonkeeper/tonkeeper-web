@@ -39,6 +39,10 @@ type PasswordStepProps = {
     onSubmit: (password: string) => void;
     isLoading?: boolean;
     note?: string;
+    /** A new password was set: both entries are valid and match. */
+    onPasswordCreated?: () => void;
+    /** The confirmation of a new password did not match it. */
+    onPasswordMismatch?: () => void;
 };
 
 export const PasswordStep: FC<PasswordStepProps> = props => {
@@ -46,7 +50,13 @@ export const PasswordStep: FC<PasswordStepProps> = props => {
     return isPasswordSet ? <UnlockForm {...props} /> : <CreateForm {...props} />;
 };
 
-export const CreateForm: FC<PasswordStepProps> = ({ onSubmit, isLoading, note }) => {
+export const CreateForm: FC<PasswordStepProps> = ({
+    onSubmit,
+    isLoading,
+    note,
+    onPasswordCreated,
+    onPasswordMismatch
+}) => {
     const { t } = useTranslation();
     const sdk = useAppSdk();
     const [password, setPassword] = useState('');
@@ -66,8 +76,10 @@ export const CreateForm: FC<PasswordStepProps> = ({ onSubmit, isLoading, note })
         if (password !== confirm) {
             sdk.hapticNotification('error');
             setError('confirm');
+            onPasswordMismatch?.();
             return;
         }
+        onPasswordCreated?.();
         onSubmit(password);
     };
 

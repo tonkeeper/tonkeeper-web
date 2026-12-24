@@ -33,6 +33,11 @@ export enum AppKey {
     // "Finish setting up" section, so it stays hidden for them.
     MULTICHAIN_FINISH_SETUP_STATE = 'multichain_finish_setup_state',
 
+    // Quantum readiness: accounts whose owner closed the home banner, and
+    // the time each TON wallet last sent its reserve-keys record, so the
+    // status shows "Preparing" until tonapi indexes it.
+    QUANTUM_READINESS_STATE = 'quantum_readiness_state',
+
     // Show budget of the "Add a wallet for new blockchains" tooltip
     // offered to installs without a multichain account: total shows so
     // far and the day of the last one (at most once a day, three in all).
@@ -127,6 +132,7 @@ export enum AppKey {
     // Per-session metadata the SDK doesn't track: `{[topic]: {accountId,
     // connectedAt, source}}`, written when a session is approved.
     WALLET_CONNECT_META = 'wallet_connect_meta',
+    WALLET_CONNECT_SIGNED_TRANSACTIONS = 'wallet_connect_signed_transactions',
 
     // Injected EVM (window.ethereum) connections in the extension, keyed by
     // dApp origin: `{[origin]: {accountId, address, chainId}}`.
@@ -137,6 +143,8 @@ export enum AppKey {
 
     LAST_HTTP_EVENT_ID = 'last_event_id',
     USER_ID = 'user_id',
+    INSTALL_APP_PENDING = 'install_app_pending',
+    INSTALL_APP_REPORTED = 'install_app_reported',
 
     PRO_BACKUP = 'pro_backup',
     PRO_USED_TRIAL = 'pro_used_trial',
@@ -183,6 +191,10 @@ export enum AppKey {
     PERPS_WITHDRAW_JOURNAL = 'perps_withdraw_journal',
 
     PERPS_SECURITY_BLOCK = 'perps_security_block',
+    /** Set once the Perps screens offered to turn on notifications, so the offer is made once. */
+    PERPS_NOTIFICATIONS_OFFERED = 'perps_notifications_offered',
+    /** Web Push state of this browser: on or off, the FCM token and what the backend was told. */
+    WEB_PUSH_STATE = 'web_push_state',
 
     PERPS_INTEGRATOR_APPROVAL = 'perps_integrator_approval',
 
@@ -198,5 +210,7 @@ export enum AppKey {
 
     PERPS_UNREADABLE_INDEX = 'perps_unreadable_index',
 
-    PERPS_OWNER_ADDRESS = 'perps_owner_address'
+    PERPS_OWNER_ADDRESS = 'perps_owner_address',
+
+    PERPS_DEPOSIT_FEE_METHOD = 'perps_deposit_fee_method'
 }

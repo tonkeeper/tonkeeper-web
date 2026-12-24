@@ -87,7 +87,7 @@ export const PerpsHomeScreen: FC<{ compact: boolean }> = ({ compact }) => {
         ) {
             setPreparingWithdraw(true);
             try {
-                await ensureTradingKey();
+                await ensureTradingKey({ forTrade: false });
             } catch {
                 return;
             } finally {

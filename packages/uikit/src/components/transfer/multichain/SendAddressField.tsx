@@ -17,6 +17,8 @@ export interface SendAddressFieldProps {
     onScan?: () => void;
     /** Network-format error, already resolved to a message by the parent. */
     error?: string;
+    /** When provided, `error` is followed by a Retry button. */
+    onRetry?: () => void;
 }
 
 /**
@@ -33,7 +35,8 @@ export const SendAddressField: FC<SendAddressFieldProps> = ({
     onPaste,
     onBlur,
     onScan,
-    error
+    error,
+    onRetry
 }) => {
     const { t } = useTranslation();
     return (
@@ -91,7 +94,20 @@ export const SendAddressField: FC<SendAddressFieldProps> = ({
                     </div>
                 )}
             </label>
-            {error && <p className="mt-3 px-1 text-body3 text-fieldErrorBorder">{error}</p>}
+            {error && (
+                <p className="mt-3 px-1 text-body3 text-fieldErrorBorder">
+                    {error}
+                    {onRetry && (
+                        <button
+                            type="button"
+                            onClick={onRetry}
+                            className="ml-1 cursor-pointer text-textAccent transition-opacity hover:opacity-80"
+                        >
+                            {t('retry')}
+                        </button>
+                    )}
+                </p>
+            )}
         </div>
     );
 };

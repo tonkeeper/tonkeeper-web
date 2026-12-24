@@ -122,7 +122,10 @@ async function bip39ToPrivateKey(mnemonic: string[], path: string = pathFor('ton
     return keyPairFromSeed(seedContainer.key);
 }
 
-async function resolveMnemonicType(mnemonic: string[], type?: MnemonicType): Promise<MnemonicType> {
+export async function resolveMnemonicType(
+    mnemonic: string[],
+    type?: MnemonicType
+): Promise<MnemonicType> {
     if (type) {
         const isValid =
             type === 'ton'

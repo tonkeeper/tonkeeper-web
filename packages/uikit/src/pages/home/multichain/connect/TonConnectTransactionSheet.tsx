@@ -1,14 +1,17 @@
-import { FC, Suspense, useEffect, useMemo, useState } from 'react';
+import { FC, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
 import { TonConnectTransactionPayload } from '@tonkeeper/core/dist/entries/tonConnect';
 import { NotEnoughBalanceError } from '@tonkeeper/core/dist/errors/NotEnoughBalanceError';
 import { getErrorText } from '@tonkeeper/core/dist/errors/TranslatableError';
 import { isUserCancellation } from '@tonkeeper/core/dist/errors/UserCancelledError';
+import { signedMessageOf } from '@tonkeeper/core/dist/service/ton-blockchain/confirmTonBroadcast';
 import { ActionSimplePreview } from '@tonkeeper/core/dist/tonApiV2';
+import { isBroadcastOutcomeUnknown } from '@tonkeeper/core/dist/utils/broadcastOutcome';
 import { formatAddress } from '@tonkeeper/core/dist/utils/common';
 
 import type { TonTransactionNotificationProps } from '../../../../components/connect/TonTransactionNotification';
 import { ConfirmActionResult } from '../../../../components/shared/ConfirmActionResult';
+import { useSendFailureText } from '../../../../state/multichain/transfer/useSendFailureText';
 import { NetworkFeeValue } from '../../../../components/transfer/multichain/NetworkFeeValue';
 import {
     useFeeTextFormatter,
@@ -60,15 +63,23 @@ export const TonConnectTransactionSheet: FC<TonTransactionNotificationProps> = (
     handleClose,
     waitInvalidation,
     walletId,
-    dappUrl
+    dappUrl,
+    onSendStateChange,
+    isSending
 }) => {
     const [busy, setBusy] = useState(false);
+    const stopChecking = useRef<() => void>();
 
     return (
         <Modal
             isOpen={params !== null}
             onClose={() => {
-                if (!busy) handleClose();
+                if (stopChecking.current) {
+                    // The request is answered once, by the send when it settles.
+                    stopChecking.current();
+                } else if (!busy) {
+                    handleClose();
+                }
             }}
             variant="content"
         >
@@ -82,7 +93,10 @@ export const TonConnectTransactionSheet: FC<TonTransactionNotificationProps> = (
                         waitInvalidation={waitInvalidation}
                         walletId={walletId}
                         dappUrl={dappUrl}
+                        onSendStateChange={onSendStateChange}
+                        isSending={isSending}
                         onBusyChange={setBusy}
+                        onCheckingChange={stop => (stopChecking.current = stop)}
                     />
                 </Suspense>
             )}
@@ -113,8 +127,20 @@ const TransactionContent: FC<
     Omit<TonTransactionNotificationProps, 'params'> & {
         params: TonConnectTransactionPayload;
         onBusyChange: (busy: boolean) => void;
+        /** Passes the way to stop the status lookup, and then close, while one runs. */
+        onCheckingChange: (stop: (() => void) | undefined) => void;
     }
-> = ({ params, handleClose, waitInvalidation, walletId, dappUrl, onBusyChange }) => {
+> = ({
+    params,
+    handleClose,
+    waitInvalidation,
+    walletId,
+    dappUrl,
+    onSendStateChange,
+    isSending,
+    onBusyChange,
+    onCheckingChange
+}) => {
     const { t } = useTranslation();
     const sdk = useAppSdk();
     const account = useActiveAccount();
@@ -139,8 +165,31 @@ const TransactionContent: FC<
     const send = useTonConnectTransactionSendMutation(params, estimate, {
         senderChoice: selected?.choice ?? EXTERNAL_SENDER_CHOICE,
         waitInvalidation,
-        walletId
+        walletId,
+        confirmBroadcast: true
     });
+    const sendFailureText = useSendFailureText();
+
+    const closeAfterCheck = useRef(false);
+    const mounted = useRef(true);
+    useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+        };
+    }, []);
+    const { checking, stopChecking } = send;
+    useEffect(() => {
+        onCheckingChange(
+            checking
+                ? () => {
+                      closeAfterCheck.current = true;
+                      stopChecking();
+                  }
+                : undefined
+        );
+        return () => onCheckingChange(undefined);
+    }, [checking, stopChecking, onCheckingChange]);
 
     useEffect(() => {
         onBusyChange(send.isLoading || send.isSuccess);
@@ -154,8 +203,10 @@ const TransactionContent: FC<
     const confirmOperation = useTonConnectConfirmOperation('sendTransaction');
 
     const onConfirm = async () => {
-        if (!selected) return;
+        if (!selected || isSending?.()) return;
+        closeAfterCheck.current = false;
         confirmOperation.start();
+        onSendStateChange?.('sending');
         try {
             const boc = await send.mutateAsync();
             confirmOperation.succeed();
@@ -163,7 +214,17 @@ const TransactionContent: FC<
             setTimeout(() => handleClose({ boc, senderChoice: selected.choice }), DONE_HOLD_MS);
         } catch (e) {
             confirmOperation.fail(e);
-            if (!isUserCancellation(e)) sdk.hapticNotification('error');
+            onSendStateChange?.(isUserCancellation(e) ? 'idle' : 'failed');
+            if (!isUserCancellation(e)) {
+                sdk.hapticNotification('error');
+            }
+            const unknown = isBroadcastOutcomeUnknown(e);
+            // A sheet that is gone cannot show the failure, and a new one for the same
+            // request would let the user sign it again.
+            if (closeAfterCheck.current || (unknown && !mounted.current)) {
+                if (unknown) sdk.topMessage(t('send_may_have_been_sent'));
+                handleClose();
+            }
         }
     };
 
@@ -205,9 +266,15 @@ const TransactionContent: FC<
         }
     };
 
+    // A message that left the wallet is never signed again with a new seqno.
+    const broadcastAttempted =
+        send.isError &&
+        (isBroadcastOutcomeUnknown(send.error) || signedMessageOf(send.error) !== undefined);
     const sendError =
         send.isError && !isUserCancellation(send.error)
-            ? getErrorText(send.error, { t })
+            ? isBroadcastOutcomeUnknown(send.error)
+                ? sendFailureText(send.error)
+                : getErrorText(send.error, { t })
             : undefined;
     const raw = useMemo(() => JSON.stringify(params, null, 2), [params]);
 
@@ -219,7 +286,7 @@ const TransactionContent: FC<
             size="large"
             fullWidth
             loading={send.isLoading}
-            disabled={!estimate || send.isLoading}
+            disabled={!estimate || send.isLoading || broadcastAttempted}
             onClick={onConfirm}
         >
             {t('confirm')}
@@ -279,6 +346,12 @@ const TransactionContent: FC<
 
                 <DappRequestAdvancedDetails raw={raw} />
             </div>
+
+            {send.checking && (
+                <p className="px-1 pt-3 text-center text-body2 text-textSecondary">
+                    {t('send_checking_status')}
+                </p>
+            )}
 
             {(insufficient || sendError) && (
                 <p className="px-1 pt-3 text-center text-body2 text-accentRed">

@@ -243,6 +243,7 @@ public class BluetoothPlugin: CAPPlugin, CAPBridgedPlugin, CBCentralManagerDeleg
                 // Start scanning
                 central.scanForPeripherals(withServices: services.isEmpty ? nil : services, options: nil)
                 self.isScanning = true
+                self.notifyListeners("scanstarted", data: [:])
                 
                 // Set a timeout for scanning
                 let timeout = Timer.scheduledTimer(withTimeInterval: 10.0, repeats: false) { [weak self] _ in

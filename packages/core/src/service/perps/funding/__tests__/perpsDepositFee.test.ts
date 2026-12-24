@@ -54,3 +54,12 @@ describe('payPerpsDeposit with an unknown network fee', () => {
         expect(await kindOf(paymentWith({ review }))).toBe('feeUnavailable');
     });
 });
+
+describe('payPerpsDeposit paid through the relayer', () => {
+    it('does not ask for the coin fee the relayer pays', async () => {
+        const error = await payPerpsDeposit(
+            paymentWith({ relayed: { send: vi.fn(async () => ({})) } })
+        ).catch((e: unknown) => e);
+        expect(error).not.toBeInstanceOf(PerpsOperationError);
+    });
+});

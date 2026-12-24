@@ -8,7 +8,8 @@
  * its own for other failures.
  *
  * - rejected: the user declined the request in the wallet — the page got
- * 4001 from window.ethereum
+ * 4001 from window.ethereum, or USER_REJECTED from the Keeper bridge
+ * for a Solana transaction
  * - wallet_error: the wallet answered the request with another error
  * - prepare_failed: the page could not prepare the transaction
  * - reverted: the transaction was sent and reverted on chain

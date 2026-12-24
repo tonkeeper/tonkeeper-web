@@ -34,6 +34,9 @@ export type PerpsTradingDataErrorScreen = NonNullable<
     PerpsEvent<'perps_trading_data_error'>['screen']
 >;
 export type { PerpsDepositClosedState, PerpsDepositFailureContext };
+export type PerpsBalanceRowState = NonNullable<
+    PerpsEvent<'perps_deposit_started'>['balance_row_state']
+>;
 
 /** What one more screen of the Perps section learns about the wallet's Perps funds. */
 export interface PerpsSectionFacts {
@@ -92,31 +95,37 @@ export const usePerpsAnalytics = () => {
             sideTapped: (
                 marketId: number,
                 side: 'long' | 'short',
-                hasPerpsBalance: boolean | undefined
+                hasPerpsBalance: boolean | undefined,
+                perpsBalanceUsd: BigNumber | undefined
             ) =>
                 track({
                     eventName: 'perps_side_tapped',
                     side,
                     asset: perpsMarketAssetId(marketId),
-                    has_perps_balance: hasPerpsBalance
+                    has_perps_balance: hasPerpsBalance,
+                    perps_balance_bucket:
+                        perpsBalanceUsd && balanceBucketOf(perpsBalanceUsd.toNumber())
                 }),
             depositClosed: (
                 screen: PerpsDepositFailedScreen & ('amount' | 'confirm'),
                 lastState: PerpsDepositClosedState,
                 assetId: string,
-                durationMs: number
+                durationMs: number,
+                canReachMinimum?: boolean
             ) =>
                 track({
                     eventName: 'perps_deposit_closed',
                     screen,
                     last_state: lastState,
                     asset: normalizeAnalyticsAssetId(assetId),
-                    duration_ms: Math.max(0, Math.round(durationMs))
+                    duration_ms: Math.max(0, Math.round(durationMs)),
+                    can_reach_minimum: canReachMinimum
                 }),
             depositStarted: (
                 eligibleAssetsCount: number | undefined,
                 source: PerpsDepositSourceScreen,
-                picked?: { assetId: string; balanceUsd?: BigNumber }
+                picked?: { assetId: string; balanceUsd?: BigNumber },
+                balanceRowState?: PerpsBalanceRowState
             ) =>
                 track({
                     eventName: 'perps_deposit_started',
@@ -125,7 +134,8 @@ export const usePerpsAnalytics = () => {
                     source_screen: source,
                     asset: picked && normalizeAnalyticsAssetId(picked.assetId),
                     asset_balance_bucket:
-                        picked?.balanceUsd && balanceBucketOf(picked.balanceUsd.toNumber())
+                        picked?.balanceUsd && balanceBucketOf(picked.balanceUsd.toNumber()),
+                    balance_row_state: balanceRowState
                 }),
             depositContinueClicked: (assetId: string, usd: BigNumber | undefined) =>
                 track({
@@ -222,8 +232,14 @@ export const usePerpsDepositFailedReport = (
 export const usePerpsDepositClosedReport = (screen: 'amount' | 'confirm', assetId: string) => {
     const analytics = usePerpsAnalytics();
     const openedAt = useRef(Date.now());
-    return (lastState: PerpsDepositClosedState) =>
-        analytics.depositClosed(screen, lastState, assetId, Date.now() - openedAt.current);
+    return (lastState: PerpsDepositClosedState, canReachMinimum?: boolean) =>
+        analytics.depositClosed(
+            screen,
+            lastState,
+            assetId,
+            Date.now() - openedAt.current,
+            canReachMinimum
+        );
 };
 
 /** Matches the pause after which the amount screen asks for a quote. */
@@ -252,8 +268,12 @@ export const usePerpsDepositAmountReports = (args: {
     amount: BigNumber;
     quote: PerpsDepositQuoteState;
     source: PerpsDepositSourceScreen;
+    /** The order form's balance row the user left for the top-up. */
+    balanceRowState?: PerpsBalanceRowState;
+    /** What `asset` can pay: a network's coin without its fee reserve. */
+    spendable: BigNumber | undefined;
 }) => {
-    const { assets, listing, asset, amount, quote, source } = args;
+    const { assets, listing, asset, amount, quote, source, balanceRowState, spendable } = args;
     const analytics = usePerpsAnalytics();
     const fiat = useUserFiat();
     const dollarPrice = perpsDollarPrice(fiat, assets);
@@ -268,7 +288,8 @@ export const usePerpsDepositAmountReports = (args: {
         void analytics.depositStarted(
             count,
             source,
-            picked && { assetId: picked.assetId, balanceUsd: usdOf(picked, picked.balance) }
+            picked && { assetId: picked.assetId, balanceUsd: usdOf(picked, picked.balance) },
+            source === 'open_position' ? balanceRowState : undefined
         );
     };
     const eligible =
@@ -303,7 +324,7 @@ export const usePerpsDepositAmountReports = (args: {
         void analytics.depositFailed('amount', errorType, {
             assetId: asset.assetId,
             refusal: quote.kind === 'refused' ? quote.refusal : undefined,
-            balanceUsd: usdOf(asset, asset.balance),
+            spendableUsd: spendable && usdOf(asset, spendable),
             amountUsd: usdOf(asset, amount)
         });
         // The failure key names the asset, the amount and the error, and is all that decides a new report.

@@ -24,6 +24,7 @@ const configWith = (...markets: PerpsSignedMarket[]): PerpsSecurityConfig => ({
     hermesDelegateChains: new Set(),
     changePubKeyContract: '0x0000000000000000000000000000000000000000',
     relayTonDepositories: new Set(),
+    tonOmnistonEscrows: new Set(),
     relayEvmDepositories: {},
     relayEvmRouters: {},
     relayTronDepositories: new Set(),

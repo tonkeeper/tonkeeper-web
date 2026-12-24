@@ -2,6 +2,7 @@ import { delay } from '@tonkeeper/core/dist/utils/common';
 import { app } from 'electron';
 import log from 'electron-log/main';
 import { MainWindow } from './mainWindow';
+import { launchedHidden } from './walletNotifications/backgroundMode';
 
 export const setDefaultProtocolClient = () => {
     const protocols = [
@@ -42,7 +43,8 @@ export const setProtocolHandlerWindowsLinux = () => {
 
     if (gotTheLock) {
         app.whenReady().then(() => {
-            // Open main windows
+            // A start with the session runs in the tray until the user opens the window.
+            if (launchedHidden) return;
             initMainWindow();
         });
     } else {

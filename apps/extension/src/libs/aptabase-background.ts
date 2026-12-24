@@ -78,6 +78,10 @@ export class AptabaseBackground implements Analytics {
         if (this.userIdentity.getFirebaseUserId) {
             identity.firebase_user_id = await this.userIdentity.getFirebaseUserId();
         }
+        const deviceId = await this.userIdentity.getDeviceId?.();
+        if (deviceId) {
+            identity.device_id = deviceId;
+        }
 
         return trackEvent(eventName, {
             ...this.user_properties,

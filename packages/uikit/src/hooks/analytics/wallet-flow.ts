@@ -18,6 +18,7 @@ type BackupErrorEvent = Extract<AnalyticsEvent, { eventName: 'wallet_backup_erro
 export type AddWalletSource = CreateStartedEvent['from'];
 export type WalletFlowMode = CreateStartedEvent['wallet_mode'];
 export type WalletFlowSource = ImportStartedEvent['wallet_source'];
+export type PairingEntry = ImportStartedEvent['pairing_entry'];
 export type BackupFlowSource = BackupStartedEvent['source'];
 
 type ErrorFields = Pick<BackupErrorEvent, 'error_type' | 'error_code' | 'error_message'>;
@@ -57,7 +58,8 @@ export const useAddWalletFlowAnalytics = () => {
  */
 export const useImportFlowAnalytics = (
     wallet_source: WalletFlowSource,
-    wallet_mode: WalletFlowMode = 'single'
+    wallet_mode: WalletFlowMode = 'single',
+    pairing_entry?: PairingEntry
 ) => {
     const analytics = useAddWalletFlowAnalytics();
     const started = useRef(false);
@@ -65,16 +67,16 @@ export const useImportFlowAnalytics = (
     useEffect(() => {
         if (started.current) return;
         started.current = true;
-        analytics.importStarted(wallet_mode, wallet_source);
-    }, [analytics, wallet_mode, wallet_source]);
+        analytics.importStarted(wallet_mode, wallet_source, pairing_entry);
+    }, [analytics, wallet_mode, wallet_source, pairing_entry]);
 
     return useMemo(
         () => ({
-            success: () => analytics.importSuccess(wallet_mode, wallet_source),
+            success: () => analytics.importSuccess(wallet_mode, wallet_source, pairing_entry),
             error: (error: unknown) =>
                 analytics.importError(wallet_mode, wallet_source, toWalletFlowError(error))
         }),
-        [analytics, wallet_mode, wallet_source]
+        [analytics, wallet_mode, wallet_source, pairing_entry]
     );
 };
 
@@ -106,11 +108,31 @@ export const useWalletFlowAnalytics = (from: AddWalletSource) => {
                 error: ErrorFields
             ) => track({ eventName: 'wallet_backup_error', wallet_mode, source, ...error }),
 
-            importStarted: (wallet_mode: WalletFlowMode, wallet_source: WalletFlowSource) =>
-                track({ eventName: 'wallet_import_started', wallet_mode, wallet_source, from }),
+            importStarted: (
+                wallet_mode: WalletFlowMode,
+                wallet_source: WalletFlowSource,
+                pairing_entry?: PairingEntry
+            ) =>
+                track({
+                    eventName: 'wallet_import_started',
+                    wallet_mode,
+                    wallet_source,
+                    from,
+                    pairing_entry
+                }),
 
-            importSuccess: (wallet_mode: WalletFlowMode, wallet_source: WalletFlowSource) =>
-                track({ eventName: 'wallet_import_success', wallet_mode, wallet_source, from }),
+            importSuccess: (
+                wallet_mode: WalletFlowMode,
+                wallet_source: WalletFlowSource,
+                pairing_entry?: PairingEntry
+            ) =>
+                track({
+                    eventName: 'wallet_import_success',
+                    wallet_mode,
+                    wallet_source,
+                    from,
+                    pairing_entry
+                }),
 
             importError: (
                 wallet_mode: WalletFlowMode,

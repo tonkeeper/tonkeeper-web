@@ -4,7 +4,7 @@ import { createRequire } from 'module';
 import * as path from 'path';
 import { defineConfig, loadEnv, Plugin } from 'vite';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
-import { injectCSP, metaTagCspConfig } from '@tonkeeper/core/dist/utils/csp';
+import { injectCSP, metaTagCspConfig, webPushConnectSrc } from '@tonkeeper/core/dist/utils/csp';
 import { workspaceDepsToPrebundle } from './task/workspaceDeps';
 
 // Vite bundles this config to ESM, where `require` is undefined; recreate it.
@@ -153,6 +153,11 @@ export default defineConfig(({ command, mode }) => {
                     loadEnv(mode, repoRoot, '').WALLETCONNECT_PROJECT_ID ??
                     ''
             ),
+            __FIREBASE_VAPID_KEY__: JSON.stringify(
+                process.env.FIREBASE_VAPID_KEY ??
+                    loadEnv(mode, repoRoot, '').FIREBASE_VAPID_KEY ??
+                    ''
+            ),
             __WALLET_CORE_WASM_URL__: JSON.stringify(walletCoreWasmUrl),
             __MIGRATION_OLD_ORIGIN__: JSON.stringify(migration.old),
             __MIGRATION_NEW_ORIGIN__: JSON.stringify(migration.new),
@@ -182,7 +187,15 @@ export default defineConfig(({ command, mode }) => {
                 // fall under a wildcard already in the base policy, but a demo
                 // or local pair does not, and a blocked ping reads as "the old
                 // origin is down" with nothing to show for it.
-                'connect-src': [...new Set([...metaTagCspConfig['connect-src'], migration.old])]
+                'connect-src': [
+                    ...new Set([
+                        ...metaTagCspConfig['connect-src'],
+                        migration.old,
+                        ...webPushConnectSrc
+                    ])
+                ],
+                // The push worker (`public/push-sw.js`), the only worker the site registers.
+                'worker-src': ["'self'"]
             })
         ],
         server: {

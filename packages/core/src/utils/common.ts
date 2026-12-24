@@ -226,10 +226,17 @@ export function hideSensitiveData(message: string): string {
     return result;
 }
 
+export class TimeoutError extends Error {
+    constructor() {
+        super('Timeout exceeded');
+        this.name = 'TimeoutError';
+    }
+}
+
 export const pTimeout = <T>(p: Promise<T>, ms: number): Promise<T> => {
     return new Promise<T>((resolve, reject) => {
         const timeoutId = setTimeout(() => {
-            reject(new Error('Timeout exceeded'));
+            reject(new TimeoutError());
         }, ms);
 
         p.then(result => {

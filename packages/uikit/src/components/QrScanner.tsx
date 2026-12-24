@@ -5,6 +5,7 @@ import { useAppSdk } from '../hooks/appSdk';
 import { useTranslation } from '../hooks/translation';
 import { FullHeightBlock, Notification } from './Notification';
 import { ScanQR } from './shared/ScanQR';
+import { cameraStatus$ } from '../libs/cameraStatus';
 
 const Block = styled.div`
     margin: 0 -1rem;
@@ -12,6 +13,7 @@ const Block = styled.div`
 `;
 
 const QrScanner = () => {
+    const onStarted = useCallback(() => cameraStatus$.next({ error: undefined }), []);
     const [scanId, setScanId] = useState<number | undefined>(undefined);
     const sdk = useAppSdk();
     const { standalone } = useAppContext();
@@ -51,7 +53,9 @@ const QrScanner = () => {
                     {isOpen && (
                         <ScanQR
                             onScan={onScan}
+                            onStarted={onStarted}
                             onError={e => {
+                                cameraStatus$.next({ error: e });
                                 sdk.uiEvents.emit('copy', {
                                     method: 'copy',
                                     id: scanId,
@@ -63,7 +67,7 @@ const QrScanner = () => {
                 </Block>
             </FullHeightBlock>
         );
-    }, [isOpen, onScan, standalone, scanId, sdk.uiEvents]);
+    }, [isOpen, onScan, onStarted, standalone, scanId, sdk.uiEvents]);
 
     return (
         <Notification isOpen={isOpen} handleClose={onCancel} title={t('scan_qr_title')} topMost>

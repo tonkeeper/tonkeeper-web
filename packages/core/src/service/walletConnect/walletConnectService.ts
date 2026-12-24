@@ -222,6 +222,15 @@ export class WalletConnectService {
         });
     }
 
+    /** A JSON-RPC error that is not the user's refusal: the wallet could not send. */
+    async respondFailure(topic: string, id: number, message: string): Promise<void> {
+        await this.respond(topic, id, {
+            id,
+            jsonrpc: '2.0',
+            error: { code: -32000, message }
+        });
+    }
+
     private async respond(
         topic: string,
         id: number,

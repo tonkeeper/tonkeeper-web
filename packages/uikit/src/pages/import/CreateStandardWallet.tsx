@@ -38,6 +38,7 @@ import {
     useAddWalletFlowAnalytics,
     WalletFlowMode
 } from '../../hooks/analytics/wallet-flow';
+import { useOnboardingTrack } from '../../hooks/analytics/onboarding';
 
 import { FinalView } from './Password';
 import { Subscribe } from './Subscribe';
@@ -109,6 +110,13 @@ export const CreateStandardWallet: FC<{ afterCompleted: () => void }> = ({ after
     const analytics = useAddWalletFlowAnalytics();
     const walletMode = multichainEnabled ? 'multi' : 'single';
     useCreateFlowAnalytics({ step, walletMode, analytics });
+    const trackOnboarding = useOnboardingTrack();
+    const customizeViewed = useRef(false);
+    useEffect(() => {
+        if (step !== 'customize' || customizeViewed.current) return;
+        customizeViewed.current = true;
+        trackOnboarding('onboarding_view_customize');
+    }, [step, trackOnboarding]);
 
     // Default name + emoji shown when the user first lands on the
     // customize step. The account hasn't been persisted yet at that
@@ -139,6 +147,7 @@ export const CreateStandardWallet: FC<{ afterCompleted: () => void }> = ({ after
             let active = account;
             const isFirstSubmit = !active;
             if (!active) {
+                trackOnboarding('onboarding_click_customize_continue');
                 active = await create.run({ mnemonic, password });
             }
             await setWalletColor(active.id, colorId);
@@ -163,7 +172,8 @@ export const CreateStandardWallet: FC<{ afterCompleted: () => void }> = ({ after
             multichainEnabled,
             sdk.notifications,
             analytics,
-            walletMode
+            walletMode,
+            trackOnboarding
         ]
     );
 
@@ -174,6 +184,8 @@ export const CreateStandardWallet: FC<{ afterCompleted: () => void }> = ({ after
     if (step === 'password') {
         return (
             <PasswordStep
+                onPasswordCreated={() => trackOnboarding('onboarding_passcode_created')}
+                onPasswordMismatch={() => trackOnboarding('onboarding_passcode_mismatch')}
                 onSubmit={pw => {
                     setPassword(pw);
                     setStep('intro');

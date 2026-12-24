@@ -45,7 +45,7 @@ import {
     useMultisigTogglePinForWallet
 } from '../../state/multisig';
 import { useDeleteAccountNotification } from '../../components/modals/DeleteAccountNotificationControlled';
-import React from 'react';
+import React, { useState } from 'react';
 import { useAppSdk } from '../../hooks/appSdk';
 import { useCanViewTwoFA } from '../../state/two-fa';
 import { useNavigate } from '../../hooks/router/useNavigate';
@@ -58,6 +58,9 @@ import {
 import { Switch } from '../../components/fields/Switch';
 import { hexToRGBA, hover } from '../../libs/css';
 import { Badge } from '../../components/shared/Badge';
+import { useQuantumReadinessStatus } from '../../state/quantumReadiness';
+import { QuantumReadinessSheet } from '../../pages/home/multichain/quantum/QuantumReadinessSheet';
+import { QUANTUM_READINESS_STATUS_KEY } from '../../pages/home/multichain/quantum/QuantumReadinessStatusText';
 import { ForTargetEnv } from '../../components/shared/TargetEnv';
 import { IfFeatureEnabled } from '../../components/shared/IfFeatureEnabled';
 import { FLAGGED_FEATURE } from '../../state/tonendpoint';
@@ -163,6 +166,9 @@ export const DesktopWalletSettingsPage = () => {
 
     const { name: accountName, emoji: accountEmoji } = getAccountWalletNameAndEmoji(account);
 
+    const quantumStatus = useQuantumReadinessStatus();
+    const [quantumOpen, setQuantumOpen] = useState(false);
+
     return (
         <DesktopViewPageLayout>
             <DesktopViewHeader borderBottom>
@@ -189,6 +195,17 @@ export const DesktopWalletSettingsPage = () => {
                     <SettingsListItem onClick={() => recovery({ accountId: account.id })}>
                         <KeyIcon />
                         <Label2>{t('settings_backup_seed')}</Label2>
+                    </SettingsListItem>
+                )}
+                {quantumStatus && (
+                    <SettingsListItem
+                        onClick={quantumStatus === 'ready' ? undefined : () => setQuantumOpen(true)}
+                    >
+                        <KeyIcon />
+                        <SettingsListText>
+                            <Label2>{t('quantum_readiness_settings_title')}</Label2>
+                            <Body3>{t(QUANTUM_READINESS_STATUS_KEY[quantumStatus])}</Body3>
+                        </SettingsListText>
                     </SettingsListItem>
                 )}
                 {account.type === 'mam' && (
@@ -344,6 +361,7 @@ export const DesktopWalletSettingsPage = () => {
                 )}
             </>
             <DesktopViewDivider />
+            <QuantumReadinessSheet isOpen={quantumOpen} onClose={() => setQuantumOpen(false)} />
         </DesktopViewPageLayout>
     );
 };

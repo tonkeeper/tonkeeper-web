@@ -15,7 +15,8 @@ export type PerpsAccountState =
           accountIndex: number;
           /**
            * Free funds in USD, as a decimal string. Unset when the service could
-           * not read them, as without a read-only token: unknown, not zero.
+           * not read them, as without a read-only token: unknown, not zero. An
+           * account without a trading key has no orders, so all its collateral is free.
            */
           availableBalance?: string;
           hasL2Key: boolean;
@@ -32,11 +33,12 @@ export const perpsAccountStateOf = (account: Account): PerpsAccountState => {
     if (account.accountIndex === undefined || account.accountIndex === null) {
         return { kind: 'inactive' };
     }
+    const hasL2Key = account.hasL2Key ?? false;
     return {
         kind: 'active',
         accountIndex: account.accountIndex,
-        availableBalance: account.availableBalance,
-        hasL2Key: account.hasL2Key ?? false,
+        availableBalance: account.availableBalance ?? (hasL2Key ? undefined : account.collateral),
+        hasL2Key,
         hasRoToken: account.hasRoToken ?? false,
         l1Address: account.l1Address,
         apiKeys: account.apiKeys

@@ -32,3 +32,6 @@ export const setAppVersionHeaders = (params: { version: string }): void => {
  * so callers can safely merge it into their own header objects.
  */
 export const getAppVersionHeaders = (): Record<string, string> => ({ ...appVersionHeaders });
+
+/** The plain numeric version of the running app; unset before startup reported one. */
+export const getAppVersion = (): string | undefined => appVersionHeaders['X-App-Version'];

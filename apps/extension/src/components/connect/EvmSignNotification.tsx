@@ -4,11 +4,14 @@ import { AccountId, AccountMultichain } from '@tonkeeper/core/dist/entries/accou
 import { Network } from '@tonkeeper/core/dist/entries/network';
 import { decodeSessionRequest } from '@tonkeeper/core/dist/service/walletConnect/wcRequestTypes';
 import { executeWalletConnectRequest } from '@tonkeeper/core/dist/service/walletConnect/wcExecutors';
+import { isEvmBroadcastRefusal } from '@tonkeeper/core/dist/service/chainkit/evmBroadcast';
+import { isBroadcastOutcomeUnknown } from '@tonkeeper/core/dist/utils/broadcastOutcome';
 import { summarizeEvmTransaction } from '@tonkeeper/core/dist/service/walletConnect/wcRequestSummary';
 import { Button } from '@tonkeeper/uikit/dist/primitives/Button';
 import { Modal, ModalFooter, ModalFooterPortal } from '@tonkeeper/uikit/dist/primitives/Modal';
 import { useTranslation } from '@tonkeeper/uikit/dist/hooks/translation';
 import { useAppSdk } from '@tonkeeper/uikit/dist/hooks/appSdk';
+import { useBroadcastStatus } from '@tonkeeper/uikit/dist/hooks/useBroadcastStatus';
 import { useAccountsState } from '@tonkeeper/uikit/dist/state/wallet';
 import { DappRequestDetails } from '@tonkeeper/uikit/dist/pages/home/multichain/connect/DappRequestDetails';
 import {
@@ -52,12 +55,17 @@ export const EvmSignNotification: FC<{
     params: EvmSignParams | null;
     onResult: (result: unknown) => void;
     onReject: () => void;
-}> = ({ params, onResult, onReject }) => {
+    /** The user confirmed, but the send failed or its result is unknown. */
+    onFail: () => void;
+    /** The user confirmed: the request must stay until one of the answers above. */
+    onSending: () => void;
+}> = ({ params, onResult, onReject, onFail, onSending }) => {
     const { t } = useTranslation();
     const sdk = useAppSdk();
     const account = useSigningAccount(params?.accountId);
     const [signing, setSigning] = useState(false);
     const trackTransactionSent = useTrackTransactionSent();
+    const { checking, start, stopChecking } = useBroadcastStatus();
 
     const decoded = useMemo(
         () =>
@@ -82,8 +90,10 @@ export const EvmSignNotification: FC<{
             return;
         }
         setSigning(true);
+        onSending();
+        const { finish, ...status } = start();
         try {
-            const result = await executeWalletConnectRequest(sdk, account, request);
+            const result = await executeWalletConnectRequest(sdk, account, request, status);
 
             if (request.kind === 'eth_sendTransaction') {
                 const summary = summarizeEvmTransaction(request.transaction);
@@ -102,16 +112,29 @@ export const EvmSignNotification: FC<{
             onResult(result);
         } catch (e) {
             console.error(e);
-            onReject();
+            const unknown = isBroadcastOutcomeUnknown(e);
+            if (unknown || isEvmBroadcastRefusal(e)) {
+                sdk.topMessage(t(unknown ? 'send_may_have_been_sent' : 'send_failed'));
+                onFail();
+            } else {
+                onReject();
+            }
         } finally {
+            finish();
             setSigning(false);
         }
+    };
+
+    // Once the send is being checked, closing stops the check and never rejects.
+    const onClose = () => {
+        if (checking) stopChecking();
+        else if (!signing) onReject();
     };
 
     return (
         <Modal
             isOpen={params !== null}
-            onClose={signing ? () => {} : onReject}
+            onClose={onClose}
             variant="content"
             heading={request ? undefined : t('evm_sign_title')}
             subheading={request ? undefined : params?.origin}
@@ -120,6 +143,11 @@ export const EvmSignNotification: FC<{
                 <DappRequestDetails request={request} account={account} dappUrl={params?.origin} />
             ) : (
                 <p className="px-6 pb-2 text-body2 text-textSecondary">{params?.method}</p>
+            )}
+            {checking && (
+                <p className="px-6 pt-3 text-center text-body2 text-textSecondary">
+                    {t('send_checking_status')}
+                </p>
             )}
             <ModalFooterPortal>
                 <ModalFooter>
@@ -131,7 +159,7 @@ export const EvmSignNotification: FC<{
                     >
                         {t('evm_sign_action')}
                     </Button>
-                    <Button variant="secondary" disabled={signing} onClick={onReject}>
+                    <Button variant="secondary" disabled={signing && !checking} onClick={onClose}>
                         {t('cancel')}
                     </Button>
                 </ModalFooter>

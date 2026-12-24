@@ -10,7 +10,7 @@ import { useSetModalOnBack } from '../../primitives/Modal';
 import { useParseAndAddSigner } from '../../state/wallet';
 import { useAppSdk, useAppTargetEnv } from '../../hooks/appSdk';
 import { ForTargetEnv, NotForTargetEnv } from '../../components/shared/TargetEnv';
-import { useImportFlowAnalytics } from '../../hooks/analytics/wallet-flow';
+import { useSignerPairingAnalytics } from '../../hooks/analytics/pairing';
 
 const IconBlock = styled.div`
     color: ${props => props.theme.accentBlue};
@@ -28,10 +28,12 @@ export const CreateSignerWallet: FC<{ afterCompleted: () => void }> = ({ afterCo
     const { t } = useTranslation();
 
     const { mutateAsync, reset, isLoading } = useParseAndAddSigner();
-    const importAnalytics = useImportFlowAnalytics('signer');
+    const importAnalytics = useSignerPairingAnalytics();
     const onSubmit = useCallback(
         async (link: string) => {
             reset();
+            importAnalytics.session.reach('connected');
+            importAnalytics.session.importStarted();
             try {
                 await mutateAsync({ link, source: 'qr' });
             } catch (e) {
@@ -71,7 +73,10 @@ export const CreateSignerWallet: FC<{ afterCompleted: () => void }> = ({ afterCo
                                 primary
                                 fullWidth
                                 marginTop
-                                onClick={() => sdk.openPage('tonsign://v1')}
+                                onClick={() => {
+                                    importAnalytics.session.action('signer_app_opened');
+                                    sdk.openPage('tonsign://v1');
+                                }}
                             >
                                 {t('pairSigner_open_signer')}
                             </ButtonResponsiveSize>

@@ -33,6 +33,7 @@ import {
 } from '@tonkeeper/uikit/dist/components/transfer/FavoriteNotification';
 import { useTrackLocation } from '@tonkeeper/uikit/dist/hooks/analytics';
 import { useTrackLaunchApp } from '@tonkeeper/uikit/dist/hooks/analytics/launch-app';
+import { useTrackTonApiTimeout } from '@tonkeeper/uikit/dist/hooks/analytics/tonapi-timeout';
 import { useTrackWalletOpen } from '@tonkeeper/uikit/dist/hooks/analytics/wallet-open';
 import { useDebuggingTools } from '@tonkeeper/uikit/dist/hooks/useDebuggingTools';
 import {
@@ -108,6 +109,7 @@ export const MobileView: FC<{
     useTrackLocation();
     useTrackLaunchApp();
     useTrackWalletOpen();
+    useTrackTonApiTimeout();
     useDebuggingTools();
     useRealtimeUpdatesInvalidation();
 

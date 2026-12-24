@@ -37,6 +37,8 @@ env:
     # The desktop and extension builds read it at build time; without it WalletConnect ships with no
     # project and the relay answers "Project not found".
     WALLETCONNECT_PROJECT_ID: ${{ vars.WALLETCONNECT_PROJECT_ID }}
+    # Web Push: without it the web and extension get no FCM token and stay without notifications.
+    FIREBASE_VAPID_KEY: ${{ vars.FIREBASE_VAPID_KEY }}
 
 jobs:
     desktop-build:

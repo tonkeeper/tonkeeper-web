@@ -20,6 +20,7 @@ import { usePerpsTradingMaintenance } from '../../../../state/perps/usePerpsTrad
 import { PerpsHomeScreen } from './PerpsHomeScreen';
 import { PerpsIntro } from './PerpsIntro';
 import { PerpsMarketScreen } from './PerpsMarketScreen';
+import { PerpsNotificationsOfferHost } from './PerpsNotificationsOffer';
 import { PerpsRegionSheetHost } from './PerpsRegionSheet';
 import { PerpsTradeStatusToast } from './PerpsTradeStatusToast';
 import { PerpsSearchScreen } from './PerpsSearchScreen';
@@ -118,6 +119,7 @@ export const PerpsPage: FC<{ compact?: boolean }> = ({ compact = false }) => {
             </Switch>
             {/* After the routes, so it opens over a trade sheet that shows again as it opens. */}
             <PerpsRegionSheetHost />
+            <PerpsNotificationsOfferHost />
         </>
     );
 };

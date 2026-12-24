@@ -1,4 +1,5 @@
 import {
+    CONNECT_EVENT_ERROR_CODES,
     ConnectEvent,
     ConnectRequest,
     DAppManifest,
@@ -37,7 +38,6 @@ import { useToast } from '@tonkeeper/uikit/dist/hooks/useNotification';
 import { tonConnectTonkeeperProAppName } from '@tonkeeper/core/dist/service/tonConnect/connectService';
 import { capacitorTonConnectInjectedConnector } from '../../libs/ton-connect/capacitor-injected-connector';
 import { CapacitorDappBrowser } from '../../libs/plugins/dapp-browser-plugin';
-import { useValueRef } from '@tonkeeper/uikit/dist/libs/common';
 import { TonConnectError } from '@tonkeeper/core/dist/entries/exception';
 import { useDeeplinkHandlers } from '@tonkeeper/uikit/dist/hooks/deeplinks/useDeeplinkHandlers';
 import { useTrackDeeplinkOpen } from '@tonkeeper/uikit/dist/hooks/analytics/deeplink-open';
@@ -90,19 +90,23 @@ const useInjectedBridgeConnectionSubscription = (
         capacitorTonConnectInjectedConnector.setConnectHandler(
             (request: ConnectRequest, webViewOrigin: string) => {
                 return new Promise<ConnectEvent>(async (resolve, reject) => {
-                    if (ref.current) {
-                        ref.current.reject('Request Cancelled');
+                    try {
+                        setParams({
+                            type: 'injected',
+                            protocolVersion: 2,
+                            request,
+                            appName: tonConnectTonkeeperProAppName,
+                            webViewOrigin
+                        });
+                    } catch (e) {
+                        reject(e);
+                        return;
                     }
+                    // Only the request on screen owns the answer: a ton_proof signed for one
+                    // dApp must not go to another.
+                    ref.current?.reject('Request Cancelled');
                     ref.current = { resolve, reject };
-
                     await CapacitorDappBrowser.setIsMainViewInFocus('tc-connect', true);
-                    setParams({
-                        type: 'injected',
-                        protocolVersion: 2,
-                        request,
-                        appName: tonConnectTonkeeperProAppName,
-                        webViewOrigin
-                    });
                 });
             }
         );
@@ -121,18 +125,20 @@ export const DeepLinkSubscription = () => {
     }, [sdk.uiEvents]);
 
     const [params, setParams] = useState<TonConnectConnectionParams | null>(null);
-    const paramsRef = useValueRef(params);
+    /** Set as soon as a request is accepted; one request is confirmed at a time. */
+    const pendingParams = useRef<TonConnectConnectionParams | null>(null);
 
-    const onNewParamsReceived = useCallback(
-        (p: TonConnectConnectionParams | null) => {
-            if (p && paramsRef.current) {
-                throw new Error('New params received while old params not processed');
-            }
+    const onNewParamsReceived = useCallback((p: TonConnectConnectionParams | null) => {
+        if (p && pendingParams.current) {
+            throw new TonConnectError(
+                'Another request is in progress',
+                CONNECT_EVENT_ERROR_CODES.BAD_REQUEST_ERROR
+            );
+        }
 
-            setParams(p);
-        },
-        [paramsRef]
-    );
+        pendingParams.current = p;
+        setParams(p);
+    }, []);
 
     const injectedBridgeConnectionRef =
         useInjectedBridgeConnectionSubscription(onNewParamsReceived);
@@ -164,7 +170,8 @@ export const DeepLinkSubscription = () => {
             | TonConnectError
     ) => {
         setTkMobileUrl(null);
-        if (!params) return;
+        // A closed sheet can still finish signing: its late answer belongs to nobody now.
+        if (!params || pendingParams.current !== params) return;
 
         responseReset();
         injectedResponseReset();
@@ -179,14 +186,14 @@ export const DeepLinkSubscription = () => {
                     sendBridgeResponse: injectedBridgeConnectionRef.current.resolve
                 });
             } finally {
-                setParams(null);
+                onNewParamsReceived(null);
                 await CapacitorDappBrowser.setIsMainViewInFocus('tc-connect', false);
             }
         } else {
             try {
                 await responseHttpConnectionAsync({ params, result });
             } finally {
-                setParams(null);
+                if (pendingParams.current === params) onNewParamsReceived(null);
                 await tonConnectSSE.reconnect();
             }
         }
@@ -234,7 +241,7 @@ export const DeepLinkSubscription = () => {
                 onClick={confirmed => {
                     setTkMobileUrl(null);
                     if (tkMobileUrl && confirmed) {
-                        setParams(null);
+                        onNewParamsReceived(null);
                         closeTonTransaction();
                         sdk.openPage(tkMobileUrl.url);
                     }

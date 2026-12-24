@@ -56,7 +56,7 @@ export const useAppWidth = (standalone: boolean) => {
 };
 
 export const useAnalytics = (
-    activeAccount: Account | undefined,
+    activeAccount: Account | null | undefined,
     accounts: Account[] | undefined,
     version: string,
     config: TonendpointConfig | undefined
@@ -65,7 +65,14 @@ export const useAnalytics = (
     const sdk = useAppSdk();
 
     return useQuery<Analytics | null>(
-        [QueryKey.analytics, network, config?.aptabaseEndpoint, config?.aptabaseKey],
+        [
+            QueryKey.analytics,
+            network,
+            config?.aptabaseEndpoint,
+            config?.aptabaseKey,
+            // The first wallet rebuilds the tracker, which reads the wallet type once.
+            !!activeAccount
+        ],
         async () => {
             if (!config?.aptabaseEndpoint || !config?.aptabaseKey) {
                 // react-query rejects `undefined` as query data with
@@ -83,14 +90,14 @@ export const useAnalytics = (
             tracker.init({
                 application: 'Web',
                 walletType: toWalletType(activeAccount?.activeTonWallet),
-                activeAccount: activeAccount!,
+                activeAccount: activeAccount ?? undefined,
                 accounts: accounts!,
                 network
             });
 
             return tracker;
         },
-        { enabled: accounts != null && activeAccount != null }
+        { enabled: accounts != null && activeAccount !== undefined, keepPreviousData: true }
     );
 };
 

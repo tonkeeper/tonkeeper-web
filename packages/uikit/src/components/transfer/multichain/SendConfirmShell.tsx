@@ -2,6 +2,7 @@ import { FC, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import BigNumber from 'bignumber.js';
 
 import { UserCancelledError } from '@tonkeeper/core/dist/errors/UserCancelledError';
+import { isBroadcastOutcomeUnknown } from '@tonkeeper/core/dist/utils/broadcastOutcome';
 import { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
 import { TON_ASSET } from '@tonkeeper/core/dist/entries/crypto/asset/constants';
 import { TransactionFee } from '@tonkeeper/core/dist/entries/crypto/transaction-fee';
@@ -70,6 +71,9 @@ export interface ShellSend {
     isError: boolean;
     error: Error | null;
     reset: () => void;
+    /** The result of the broadcast is not known yet and is being looked up. */
+    checking?: boolean;
+    stopChecking?: () => void;
 }
 
 /** Whether the transfer was started: priced values must stay as they were when it began. */
@@ -230,6 +234,12 @@ export const SendConfirmShell: FC<
         else if (send.isError) trackSendFailed(send.error);
     }, [send.isSuccess, send.isError, send.error, trackSendSuccess, trackSendFailed]);
 
+    // Closing the confirm stops the status lookup of a broadcast.
+    const { stopChecking } = send;
+    useEffect(() => {
+        if (!isOpen) stopChecking?.();
+    }, [isOpen, stopChecking]);
+
     const { asset } = state;
     // No back while the transfer is in-flight or done.
     const backHandler = send.isLoading || send.isSuccess ? undefined : onBack;
@@ -258,7 +268,10 @@ export const SendConfirmShell: FC<
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [send.isError, send.error]);
 
-    const sendFinal = send.isError && isSendFinalError(send.error);
+    const sendFinal =
+        send.isError &&
+        (isSendFinalError(send.error) ||
+            (!!send.stopChecking && isBroadcastOutcomeUnknown(send.error)));
 
     const status = send.isLoading
         ? 'loading'
@@ -335,6 +348,7 @@ export const SendConfirmShell: FC<
                 feeSub={feeSub}
                 feeError={feeError}
                 sendError={errorPhase ? sendFailureText(send.error) : undefined}
+                sendStatus={send.checking ? t('send_checking_status') : undefined}
                 action={action}
             />
             {/* Dismissing pops back to the form so the user can lower the

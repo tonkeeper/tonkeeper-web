@@ -6,7 +6,10 @@ import {
     CookieService,
     AppCountryInfo,
     ConfirmOptions,
-    KeychainScope
+    KeychainScope,
+    WalletNotificationsService,
+    WalletNotificationsWallets,
+    WalletPushClick
 } from '@tonkeeper/core/dist/AppSdk';
 import copyToClipboard from 'copy-to-clipboard';
 import { sendBackground } from './backgroudService';
@@ -39,12 +42,32 @@ export class BiometryServiceDesktop implements BiometryService {
     };
 }
 
+export class WalletNotificationsDesktop implements WalletNotificationsService {
+    isEnabled() {
+        return sendBackground<boolean>({ king: 'wallet-notifications-get' });
+    }
+
+    async setEnabled(enabled: boolean, wallets: WalletNotificationsWallets) {
+        await sendBackground({ king: 'wallet-notifications-set', enabled, wallets });
+    }
+
+    async sync(wallets: WalletNotificationsWallets) {
+        await sendBackground({ king: 'wallet-notifications-sync', wallets });
+    }
+
+    onClick(handler: (click: WalletPushClick) => void) {
+        return window.backgroundApi.onWalletPushClick(handler);
+    }
+}
+
 export class DesktopAppSdk extends BaseApp implements IAppSdk {
     cookie = new CookieDesktop();
 
     biometry = new BiometryServiceDesktop();
 
     keychain = new KeychainDesktop(this.biometry, this.storage);
+
+    walletNotifications = new WalletNotificationsDesktop();
 
     constructor() {
         super(new DesktopStorage());

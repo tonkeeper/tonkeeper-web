@@ -1,4 +1,13 @@
-import { lazy, ReactElement, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+    lazy,
+    ReactElement,
+    Suspense,
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState
+} from 'react';
 
 import { AddWalletContext } from '../create/AddWalletContext';
 import { AddWalletPicker, AddWalletPickerMode } from '../create/AddWalletPicker';
@@ -212,16 +221,22 @@ export const AddWalletFlow = () => {
     // tab with `?add_wallet=:method`, the SDK exposes that method
     // here. Auto-open the modal and skip the security check — the
     // popup already authenticated the user before opening the tab.
+    const { data: accounts } = useAccountsStateQuery();
+    const autoMounted = useRef(false);
     useEffect(() => {
+        // A fresh tab hasn't read the accounts yet, and `from` depends on them.
+        if (autoMounted.current || accounts === undefined) return;
+        autoMounted.current = true;
         const autoMount = sdk.addWalletPage?.getAutoMountMethod();
         if (autoMount) {
-            // This tab was spawned from the popup of an app that already has a
-            // wallet, so the flow is always "add another" — and the accounts
-            // query hasn't resolved yet on a fresh tab to say so itself.
-            onOpen({ walletType: autoMount, skipSecurityCheck: true, analyticsFrom: 'main' });
+            onOpen({
+                walletType: autoMount,
+                skipSecurityCheck: true,
+                analyticsFrom: accounts.length ? 'main' : 'onboarding'
+            });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [accounts]);
 
     // Sync selectedMethod with the latest open params, and bounce
     // pro-gated entries to Buy Pro when the user has no subscription.

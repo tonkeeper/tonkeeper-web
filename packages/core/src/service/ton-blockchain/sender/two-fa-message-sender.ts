@@ -27,6 +27,10 @@ import {
 import { TwoFAEncoder } from '../encoder/two-fa-encoder';
 import { AccountsApi, BlockchainApi, EmulationApi } from '../../../tonApiV2';
 import { CellSigner } from '../../../entries/signer';
+import {
+    broadcastRequestError,
+    markBroadcastOutcomeUnknown
+} from '../../../utils/broadcastOutcome';
 
 let lastSearchingMessageId: string | undefined = undefined;
 
@@ -56,14 +60,18 @@ export class TwoFAMessageSender implements ISender {
         this.assertNoMessageToOwnPlugin(outgoing.messages);
         const params = await this.toPluginExternalParams(outgoing);
 
-        const res = await new MessageApi(this.api.twoFaApi).sendMessage({
-            removeExtensionRequest: {
-                dataToSign: params.dataToSign.toBoc().toString('hex'),
-                signature: params.signature.toString('hex'),
-                wallet: this.wallet.rawAddress,
-                stateInit: walletStateInitFromState(this.wallet)
-            }
-        });
+        const res = await new MessageApi(this.api.twoFaApi)
+            .sendMessage({
+                removeExtensionRequest: {
+                    dataToSign: params.dataToSign.toBoc().toString('hex'),
+                    signature: params.signature.toString('hex'),
+                    wallet: this.wallet.rawAddress,
+                    stateInit: walletStateInitFromState(this.wallet)
+                }
+            })
+            .catch(async e => {
+                throw await broadcastRequestError(e);
+            });
 
         const closeConfirmModal = this.options.openConfirmModal?.();
 
@@ -337,11 +345,15 @@ export class TwoFAMessageSender implements ISender {
 
     private async bocByMsgId(msgId: string, attempt = 0): Promise<string> {
         if (this.options.controllerTwoFa?.signal.aborted) {
-            throw new Error('Message published. Please confirm it on second factor');
+            throw markBroadcastOutcomeUnknown(
+                new Error('Message published. Please confirm it on second factor')
+            );
         }
 
         if (lastSearchingMessageId !== msgId) {
-            throw new Error('Message has been replaced with a new one. Stop searching for it');
+            throw markBroadcastOutcomeUnknown(
+                new Error('Message has been replaced with a new one. Stop searching for it')
+            );
         }
         const timeoutMS = 1000;
         const confirmMessageTGTtlMS = (this.options.confirmMessageTGTtlSeconds ?? 600) * 1000;
@@ -349,7 +361,7 @@ export class TwoFAMessageSender implements ISender {
         const maxAttempts = confirmMessageTGTtlMS / timeoutMS;
 
         if (attempt >= maxAttempts) {
-            throw new Error('Message was not confirmed in timeout');
+            throw markBroadcastOutcomeUnknown(new Error('Message was not confirmed in timeout'));
         }
 
         let result;

@@ -38,7 +38,11 @@ export class PopupManager {
         this.syncPopup();
     }
 
-    public async openPopup(source: 'icon-click' | 'programmatically' = 'programmatically') {
+    public async openPopup(
+        source: 'icon-click' | 'programmatically' = 'programmatically',
+        /** The page a new popup window opens; an open popup is only focused. */
+        url = 'index.html'
+    ) {
         await this.syncPopup();
         const opener: PopupOpener =
             source === 'icon-click'
@@ -48,7 +52,7 @@ export class PopupManager {
         const openedPopup = await this.getOpenedPopup();
 
         if (openedPopup === undefined) {
-            const id = (await this.createPopup()).id!;
+            const id = (await this.createPopup(url)).id!;
             await this.setOpenedPopup({ id, opener });
         } else {
             if (openedPopup.opener !== 'icon-click') {
@@ -78,13 +82,13 @@ export class PopupManager {
         await this.setOpenedPopup(null);
     }
 
-    private async createPopup() {
+    private async createPopup(url: string) {
         const windowInfo = await browser.windows.getLastFocused();
         const left = windowInfo.left! + windowInfo.width! - PopupManager.NOTIFICATION_WIDTH - 10;
         const top = windowInfo.top! + 40;
 
         const newWindow = await browser.windows.create({
-            url: 'index.html',
+            url,
             type: 'popup',
             width: PopupManager.NOTIFICATION_WIDTH,
             height: PopupManager.NOTIFICATION_HEIGHT,

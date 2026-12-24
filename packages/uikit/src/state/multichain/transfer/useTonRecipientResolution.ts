@@ -5,12 +5,15 @@ import { Address } from '@ton/core';
 import { debounce, seeIfValidTonAddress } from '@tonkeeper/core/dist/utils/common';
 import { isTonAddressForNetwork } from '@tonkeeper/core/dist/utils/addressNetwork';
 import { AccountsApi, AccountStatus, DNSApi } from '@tonkeeper/core/dist/tonApiV2';
+import { isTonApiUnavailable } from '@tonkeeper/core/dist/entries/network';
 
 import { QueryKey } from '../../../libs/queryKey';
 import { useActiveApi, useActiveTonNetwork } from '../../wallet';
 
 export type TonRecipientResolution =
     | { status: 'idle' | 'resolving' | 'invalid' | 'not_found' | 'scam' | 'wrong_network' }
+    /** tonapi could not be asked, so nothing is known about the recipient. */
+    | { status: 'unavailable'; retry: () => void }
     | {
           /** Resolved and safe to send to. */
           status: 'valid';
@@ -41,7 +44,8 @@ const looksLikeWeb3Domain = (value: string): boolean => {
  * `not_found`, distinct from a malformed address. The recipient is always
  * the typed address (or the name's DNS record): the account lookup only
  * contributes metadata, and a lookup describing a different address fails
- * resolution. The result is always the friendly form: a typed friendly
+ * resolution. When tonapi can't be reached the recipient is `unavailable`,
+ * never `invalid`. The result is always the friendly form: a typed friendly
  * address keeps its bounce flag, while a raw address or a domain's resolved
  * wallet is bounceable only when it is an active non-wallet contract.
  * Mirrors the native apps' recipient pipeline.
@@ -68,7 +72,10 @@ export const useTonRecipientResolution = (input: string): TonRecipientResolution
                 // tonapi answers an unknown name with an error response.
                 const result = await new DNSApi(api.tonApiV2)
                     .dnsResolve({ domainName: name })
-                    .catch(() => undefined);
+                    .catch(e => {
+                        if (isTonApiUnavailable(e)) throw e;
+                        return undefined;
+                    });
                 if (!result?.wallet) return { status: 'not_found' };
                 toAddress = result.wallet.address;
                 domain = name;
@@ -108,6 +115,10 @@ export const useTonRecipientResolution = (input: string): TonRecipientResolution
     if (isWrongNetwork) return { status: 'wrong_network' };
     if (!isCandidate) return { status: 'invalid' };
     if (debounced !== value || query.isFetching) return { status: 'resolving' };
-    if (query.isError) return { status: 'invalid' };
+    if (query.isError) {
+        return isTonApiUnavailable(query.error)
+            ? { status: 'unavailable', retry: () => void query.refetch() }
+            : { status: 'invalid' };
+    }
     return query.data ?? { status: 'resolving' };
 };

@@ -32,7 +32,9 @@ const readiness = new Map<string, Promise<PerpsTradingReadiness>>();
  * The active wallet's trading service, one per wallet for the whole app, and
  * `ensureTradingKey`, which makes the account ready to trade on this device:
  * it asks for the password when this session holds no key Lighter has on
- * record, and registers the key when Lighter holds none or another one. A
+ * record, and registers the key when Lighter holds none or another one. Unless
+ * told it is not for a trade, it uses that same password for the fee approval
+ * the first order needs, so the order asks for nothing more. A
  * failed registration says so in a toast; a closed prompt says nothing.
  * Orders are signed with that key only.
  */
@@ -81,52 +83,71 @@ export const usePerpsTrading = () => {
         { enabled: walletId !== undefined, staleTime: Infinity, cacheTime: Infinity }
     );
 
-    const ensureTradingKey = useCallback(async () => {
-        const wallet = multichainApiWalletCredentials(account);
-        if (!wallet) throw new Error('A multichain wallet is required');
-        const id = wallet.walletId;
-        let running = readiness.get(id);
-        if (!running) {
-            running = ensurePerpsTradingReady({
-                api: createPerpsApi(wallet),
-                storage: sdk.storage,
-                walletId: id,
-                // Read past the query cache: a refetch of the account query, as
-                // every recovery pass starts, cancels a fetch the cache shares.
-                accountState: async () => {
-                    const state = await getPerpsAccountState(wallet);
-                    queryClient.setQueryData<PerpsAccountState>([QueryKey.perpsAccount, id], state);
-                    return state;
-                },
-                mnemonic
-            })
-                .then(
-                    outcome => {
-                        queryClient.invalidateQueries(
-                            outcome === 'activated'
-                                ? anyOfKeysParts(
-                                      QueryKey.perpsAccount,
-                                      QueryKey.perpsPositions,
-                                      QueryKey.perpsNeedsActivation,
-                                      QueryKey.perpsStoredAccount
-                                  )
-                                : anyOfKeysParts(QueryKey.perpsNeedsActivation)
+    const tradingService = service.data;
+    const ensureTradingKey = useCallback(
+        async ({ forTrade = true }: { forTrade?: boolean } = {}) => {
+            const wallet = multichainApiWalletCredentials(account);
+            if (!wallet) throw new Error('A multichain wallet is required');
+            const id = wallet.walletId;
+            let running = readiness.get(id);
+            if (!running) {
+                const opened: { seed?: string[] } = {};
+                running = ensurePerpsTradingReady({
+                    api: createPerpsApi(wallet),
+                    storage: sdk.storage,
+                    walletId: id,
+                    // Read past the query cache: a refetch of the account query, as
+                    // every recovery pass starts, cancels a fetch the cache shares.
+                    accountState: async () => {
+                        const state = await getPerpsAccountState(wallet);
+                        queryClient.setQueryData<PerpsAccountState>(
+                            [QueryKey.perpsAccount, id],
+                            state
                         );
-                        return outcome;
+                        return state;
                     },
-                    async e => {
-                        const error = await toPerpsTradingError(e);
-                        if (error.kind !== 'activationCanceled') {
-                            sdk.topMessage(t('perps_error_generic'));
-                        }
-                        throw error;
+                    mnemonic: async () => {
+                        opened.seed = await mnemonic();
+                        return opened.seed;
                     }
-                )
-                .finally(() => readiness.delete(id));
-            readiness.set(id, running);
-        }
-        return running;
-    }, [account, mnemonic, queryClient, sdk, t]);
+                })
+                    .then(
+                        async outcome => {
+                            if (forTrade && opened.seed) {
+                                await tradingService
+                                    ?.prepareTrading(opened.seed)
+                                    .catch(() => undefined);
+                            }
+                            queryClient.invalidateQueries(
+                                outcome === 'activated'
+                                    ? anyOfKeysParts(
+                                          QueryKey.perpsAccount,
+                                          QueryKey.perpsPositions,
+                                          QueryKey.perpsNeedsActivation,
+                                          QueryKey.perpsStoredAccount
+                                      )
+                                    : anyOfKeysParts(QueryKey.perpsNeedsActivation)
+                            );
+                            return outcome;
+                        },
+                        async e => {
+                            const error = await toPerpsTradingError(e);
+                            if (error.kind !== 'activationCanceled') {
+                                sdk.topMessage(t('perps_error_generic'));
+                            }
+                            throw error;
+                        }
+                    )
+                    .finally(() => {
+                        opened.seed = undefined;
+                        readiness.delete(id);
+                    });
+                readiness.set(id, running);
+            }
+            return running;
+        },
+        [account, mnemonic, queryClient, sdk, t, tradingService]
+    );
 
     return { service: service.data, serviceError: service.error, ensureTradingKey, walletId };
 };

@@ -1,6 +1,10 @@
 import { AppKey } from '@tonkeeper/core/dist/Keys';
 
-const mainOnlyKeys: ReadonlySet<string> = new Set([AppKey.KEYCHAIN_SETTINGS]);
+const mainOnlyKeys: ReadonlySet<string> = new Set([
+    AppKey.KEYCHAIN_SETTINGS,
+    AppKey.MULTICHAIN_DEVICE_CERTIFICATE,
+    AppKey.MULTICHAIN_DEVICE_TOKENS
+]);
 
 const exactKeys: ReadonlySet<string> = new Set([
     ...Object.values(AppKey).filter(key => !mainOnlyKeys.has(key)),

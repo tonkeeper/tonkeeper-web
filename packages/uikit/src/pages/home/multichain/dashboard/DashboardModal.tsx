@@ -2,7 +2,7 @@ import { FC, useMemo } from 'react';
 import BigNumber from 'bignumber.js';
 
 import { Account } from '@tonkeeper/core/dist/entries/account';
-import { arrayToCsvString } from '@tonkeeper/core/dist/service/parserService';
+import { arrayToCsvString, csvToDataUrl } from '@tonkeeper/core/dist/service/parserService';
 
 import { SkeletonScope, useSkeletonMask } from '../../../../primitives';
 import { Modal } from '../../../../primitives/Modal';
@@ -80,7 +80,7 @@ const DashboardTitle: FC = () => {
             `${account.name} ${account.emoji}`,
             totals[index] ? `${totals[index]!.toString()} ${fiat}` : ''
         ]);
-        return encodeURI('data:text/csv;charset=utf-8,' + arrayToCsvString([header, ...rows]));
+        return csvToDataUrl(arrayToCsvString([header, ...rows]));
     }, [accounts, totals, isLoading, fiat, t]);
 
     return (

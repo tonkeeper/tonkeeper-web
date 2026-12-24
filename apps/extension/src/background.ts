@@ -15,6 +15,10 @@ import { customPopupManager } from './libs/background/custom-popup-manager';
 import { ExtensionStorage } from './libs/storage';
 import { AppKey } from '@tonkeeper/core/dist/Keys';
 import { getExtensionOpenInWindow } from '@tonkeeper/core/dist/service/extensionWindowModeService';
+import { listenWalletPushes } from './libs/background/walletPush';
+
+// Push and click listeners must be set in the first run of the worker script.
+listenWalletPushes(self as unknown as Parameters<typeof listenWalletPushes>[0]);
 
 const DEFAULT_POPUP_PAGE = 'index.html?source=default_popup';
 

@@ -39,7 +39,7 @@ export const PerpsEventNoticeView: FC<{ kind: PerpsEventNoticeKind; text: string
     kind,
     text
 }) => (
-    <div className="pointer-events-none fixed left-1/2 top-6 z-50 -translate-x-1/2">
+    <div className="pointer-events-none fixed inset-x-0 top-6 z-50 flex justify-center">
         {kind === 'orderFilled' || kind === 'takeProfit' ? (
             <Toast
                 text={text}

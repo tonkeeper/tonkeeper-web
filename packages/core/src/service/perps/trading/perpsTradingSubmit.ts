@@ -54,9 +54,14 @@ export interface PerpsIntegratorApprovals<Approval = unknown> {
     /**
      * Unset when the approval this device recorded still holds. Without
      * `mayAskForSeed` an approval that needs signing is refused as
-     * `activationCanceled` instead of opening the password prompt.
+     * `activationCanceled` instead of opening the password prompt. With
+     * `openSeed`, a seed the caller has open, no prompt is needed.
      */
-    prepare(session: PerpsAccountSession, mayAskForSeed: boolean): Promise<Approval | undefined>;
+    prepare(
+        session: PerpsAccountSession,
+        mayAskForSeed: boolean,
+        openSeed?: string[]
+    ): Promise<Approval | undefined>;
     submit(approval: Approval, session: PerpsAccountSession, lane: PerpsSubmitLane): Promise<void>;
     /** The venue refused the recorded approval: the next `prepare` signs a new one. */
     forget(): void | Promise<void>;

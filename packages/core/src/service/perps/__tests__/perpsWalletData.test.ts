@@ -5,6 +5,8 @@ import { PerpsPendingJournal } from '../trading/perpsPendingJournal';
 import {
     forgetPerpsWalletData,
     keepUnreadablePerpsJournal,
+    readPerpsDepositFeeMethod,
+    savePerpsDepositFeeMethod,
     readPerpsStoredAccountIndex,
     savePerpsOwnerAddress,
     savePerpsStoredAccountIndex
@@ -39,6 +41,18 @@ describe('perps wallet data', () => {
         expect(Object.keys(storage.storage).filter(key => key.includes('w1'))).toEqual([]);
         expect(Object.keys(storage.storage).filter(key => key.includes('w2')).length).toBe(7);
         await expect(forgetPerpsWalletData(storage, 'none')).resolves.toBeUndefined();
+    });
+
+    it('keeps the deposit fee method per wallet and forgets it with the wallet', async () => {
+        const storage = new MemoryStorage();
+        expect(await readPerpsDepositFeeMethod(storage, 'w1')).toBeUndefined();
+        await savePerpsDepositFeeMethod(storage, 'w1', 'battery');
+        await savePerpsDepositFeeMethod(storage, 'w2', 'external');
+        expect(await readPerpsDepositFeeMethod(storage, 'w1')).toBe('battery');
+        expect(await readPerpsDepositFeeMethod(storage, 'w2')).toBe('external');
+        await forgetPerpsWalletData(storage, 'w1');
+        expect(await readPerpsDepositFeeMethod(storage, 'w1')).toBeUndefined();
+        expect(await readPerpsDepositFeeMethod(storage, 'w2')).toBe('external');
     });
 
     it('lists the unreadable copy a journal keeps', async () => {

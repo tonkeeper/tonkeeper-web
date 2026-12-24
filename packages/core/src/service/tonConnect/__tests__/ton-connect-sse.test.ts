@@ -26,7 +26,6 @@ const mocks = vi.hoisted(() => ({
     setActiveAccountAndWalletByWalletId: vi.fn(async () => {}),
     getTonWalletConnections: vi.fn(),
     getWalletById: vi.fn(),
-    isStandardTonWallet: vi.fn(),
     checkTonConnectFromAndNetwork: vi.fn(),
     replyHttpBadRequestResponse: vi.fn(async () => {}),
     replyHttpDisconnectResponse: vi.fn(async () => {}),
@@ -56,16 +55,6 @@ vi.mock('../../../entries/account', async () => {
     return {
         ...actual,
         getWalletById: mocks.getWalletById
-    };
-});
-
-vi.mock('../../../entries/wallet', async () => {
-    const actual = await vi.importActual<typeof import('../../../entries/wallet')>(
-        '../../../entries/wallet'
-    );
-    return {
-        ...actual,
-        isStandardTonWallet: mocks.isStandardTonWallet
     };
 });
 
@@ -184,7 +173,6 @@ describe('TonConnectSSE.handleMessage', () => {
         ]);
         mocks.getTonWalletConnections.mockResolvedValue([makeConnection()]);
         mocks.getWalletById.mockReturnValue(makeWallet());
-        mocks.isStandardTonWallet.mockReturnValue(true);
         mocks.checkTonConnectFromAndNetwork.mockResolvedValue(undefined);
         mocks.getActiveAccount.mockResolvedValue({ activeTonWallet: { id: walletId } });
         mocks.getLastEventId.mockResolvedValue(undefined);
@@ -402,6 +390,135 @@ describe('TonConnectSSE.handleMessage', () => {
             expect(mocks.replyHttpBadRequestResponse).toHaveBeenCalledWith(
                 expect.objectContaining({ message: 'Unknown session' })
             );
+        });
+    });
+
+    describe('multisig session', () => {
+        const signerAddress = `0:${'b'.repeat(64)}`;
+        const multisigAddress = `0:${'c'.repeat(64)}`;
+        const signerSessionId = 'signer-session';
+
+        // A multisig wallet is a bare contract: no publicKey and no version.
+        const multisig = { id: walletId, rawAddress: multisigAddress };
+        const signer = { id: 'wallet-signer', rawAddress: signerAddress, publicKey: 'public-key' };
+
+        const makeAccount = (type: string, wallet: { id: string }) => ({
+            type,
+            allTonWallets: [wallet],
+            getTonWallet: (id: string) => (id === wallet.id ? wallet : undefined)
+        });
+        const multisigAccount = makeAccount('ton-multisig', multisig);
+        const signerAccount = makeAccount('mnemonic', signer);
+
+        const requests = [
+            {
+                method: 'sendTransaction',
+                make: (extra: Record<string, unknown> = {}) =>
+                    makeSendTransactionRequest({
+                        valid_until: 9999999999,
+                        messages: [],
+                        ...extra
+                    })
+            },
+            {
+                method: 'signData',
+                make: (extra: Record<string, unknown> = {}) =>
+                    makeSignDataRequest({ type: 'text', text: 'hello', ...extra })
+            }
+        ];
+
+        beforeEach(async () => {
+            const { getWalletById } = await vi.importActual<
+                typeof import('../../../entries/account')
+            >('../../../entries/account');
+            const { checkTonConnectFromAndNetwork } = await vi.importActual<
+                typeof import('../connectService')
+            >('../connectService');
+            mocks.getWalletById.mockImplementation(getWalletById);
+            mocks.checkTonConnectFromAndNetwork.mockImplementation(checkTonConnectFromAndNetwork);
+
+            mocks.getAccounts.mockResolvedValue([signerAccount, multisigAccount]);
+            mocks.getTonWalletConnections.mockImplementation(async (_, wallet) => [
+                wallet.id === multisig.id
+                    ? makeConnection()
+                    : { ...makeConnection(), clientSessionId: signerSessionId }
+            ]);
+            mocks.getActiveAccount.mockResolvedValue({ activeTonWallet: signer });
+        });
+
+        describe.each(requests)('$method', ({ method, make }) => {
+            it('resolves to the multisig wallet, not to the active wallet', async () => {
+                const { handleMessage, onRequest } = await setupSse();
+
+                await handleMessage(make({ from: multisigAddress, network: '-239' }));
+
+                expect(mocks.replyHttpBadRequestResponse).not.toHaveBeenCalled();
+                expect(mocks.setActiveAccountAndWalletByWalletId).toHaveBeenCalledWith(walletId);
+                expect(onRequest).toHaveBeenCalledWith(
+                    expect.objectContaining({ kind: method, walletId })
+                );
+            });
+
+            it('resolves without from and network', async () => {
+                const { handleMessage, onRequest } = await setupSse();
+
+                await handleMessage(make());
+
+                expect(onRequest).toHaveBeenCalledWith(expect.objectContaining({ walletId }));
+            });
+
+            it('resolves the session of the signer to the signer', async () => {
+                const { handleMessage, onRequest } = await setupSse();
+                const request = make();
+                request.connection.clientSessionId = signerSessionId;
+
+                await handleMessage(request);
+
+                expect(onRequest).toHaveBeenCalledWith(
+                    expect.objectContaining({ walletId: signer.id })
+                );
+            });
+
+            it.each([
+                ['the signer address', { from: signerAddress }, 'Invalid account provided'],
+                [
+                    'an unrelated address',
+                    { from: `0:${'d'.repeat(64)}` },
+                    'Invalid account provided'
+                ],
+                ['the testnet network', { network: '-3' }, 'Invalid network provided']
+            ])('rejects %s', async (_, extra, message) => {
+                const { handleMessage, onRequest } = await setupSse();
+
+                await handleMessage(make(extra));
+
+                expect(onRequest).not.toHaveBeenCalled();
+                expect(mocks.replyHttpBadRequestResponse).toHaveBeenCalledWith(
+                    expect.objectContaining({ message })
+                );
+            });
+
+            it.each([
+                ['no wallet owns the session id', () => 'foreign-session'],
+                [
+                    'the session wallet is not stored any more',
+                    () => {
+                        mocks.getAccounts.mockResolvedValue([signerAccount]);
+                        return clientSessionId;
+                    }
+                ]
+            ])('rejects with "Unknown session" when %s', async (_, arrange) => {
+                const { handleMessage, onRequest } = await setupSse();
+                const request = make();
+                request.connection.clientSessionId = arrange();
+
+                await handleMessage(request);
+
+                expect(onRequest).not.toHaveBeenCalled();
+                expect(mocks.replyHttpBadRequestResponse).toHaveBeenCalledWith(
+                    expect.objectContaining({ message: 'Unknown session' })
+                );
+            });
         });
     });
 

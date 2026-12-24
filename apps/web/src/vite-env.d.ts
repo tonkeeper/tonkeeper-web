@@ -11,3 +11,6 @@ declare const __MIGRATION_OLD_ORIGIN__: string;
 
 /** Origin this build is served from; injected by `vite.config.mts`. */
 declare const __MIGRATION_NEW_ORIGIN__: string;
+
+/** Public VAPID key of the Firebase push project; empty when the build has none. */
+declare const __FIREBASE_VAPID_KEY__: string;

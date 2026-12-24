@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import BigNumber from 'bignumber.js';
 
 import { fromAmountInput, withoutLeadingZeros } from '@tonkeeper/core/dist/utils/numberFormat';
@@ -21,11 +21,14 @@ export const useAmountEntry = (options: {
     readOnly?: boolean;
     /** Drops the zeros typed before a digit, so 0 then 1 gives `1`. */
     trimLeadingZeros?: boolean;
+    /** A tap on MAX before `maxAmount` is known waits and fills the field once it is. */
+    waitForMax?: boolean;
 }) => {
     const { price, decimals, fiatDecimals = FIAT_DECIMALS, maxAmount, readOnly } = options;
     const [input, setInput] = useState(options.initialAmount ?? '');
     const [inFiat, setInFiat] = useState(false);
     const [isMax, setIsMax] = useState(false);
+    const [maxPending, setMaxPending] = useState(false);
     // Flipping back without an edit restores the exact previous input;
     // reconverting each time would shrink the amount through the round-down.
     const [inputBeforeFlip, setInputBeforeFlip] = useState<string | undefined>();
@@ -39,22 +42,54 @@ export const useAmountEntry = (options: {
         if (readOnly) return;
         if (value !== '' && !/^\d*([.,]\d*)?$/.test(value)) return;
         setIsMax(false);
+        setMaxPending(false);
         setInputBeforeFlip(undefined);
         const typed = fromAmountInput(value);
         setInput(options.trimLeadingZeros ? withoutLeadingZeros(typed) : typed);
     };
 
+    const fillMax = (max: BigNumber) => {
+        setInFiat(false);
+        setInputBeforeFlip(undefined);
+        setIsMax(true);
+        setInput(max.decimalPlaces(decimals, BigNumber.ROUND_DOWN).toFixed());
+    };
+
     const onToggleMax = () => {
-        if (!maxAmount || readOnly) return;
+        if (readOnly) return;
+        if (!maxAmount) {
+            if (options.waitForMax) setMaxPending(pending => !pending);
+            return;
+        }
         if (isMax) {
             setIsMax(false);
             setInput('');
             return;
         }
-        setInFiat(false);
+        fillMax(maxAmount);
+    };
+
+    const maxKnown = maxAmount !== undefined;
+    useEffect(() => {
+        if (!maxPending || !maxAmount) return;
+        setMaxPending(false);
+        if (!readOnly) fillMax(maxAmount);
+        // Only the limit becoming known fills a waiting MAX.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [maxPending, maxKnown]);
+
+    /** Fills the field again after MAX moved, and stays on MAX. */
+    const onRefillMax = () => {
+        if (!maxAmount || readOnly || !isMax) return;
         setInputBeforeFlip(undefined);
-        setIsMax(true);
-        setInput(maxAmount.decimalPlaces(decimals, BigNumber.ROUND_DOWN).toFixed());
+        setInput(
+            inFiat && price && canFlip
+                ? maxAmount
+                      .multipliedBy(price)
+                      .decimalPlaces(fiatDecimals, BigNumber.ROUND_DOWN)
+                      .toFixed()
+                : maxAmount.decimalPlaces(decimals, BigNumber.ROUND_DOWN).toFixed()
+        );
     };
 
     /** Fills the field with a token amount, as a share of the balance does. */
@@ -62,6 +97,7 @@ export const useAmountEntry = (options: {
         if (readOnly) return;
         setInFiat(false);
         setIsMax(false);
+        setMaxPending(false);
         setInputBeforeFlip(undefined);
         setInput(value.decimalPlaces(decimals, BigNumber.ROUND_DOWN).toFixed());
     };
@@ -88,11 +124,14 @@ export const useAmountEntry = (options: {
         input,
         inFiat,
         isMax,
+        /** MAX was tapped and waits for its amount. */
+        maxPending,
         canFlip,
         amount,
         converted,
         onInputChange,
         onToggleMax,
+        onRefillMax,
         onSetAmount,
         onToggleFiat
     };

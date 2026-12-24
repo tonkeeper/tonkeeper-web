@@ -21,6 +21,8 @@ import {
     createMultichainAuthorizedFetch
 } from '../chainkit/multichainApiAuth';
 import { perpsApiBasePath } from './perpsApiBasePath';
+import { withPerpsApiVersion } from './perpsApiVersion';
+import { withPerpsQuoteClientParams } from './perpsQuoteClientParams';
 import { exactOrderIndexFetch } from './perpsWireIndex';
 import { perpsServerClock } from './trading/perpsServerClock';
 
@@ -37,9 +39,13 @@ export const createPerpsApi = (
 ) => {
     const configuration = new Configuration({
         basePath: perpsApiBasePath(),
-        fetchApi: createMultichainAuthorizedFetch(wallet, exactOrderIndexFetch(fetchImpl)),
+        fetchApi: createMultichainAuthorizedFetch(
+            wallet,
+            withPerpsApiVersion(exactOrderIndexFetch(fetchImpl))
+        ),
         middleware: [
             {
+                pre: async ({ url, init }) => ({ url: withPerpsQuoteClientParams(url), init }),
                 post: async ({ response }) => {
                     perpsServerClock.recordResponse(response);
                     return response;

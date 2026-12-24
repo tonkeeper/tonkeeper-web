@@ -23,6 +23,8 @@ interface Props {
     delay?: number;
     onError?: undefined | ((error: Error) => void);
     onScan: (data: string) => void;
+    /** The camera stream is running. */
+    onStarted?: () => void;
     size?: string | number | undefined;
     style?: React.CSSProperties | undefined;
 }
@@ -34,6 +36,7 @@ function Scan({
     delay = DEFAULT_DELAY,
     onError = console.error,
     onScan,
+    onStarted,
     size,
     style = {}
 }: Props): React.ReactElement<Props> {
@@ -73,6 +76,7 @@ function Scan({
                         }
                     }
                 );
+                onStarted?.();
             } catch (error) {
                 _onError(error instanceof Error ? error : new Error('Unknown error occurred'));
             }
@@ -87,7 +91,7 @@ function Scan({
                 controlsRef.current.stop();
             }
         };
-    }, [onScan, _onError, delay]);
+    }, [onScan, onStarted, _onError, delay]);
 
     return (
         <StyledDiv className={className} style={containerStyle} windowWidth={window.innerWidth}>

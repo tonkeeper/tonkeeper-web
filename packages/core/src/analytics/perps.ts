@@ -4,6 +4,7 @@ import {
     isPerpsServiceUnavailable,
     PerpsDepositRefusal
 } from '../service/perps/funding/perpsDepositQuoteService';
+import type { PerpsDepositFeeOffers } from '../service/perps/funding/perpsDepositFeeMethod';
 import { PerpsDepositRegistrationError } from '../service/perps/funding/perpsDepositRegistrar';
 import { PerpsDepositServiceError } from '../service/perps/funding/perpsDepositService';
 import { PerpsOperationError } from '../service/perps/funding/perpsOperationSender';
@@ -155,6 +156,26 @@ export const perpsAmountClosedState = (
     return quoteReady ? 'ready' : 'quote_loading';
 };
 
+export type PerpsOrderFormState = Extract<
+    AnalyticsEvent,
+    { eventName: 'perps_order_form_closed' }
+>['last_state'];
+
+export type PerpsOrderFormErrorType = Extract<
+    AnalyticsEvent,
+    { eventName: 'perps_order_form_error' }
+>['error_type'];
+
+export const perpsOrderFormClosedState = (form: {
+    errorType: PerpsOrderFormErrorType | undefined;
+    hasMargin: boolean;
+    canReview: boolean;
+}): PerpsOrderFormState => {
+    if (form.errorType) return form.errorType;
+    if (!form.hasMargin) return 'no_amount';
+    return form.canReview ? 'ready' : 'not_ready';
+};
+
 /** `passcode` is a cancelled password prompt only. */
 export const perpsConfirmClosedState = (
     passcodeCancelled: boolean,
@@ -165,27 +186,44 @@ export interface PerpsDepositFailureContext {
     assetId: string;
     refusal?: PerpsDepositRefusal;
     backendCode?: string;
-    balanceUsd?: BigNumber;
+    /** What the chosen source can pay: a network's coin without its fee reserve. */
+    spendableUsd?: BigNumber;
     amountUsd?: BigNumber;
+    /** The ways around the chain coin the fee picker listed; none when it listed only the coin. */
+    feeOffers?: PerpsDepositFeeOffers;
 }
+
+/** Whether the source can pay the least deposit; undefined while either figure is not known. */
+export const perpsCanReachMinimum = (
+    spendableUsd: BigNumber | undefined,
+    minimumUsd: BigNumber.Value | undefined
+): boolean | undefined =>
+    spendableUsd && minimumUsd !== undefined ? spendableUsd.gte(minimumUsd) : undefined;
 
 /** The fields of `perps_deposit_failed` that depend on the error and on what the screen holds. */
 export const perpsDepositFailureFields = (
     errorType: PerpsDepositErrorType,
-    { assetId, refusal, backendCode, balanceUsd, amountUsd }: PerpsDepositFailureContext
+    {
+        assetId,
+        refusal,
+        backendCode,
+        spendableUsd,
+        amountUsd,
+        feeOffers
+    }: PerpsDepositFailureContext
 ) => ({
     asset: normalizeAnalyticsAssetId(assetId),
     ...(errorType === 'below_minimum' && {
-        can_reach_minimum:
-            refusal?.kind === 'belowMinimum' && balanceUsd
-                ? balanceUsd.gte(refusal.usd)
-                : undefined,
+        can_reach_minimum: perpsCanReachMinimum(
+            spendableUsd,
+            refusal?.kind === 'belowMinimum' ? refusal.usd : undefined
+        ),
         amount_bucket: amountUsd && balanceBucketOf(amountUsd.toNumber())
     }),
-    // The web deposit pays its fee in the source chain's coin only: no Battery, no relayer.
     ...(errorType === 'insufficient_network_fee' && {
-        battery_offered: false,
-        gasless_offered: false
+        battery_offered: feeOffers?.batteryOffered ?? false,
+        ...(feeOffers?.batteryOffered && { battery_sufficient: feeOffers.batterySufficient }),
+        gasless_offered: feeOffers?.gaslessOffered ?? false
     }),
     backend_code: backendCode ?? refusal?.backendCode
 });
