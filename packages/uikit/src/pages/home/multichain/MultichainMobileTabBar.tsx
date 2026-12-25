@@ -6,6 +6,7 @@ import { useNavigate } from '../../../hooks/router/useNavigate';
 import { useTranslation } from '../../../hooks/translation';
 import { useTradeAnalytics } from '../../../hooks/analytics/trade';
 import { MultichainRoute } from '../../../libs/routes';
+import { FLAGGED_FEATURE, useIsFeatureEnabled } from '../../../state/tonendpoint';
 import { useBrowserSectionLabel } from './browser/browser-utils';
 import IcWallet28 from '../../../icons/components/IcWallet28';
 import IcTrade28 from '../../../icons/components/IcTrade28';
@@ -48,6 +49,7 @@ export const MultichainMobileTabBar: FC<{ topContent?: ReactNode }> = ({ topCont
     const onTrade = pathname.startsWith(MultichainRoute.trade);
     const onBrowser = pathname.startsWith(MultichainRoute.browser);
     const browserTabLabel = useBrowserSectionLabel();
+    const dappsEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.DAPPS_LIST);
 
     return (
         <nav className="fixed inset-x-0 bottom-0 z-20 bg-backgroundTransparent pb-[env(safe-area-inset-bottom)] backdrop-blur-[48px]">
@@ -68,12 +70,14 @@ export const MultichainMobileTabBar: FC<{ topContent?: ReactNode }> = ({ topCont
                         navigate(MultichainRoute.trade);
                     }}
                 />
-                <Tab
-                    icon={<IcExplore28 />}
-                    label={browserTabLabel}
-                    active={onBrowser}
-                    onClick={() => navigate(MultichainRoute.browser)}
-                />
+                {dappsEnabled && (
+                    <Tab
+                        icon={<IcExplore28 />}
+                        label={browserTabLabel}
+                        active={onBrowser}
+                        onClick={() => navigate(MultichainRoute.browser)}
+                    />
+                )}
             </div>
         </nav>
     );

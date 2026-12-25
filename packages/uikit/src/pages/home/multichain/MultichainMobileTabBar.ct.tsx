@@ -28,3 +28,16 @@ test('MultichainMobileTabBar navigates from Wallet to Discover', async ({ mount 
     await expect(browser).toHaveAttribute('aria-current', 'page');
     await expect(wallet).not.toHaveAttribute('aria-current', 'page');
 });
+
+test('MultichainMobileTabBar hides the dApp catalog when the config turns it off', async ({
+    mount
+}) => {
+    const c = await mount(
+        <div className="relative h-[96px] w-[390px] bg-backgroundPage">
+            <MultichainMobileTabBar />
+        </div>,
+        { hooksConfig: { flags: { disable_dapps: true } } }
+    );
+    await expect(c.getByRole('button', { name: 'Trade' })).toBeVisible();
+    await expect(c.getByRole('button', { name: 'Discover' })).toHaveCount(0);
+});

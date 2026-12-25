@@ -19,6 +19,7 @@ import { formatFiatCurrency } from '../../../../hooks/balance';
 import { MultichainRoute } from '../../../../libs/routes';
 import { useFormatFiat, useRate } from '../../../../state/rates';
 import { useJettonBalance, useJettonInfo } from '../../../../state/jetton';
+import { FLAGGED_FEATURE, useIsFeatureEnabled } from '../../../../state/tonendpoint';
 import { usePoolInfo } from '../../../../state/staking/usePoolInfo';
 import { usePoolStakedBalance } from '../../../../state/staking/usePoolStakedBalance';
 import {
@@ -252,6 +253,7 @@ export const MultichainStakingPositionPage: FC<{ poolAddress: string; compact?: 
 }) => {
     const { t } = useTranslation();
     const navigateBack = useNavigateBack(MultichainRoute.home);
+    const stakingEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.STAKING);
 
     const { data: pool, isLoading: isPoolLoading } = usePoolInfo(poolAddress);
     const { data: pools } = useStakingPools();
@@ -391,7 +393,7 @@ export const MultichainStakingPositionPage: FC<{ poolAddress: string; compact?: 
                 compact={compact}
                 onStake={() => setStakeOpen(true)}
                 onUnstake={access.canWithdraw ? () => setUnstakeOpen(true) : undefined}
-                hideStake={!access.canDeposit}
+                hideStake={!stakingEnabled || !access.canDeposit}
                 hideUnstake={access.withdraw === 'external'}
             />
 

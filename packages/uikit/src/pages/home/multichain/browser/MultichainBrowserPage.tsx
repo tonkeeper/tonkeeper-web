@@ -21,6 +21,8 @@ import { ModalCenterError } from '../../../../components/shared/ModalCenterState
 import IcExclamationmarkCircle28 from '../../../../icons/components/IcExclamationmarkCircle28';
 import IcPlus16 from '../../../../icons/components/IcPlus16';
 import { useBrowserCatalog } from '../../../../state/multichain/useBrowserCatalog';
+import { FLAGGED_FEATURE, useIsFeatureEnabled } from '../../../../state/tonendpoint';
+import { Navigate } from '../../../../components/shared/Navigate';
 import { MultichainChainChips } from '../MultichainChainChips';
 import {
     PLACEHOLDER_BROWSER_APPS,
@@ -49,6 +51,14 @@ const CONNECTED_TAB_VALUE = 'connected';
  * geometry and the mobile bottom bar, mirroring `MultichainTradePage`.
  */
 export const MultichainBrowserPage: FC<{ compact?: boolean }> = ({ compact = false }) => {
+    const dappsEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.DAPPS_LIST);
+    if (!dappsEnabled) {
+        return <Navigate to={MultichainRoute.home} />;
+    }
+    return <MultichainBrowserContent compact={compact} />;
+};
+
+const MultichainBrowserContent: FC<{ compact: boolean }> = ({ compact }) => {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const { search } = useLocation();

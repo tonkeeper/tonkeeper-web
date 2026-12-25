@@ -6,6 +6,7 @@ import { withPerpsBannerEntry } from '@tonkeeper/core/dist/service/deeplinkingSe
 
 import { useAnalyticsTrack } from '../../../hooks/analytics';
 import { useAppSdk } from '../../../hooks/appSdk';
+import { useIsOnIosReview } from '../../../hooks/ios';
 import { useDeeplinkHandlers } from '../../../hooks/deeplinks/useDeeplinkHandlers';
 import { useActiveAccount } from '../../../state/wallet';
 import { hideHomeBanner, useHomeBanners } from '../../../state/multichain/useHomeBanners';
@@ -55,15 +56,19 @@ export const HomeBanners: FC<{ className?: string }> = ({ className }) => {
     const walletId = multichainApiWalletCredentials(account)?.walletId ?? account.id;
     const walletMode = toWalletMode(account);
     const perpsOn = usePerpsFlag();
+    const isOnReview = useIsOnIosReview();
     const [dismissed, setDismissed] = useState<string[]>([]);
     const [index, setIndex] = useState(0);
     const viewed = useRef(new Set<string>());
     const banners = useMemo(
         () =>
-            data.filter(
-                item => !dismissed.includes(item.id) && (perpsOn || item.id !== PERPS_BANNER_ID)
-            ),
-        [data, dismissed, perpsOn]
+            isOnReview
+                ? []
+                : data.filter(
+                      item =>
+                          !dismissed.includes(item.id) && (perpsOn || item.id !== PERPS_BANNER_ID)
+                  ),
+        [data, dismissed, perpsOn, isOnReview]
     );
     const banner = banners[index % Math.max(banners.length, 1)];
 

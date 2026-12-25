@@ -29,6 +29,7 @@ import {
     useOnrampAsset
 } from '../../state/onramp';
 import { useUserFiat } from '../../state/fiat';
+import { FLAGGED_FEATURE, useIsFeatureEnabled } from '../../state/tonendpoint';
 import { MultichainReceiveBody } from '../receive/MultichainReceiveSheet';
 import { AddFundsContent } from './AddFundsSheet';
 import { OnrampAssetPicker, OnrampAssetRow } from './ChooseAssetScreen';
@@ -95,9 +96,13 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
     isOpen,
     onClose,
     from,
-    entry = 'add_funds',
-    buyAsset
+    entry: requestedEntry = 'add_funds',
+    buyAsset: requestedAsset
 }) => {
+    // With buying turned off by the config every entry leads to Receive.
+    const onrampEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.ONRAMP);
+    const entry = onrampEnabled ? requestedEntry : 'receive';
+    const buyAsset = onrampEnabled ? requestedAsset : undefined;
     const sdk = useAppSdk();
     const { t } = useTranslation();
     const analytics = useDepositFlowAnalytics();
@@ -161,7 +166,7 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
         }
         void analytics.started(
             from,
-            layout && !layout.items.length
+            !onrampEnabled || (layout && !layout.items.length)
                 ? ['receive_tokens']
                 : ['receive_tokens', 'buy_with_fiat']
         );
@@ -169,7 +174,7 @@ export const OnrampFlow: FC<OnrampFlowProps> = ({
             void analytics.optionClick(from, 'buy_with_fiat');
             void analytics.clickFiatAsset(from, canonicalAssetId(buyAsset.assetId));
         }
-    }, [isOpen, tracker, buyAsset, entry, layout, analytics, from]);
+    }, [isOpen, tracker, buyAsset, entry, layout, analytics, from, onrampEnabled]);
 
     const {
         data: assetDetail,

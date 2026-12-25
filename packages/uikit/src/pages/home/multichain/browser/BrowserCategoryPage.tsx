@@ -15,6 +15,8 @@ import { SkeletonScope } from '../../../../primitives';
 import { ModalCenterError } from '../../../../components/shared/ModalCenterState';
 import IcExclamationmarkCircle28 from '../../../../icons/components/IcExclamationmarkCircle28';
 import { useBrowserCatalog } from '../../../../state/multichain/useBrowserCatalog';
+import { FLAGGED_FEATURE, useIsFeatureEnabled } from '../../../../state/tonendpoint';
+import { Navigate } from '../../../../components/shared/Navigate';
 import { BackButton } from '../../../../primitives/BackButton';
 import { MultichainChainChips } from '../MultichainChainChips';
 import { MultichainMobileTabBar } from '../MultichainMobileTabBar';
@@ -32,6 +34,14 @@ import { useOpenBrowserApp, useOpenBrowserDapp } from './browser-utils';
  * this category's matches.
  */
 export const BrowserCategoryPage: FC<{ compact?: boolean }> = ({ compact = false }) => {
+    const dappsEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.DAPPS_LIST);
+    if (!dappsEnabled) {
+        return <Navigate to={MultichainRoute.home} />;
+    }
+    return <BrowserCategoryContent compact={compact} />;
+};
+
+const BrowserCategoryContent: FC<{ compact: boolean }> = ({ compact }) => {
     const { t } = useTranslation();
     const openApp = useOpenBrowserApp();
     const openDapp = useOpenBrowserDapp();

@@ -64,8 +64,11 @@ export const MultichainAssetPage: FC<{ assetId: string; compact?: boolean }> = (
     const canSwap =
         swapsEnabled &&
         (detailsLoading || (details?.capabilities?.capabilities.includes('swap') ?? false));
-    const canCashBuy = details?.capabilities?.capabilities.includes('onramp') ?? false;
-    const canCashSell = details?.capabilities?.capabilities.includes('offramp') ?? false;
+    const onrampEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.ONRAMP);
+    const canCashBuy =
+        onrampEnabled && (details?.capabilities?.capabilities.includes('onramp') ?? false);
+    const canCashSell =
+        onrampEnabled && (details?.capabilities?.capabilities.includes('offramp') ?? false);
     const perpsEnabled = useIsPerpsEnabled();
     const signedPerpSymbols = usePerpsSignedSymbols();
     const perpMarket = perpsEnabled

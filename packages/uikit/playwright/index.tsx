@@ -17,7 +17,8 @@ import { Network } from '@tonkeeper/core/dist/entries/network';
 import type { ChainId } from '@tonkeeper/core/dist/chains/types';
 import {
     defaultTonendpointConfig,
-    Tonendpoint
+    Tonendpoint,
+    TonendpointConfig
 } from '@tonkeeper/core/dist/tonkeeperApi/tonendpoint';
 import resources from '../../locales/dist/i18n/default.json';
 import tonkeeperEnSource from '../../locales/src/tonkeeper/en.json';
@@ -60,6 +61,8 @@ export type HooksConfig = {
      * set it (and answer the socket with `mockHermes`).
      */
     deviceSession?: boolean;
+    /** Boot config flags that differ from the defaults, e.g. `{ disable_swap: true }`. */
+    flags?: Partial<TonendpointConfig['flags']>;
 };
 
 const CT_ACCESS_TOKEN = 'ct-access-token';
@@ -215,6 +218,15 @@ beforeMount<HooksConfig>(async ({ App, hooksConfig }) => {
     if (hooksConfig?.deviceSession) {
         setMultichainAuthSession(stubDeviceSession);
     }
+    const appContext: IAppContext = hooksConfig?.flags
+        ? {
+              ...testAppContext,
+              mainnetConfig: {
+                  ...testTonendpointConfig,
+                  flags: { ...testTonendpointConfig.flags, ...hooksConfig.flags }
+              }
+          }
+        : testAppContext;
     const testTranslationContext = {
         t: translate,
         i18n: {
@@ -330,7 +342,7 @@ beforeMount<HooksConfig>(async ({ App, hooksConfig }) => {
     return (
         <TranslationContext.Provider value={testTranslationContext}>
             <AppSdkContext.Provider value={sdk}>
-                <AppContext.Provider value={testAppContext}>
+                <AppContext.Provider value={appContext}>
                     <QueryClientProvider client={queryClient}>
                         <ThemeProvider theme={themeForMode(mode)}>
                             <GlobalStyle />

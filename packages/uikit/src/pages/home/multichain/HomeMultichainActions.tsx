@@ -17,6 +17,7 @@ import {
     MULTICHAIN_ACTION_SWAP,
     MultichainRoute
 } from '../../../libs/routes';
+import { FLAGGED_FEATURE, useIsFeatureEnabled } from '../../../state/tonendpoint';
 import { SendIcon, ReceiveIcon } from '../../../components/home/HomeIcons';
 import IcSwapHorizontalOutline28 from '../../../icons/components/IcSwapHorizontalOutline28';
 import IcStakingOutline28 from '../../../icons/components/IcStakingOutline28';
@@ -77,6 +78,9 @@ export const HomeMultichainActions: FC<{ compact?: boolean }> = ({ compact = fal
     const { t } = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
+    const swapsEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.SWAPS);
+    const stakingEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.STAKING);
+    const onrampEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.ONRAMP);
     const [swapOpen, setSwapOpen] = useState(false);
     const [stakeOpen, setStakeOpen] = useState(false);
     const [stakeFrom, setStakeFrom] = useState<StakingSource>('wallet');
@@ -109,19 +113,22 @@ export const HomeMultichainActions: FC<{ compact?: boolean }> = ({ compact = fal
         } else if (action === MULTICHAIN_ACTION_RECEIVE) {
             openRamp({ entry: 'receive', from: 'deep_link' });
         } else if (action === MULTICHAIN_ACTION_SWAP) {
-            setSwapOpen(true);
+            setSwapOpen(swapsEnabled);
         } else if (action === MULTICHAIN_ACTION_STAKE) {
             setStakeFrom('deeplink');
-            setStakeOpen(true);
+            setStakeOpen(stakingEnabled);
         } else {
             return;
         }
         navigate(MultichainRoute.home, { replace: true });
-    }, [location.search, navigate, openRamp]);
+    }, [location.search, navigate, openRamp, swapsEnabled, stakingEnabled]);
 
     const onSend = () => setSendOpen(true);
 
     const onAddFunds = () => openRamp({ entry: 'add_funds', from: 'wallet_screen' });
+
+    // With buying off the flow opens on Receive.
+    const addFundsLabel = onrampEnabled ? t('wallet_add_funds') : t('wallet_receive');
 
     const onSwap = () => setSwapOpen(true);
 
@@ -141,40 +148,44 @@ export const HomeMultichainActions: FC<{ compact?: boolean }> = ({ compact = fal
                     />
                     <ActionCardButton
                         icon={<ReceiveIcon />}
-                        label={t('wallet_add_funds')}
+                        label={addFundsLabel}
                         onClick={onAddFunds}
                     />
-                    <ActionCardButton
-                        icon={<IcSwapHorizontalOutline28 className="h-7 w-7" />}
-                        label={t('swap_title')}
-                        onClick={onSwap}
-                    />
-                    <ActionCardButton
-                        icon={<IcStakingOutline28 className="h-7 w-7" />}
-                        label={t('staking_action_stake')}
-                        onClick={onStake}
-                    />
+                    {swapsEnabled && (
+                        <ActionCardButton
+                            icon={<IcSwapHorizontalOutline28 className="h-7 w-7" />}
+                            label={t('swap_title')}
+                            onClick={onSwap}
+                        />
+                    )}
+                    {stakingEnabled && (
+                        <ActionCardButton
+                            icon={<IcStakingOutline28 className="h-7 w-7" />}
+                            label={t('staking_action_stake')}
+                            onClick={onStake}
+                        />
+                    )}
                 </div>
             ) : (
-                // The four buttons sit edge to edge — the row's rhythm is the
+                // The buttons sit edge to edge — the row's rhythm is the
                 // buttons' own 76px width, not a gap between them.
                 <div className="flex items-center justify-center pb-4">
                     <IconButton icon={<SendIcon />} label={t('wallet_send')} onClick={onSend} />
-                    <IconButton
-                        icon={<ReceiveIcon />}
-                        label={t('wallet_add_funds')}
-                        onClick={onAddFunds}
-                    />
-                    <IconButton
-                        icon={<IcSwapHorizontalOutline28 className="h-7 w-7" />}
-                        label={t('swap_title')}
-                        onClick={onSwap}
-                    />
-                    <IconButton
-                        icon={<IcStakingOutline28 className="h-7 w-7" />}
-                        label={t('staking_action_stake')}
-                        onClick={onStake}
-                    />
+                    <IconButton icon={<ReceiveIcon />} label={addFundsLabel} onClick={onAddFunds} />
+                    {swapsEnabled && (
+                        <IconButton
+                            icon={<IcSwapHorizontalOutline28 className="h-7 w-7" />}
+                            label={t('swap_title')}
+                            onClick={onSwap}
+                        />
+                    )}
+                    {stakingEnabled && (
+                        <IconButton
+                            icon={<IcStakingOutline28 className="h-7 w-7" />}
+                            label={t('staking_action_stake')}
+                            onClick={onStake}
+                        />
+                    )}
                 </div>
             )}
             <MultichainSendFlow

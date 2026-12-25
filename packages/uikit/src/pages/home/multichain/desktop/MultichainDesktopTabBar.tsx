@@ -6,6 +6,7 @@ import { useNavigate } from '../../../../hooks/router/useNavigate';
 import { useTranslation } from '../../../../hooks/translation';
 import { useTradeAnalytics } from '../../../../hooks/analytics/trade';
 import { MultichainRoute } from '../../../../libs/routes';
+import { FLAGGED_FEATURE, useIsFeatureEnabled } from '../../../../state/tonendpoint';
 import { useBrowserSectionLabel } from '../browser/browser-utils';
 import IcWallet28 from '../../../../icons/components/IcWallet28';
 import IcTrade28 from '../../../../icons/components/IcTrade28';
@@ -57,6 +58,7 @@ export const MultichainDesktopTabBar: FC = () => {
     const onBrowser = pathname.startsWith(MultichainRoute.browser);
     const onSettings = pathname.startsWith(MultichainRoute.settings);
     const browserTabLabel = useBrowserSectionLabel();
+    const dappsEnabled = useIsFeatureEnabled(FLAGGED_FEATURE.DAPPS_LIST);
 
     return (
         <div className="relative z-10 -mt-9 shrink-0 px-4">
@@ -76,12 +78,14 @@ export const MultichainDesktopTabBar: FC = () => {
                         navigate(MultichainRoute.trade);
                     }}
                 />
-                <Tab
-                    icon={<IcExplore28 />}
-                    label={browserTabLabel}
-                    active={onBrowser}
-                    onClick={() => navigate(MultichainRoute.browser)}
-                />
+                {dappsEnabled && (
+                    <Tab
+                        icon={<IcExplore28 />}
+                        label={browserTabLabel}
+                        active={onBrowser}
+                        onClick={() => navigate(MultichainRoute.browser)}
+                    />
+                )}
                 <Tab
                     icon={<IcClock28 />}
                     label={t('page_header_history')}
