@@ -46,7 +46,8 @@ const setWindowsAutostart = (enabled: boolean) => {
     app.setLoginItemSettings({
         openAtLogin: enabled,
         path: updateExe,
-        args: ['--processStart', `"${exeName}"`, '--process-start-args', `"${HIDDEN_ARG}"`]
+        // Electron quotes the arguments itself: quotes added here reach Update.exe as part of the name.
+        args: ['--processStart', exeName, '--process-start-args', HIDDEN_ARG]
     });
 };
 

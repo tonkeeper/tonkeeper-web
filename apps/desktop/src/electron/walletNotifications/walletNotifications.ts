@@ -249,7 +249,11 @@ class WalletNotifications {
                 deeplink: push.deeplink
             });
         });
-        notification.on('close', forget);
+        notification.on('close', () => {
+            // Windows also reports a close when the notification moves to its list, where it can
+            // still be clicked.
+            if (process.platform !== 'win32') forget();
+        });
         notification.on('failed', (_, error) => log.warn('wallet push notification failed', error));
         if (this.shown.size >= MAX_HELD_NOTIFICATIONS) {
             this.shown.delete(this.shown.values().next().value);
