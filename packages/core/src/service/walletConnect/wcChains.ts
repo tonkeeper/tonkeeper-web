@@ -1,3 +1,4 @@
+import { decodeBitcoinAddress, BITCOIN_MAINNET } from './wcBitcoinRequest';
 import { AccountMultichain } from '../../entries/account';
 import { orderMultichainChains } from '../../chains/multichain-chain-order';
 import { ChainKitNetwork } from '../chainkit/chainKitClient';
@@ -14,9 +15,10 @@ import {
  * instead, and BTC has no dApp ecosystem — matching the native apps'
  * WalletConnect chain set exactly.
  */
-export type WalletConnectNetwork = Exclude<ChainKitNetwork, 'ton' | 'btc'>;
+export type WalletConnectNetwork = Exclude<ChainKitNetwork, 'ton'>;
 
 const CAIP_CHAIN: Record<WalletConnectNetwork, string> = {
+    btc: BITCOIN_MAINNET,
     eth: 'eip155:1',
     base: 'eip155:8453',
     arb: 'eip155:42161',
@@ -116,6 +118,22 @@ export const buildSupportedNamespaces = (
             events: [...WC_SOLANA_EVENTS],
             accounts: chains.map(chain => `${chain}:${solWallet.rawAddress}`)
         };
+    }
+
+    const btcWallet = account.getWalletByChain('btc');
+    if (btcWallet && 'chain' in btcWallet && btcWallet.chain === 'btc'
+        && btcWallet.derivationPath === "m/84'/0'/0'/0/0") {
+        try {
+            decodeBitcoinAddress(btcWallet.rawAddress);
+            namespaces.bip122 = {
+                chains: [BITCOIN_MAINNET],
+                methods: ['signMessage'],
+                events: [],
+                accounts: [`${BITCOIN_MAINNET}:${btcWallet.rawAddress}`]
+            };
+        } catch {
+            // Unsupported Bitcoin address: do not advertise signing.
+        }
     }
 
     return namespaces;

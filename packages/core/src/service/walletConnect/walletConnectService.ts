@@ -138,6 +138,16 @@ export class WalletConnectService {
             void this.respondError(event.topic, event.id, DECODE_ERROR_SDK_KEY[decoded.error]);
             return;
         }
+        if (decoded.payload.kind === 'bitcoin_signMessage') {
+            const session = this.getActiveSessions()[event.topic];
+            if (!session ||
+                !session.namespaces.bip122?.methods.includes('signMessage') ||
+                !sessionAddressesOn(session.namespaces, 'btc').includes(decoded.payload.address)) {
+                void this.respondError(event.topic, event.id, 'UNAUTHORIZED_METHOD');
+                return;
+            }
+        }
+
         this.pendingRequests = [...this.pendingRequests, decoded.payload];
         this.requestsChanged$.next();
     }

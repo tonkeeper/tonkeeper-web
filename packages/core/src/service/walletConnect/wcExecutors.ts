@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { Account, ChainMediator, CryptoWallet, Fee, Transaction } from '@tonkeeper/chainkit';
-import { Wallet, getBytes, isHexString } from 'ethers';
+import { Wallet, getBytes, isHexString, hexlify } from 'ethers';
+import { decodeBitcoinAddress, BITCOIN_MAINNET } from './wcBitcoinRequest';
+import { signBitcoinSimpleWitness } from './wcBitcoinProof';
 
 import { IAppSdk } from '../../AppSdk';
 import { chainkit, loadChainkit, loadChainkitWallet } from '../../chains/chainkitLoader';
@@ -398,6 +400,28 @@ export const executeWalletConnectRequestWithMnemonic = async (
 ): Promise<unknown> => {
     await assertRequestAddressedTo(mnemonic, request);
     switch (request.kind) {
+        case 'bitcoin_signMessage': {
+            if (request.network !== 'btc' ||
+                request.caipChain !== BITCOIN_MAINNET) {
+                throw new Error('Unsupported Bitcoin network');
+            }
+
+            const publicKeyHash = decodeBitcoinAddress(request.address);
+            const key = getBytes(await getChainPrivateKeyHex(mnemonic, 'btc'));
+
+            try {
+                const witness = signBitcoinSimpleWitness(
+                    request.message, publicKeyHash, key
+                );
+
+                return {
+                    address: request.address,
+                    signature: hexlify(witness).slice(2)
+                };
+            } finally {
+                key.fill(0);
+            }
+        }
         case 'personal_sign': {
             const privateKey = await getChainPrivateKeyHex(mnemonic, request.network);
             return new Wallet(privateKey).signMessage(personalMessageBytes(request.message));

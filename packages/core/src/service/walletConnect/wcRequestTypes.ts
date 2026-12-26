@@ -1,3 +1,4 @@
+import { decodeBitcoinMessageRequest } from './wcBitcoinRequest';
 import { inspectTronTransaction } from '../tron-blockchain/tron-transaction';
 import { WalletConnectNetwork, networkOfCaipChain } from './wcChains';
 import { solanaMessageText } from './wcRequestSummary';
@@ -50,6 +51,7 @@ export type WalletConnectRequestPayload = WalletConnectRequestBase &
         | { kind: 'eth_sendTransaction'; transaction: WalletConnectEvmTransaction }
         | { kind: 'tron_signMessage'; message: string }
         | { kind: 'tron_signTransaction'; transaction: Record<string, unknown> }
+        | { kind: 'bitcoin_signMessage'; message: string }
         | { kind: 'solana_signMessage'; message: string }
         | { kind: 'solana_signTransaction'; transaction: string }
         | { kind: 'solana_signAndSendTransaction'; transaction: string }
@@ -178,6 +180,27 @@ export const decodeSessionRequest = (
     };
 
     const { method, params } = event.params.request;
+
+    if (network === 'btc') {
+        if (method !== 'signMessage') {
+            return { ok: false, error: 'unsupported_method' };
+        }
+
+        try {
+            const { address, message } = decodeBitcoinMessageRequest(params);
+            return {
+                ok: true,
+                payload: {
+                    ...base,
+                    kind: 'bitcoin_signMessage',
+                    address,
+                    message
+                }
+            };
+        } catch {
+            return { ok: false, error: 'invalid_params' };
+        }
+    }
     if (method.startsWith('solana_') !== (network === 'sol')) {
         return { ok: false, error: 'unsupported_method' };
     }
