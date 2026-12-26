@@ -26,6 +26,7 @@ import { InterceptTonLinkNotification } from './InterceptTonLinkNotification';
 import { TonLinkOpenTarget } from '../libs/tonTransferLink';
 import { EvmConnectNotification } from './connect/EvmConnectNotification';
 import { EvmSignNotification } from './connect/EvmSignNotification';
+import { BitcoinSignNotification } from './connect/BitcoinSignNotification';
 import { useEnsureChainKitReady } from '@tonkeeper/uikit/dist/hooks/useEnsureChainKitReady';
 import { useGlobalPreferences } from '@tonkeeper/uikit/dist/state/global-preferences';
 import { useSubjectValue } from '@tonkeeper/uikit/dist/libs/useAtom';
@@ -194,6 +195,19 @@ export const Notifications = () => {
                     closeRequest(data.id);
                 }}
             />
+            {data?.kind === 'bitcoinProofRequest' && (
+                <BitcoinSignNotification key={data.id} id={data.id} origin={data.origin} data={data.data}
+                    onSending={() => { sendState.current = { id: data.id, state: 'sending' }; }}
+                    onResult={payload => {
+                        sendBackground.message('approveRequest', { id: data.id, payload });
+                        closeRequest(data.id);
+                    }}
+                    onReject={() => {
+                        sendBackground.message('rejectRequest', data.id);
+                        closeRequest(data.id);
+                    }}
+                />
+            )}
             <EvmConnectNotification
                 origin={data?.kind === 'evmConnectRequest' ? data.origin : undefined}
                 chainId={data?.kind === 'evmConnectRequest' ? data.data.chainId : null}

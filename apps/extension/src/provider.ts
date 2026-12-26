@@ -3,6 +3,7 @@ import { TonApi } from './provider/tonapi';
 import { ExtensionTonConnectInjectedBridge } from './provider/tonconnect';
 import { TonLinksInterceptor } from './provider/links-interceptor';
 import { TonkeeperEvmProvider, announceEvmProvider } from './provider/evm';
+import { KeeperBitcoinProvider } from './provider/bitcoin';
 
 // Keeper mark shown in EVM dApp wallet pickers. EIP-6963 requires a data
 // URI — page context can't read packaged extension resources — so the mark
@@ -24,6 +25,9 @@ window.tonkeeper = {
     tonconnect
 };
 window.tonapi = tonapi;
+
+// Dedicated Bitcoin message-proof API; do not replace other injected wallets.
+Object.assign(window.tonkeeper, { bitcoin: new KeeperBitcoinProvider(provider) });
 
 // Injected EVM surface for multichain accounts. Reuses the TON transport
 // (page→content→background); announced via EIP-6963 so it coexists with

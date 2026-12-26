@@ -68,7 +68,7 @@ export const useWalletConnectRequestAccount = (
         const byMeta = meta && multichain.find(a => a.id === meta.accountId);
         if (byMeta) return byMeta;
         const chain =
-            request.network === 'tron' || request.network === 'sol' ? request.network : 'evm';
+            request.network === 'btc' || request.network === 'tron' || request.network === 'sol' ? request.network : 'evm';
         // Solana requests may leave out the signer; the session then names it.
         const session = walletConnectService.getActiveSessions()[request.topic];
         const address =

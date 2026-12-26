@@ -38,6 +38,7 @@ import { isNativeRow, networkIcon, networkLabel, parseAssetIdHead } from '../mul
  * carries the backend's symbol and decimals, has loaded.
  */
 const FALLBACK_NATIVE_COIN: Record<WalletConnectNetwork, { symbol: string; decimals: number }> = {
+    btc: { symbol: 'BTC', decimals: 8 },
     eth: { symbol: 'ETH', decimals: 18 },
     base: { symbol: 'ETH', decimals: 18 },
     arb: { symbol: 'ETH', decimals: 18 },
@@ -88,7 +89,7 @@ const sessionAddressOf = (
     account: AccountMultichain,
     request: WalletConnectRequestPayload
 ): string => {
-    const chain = request.network === 'tron' || request.network === 'sol' ? request.network : 'evm';
+    const chain = request.network === 'btc' || request.network === 'tron' || request.network === 'sol' ? request.network : 'evm';
     const wallet = account.getWalletByChain(chain);
     return wallet && 'rawAddress' in wallet ? wallet.rawAddress : '';
 };
@@ -106,6 +107,7 @@ const headlineKey = (
         case 'personal_sign':
         case 'eth_signTypedData_v4':
         case 'tron_signMessage':
+        case 'bitcoin_signMessage':
         case 'solana_signMessage':
             return 'connect_confirm_sign_message';
         case 'eth_sendTransaction':
@@ -126,6 +128,7 @@ const messageText = (request: WalletConnectRequestPayload): string | undefined =
     switch (request.kind) {
         case 'personal_sign':
             return personalSignText(request.message);
+        case 'bitcoin_signMessage':
         case 'tron_signMessage':
             return request.message;
         case 'solana_signMessage':
@@ -144,6 +147,7 @@ const messageText = (request: WalletConnectRequestPayload): string | undefined =
 const rawDetails = (request: WalletConnectRequestPayload): string => {
     switch (request.kind) {
         case 'personal_sign':
+        case 'bitcoin_signMessage':
         case 'tron_signMessage':
         case 'solana_signMessage':
             return request.message;
@@ -513,6 +517,8 @@ export const DappRequestDetails: FC<{
                 return t('connect_request_tron_message');
             case 'tron_signTransaction':
                 return t('connect_request_tron_transaction');
+            case 'bitcoin_signMessage':
+                return 'Bitcoin BIP-322 message';
             case 'solana_signMessage':
                 return t('connect_request_solana_message');
             case 'solana_signTransaction':

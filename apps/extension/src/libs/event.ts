@@ -26,7 +26,7 @@ export type NotificationFields<Kind extends string, Value> = {
     logo?: string;
     origin: string;
     data: Value;
-} & (Kind extends 'tonConnectRequest' | 'tonLinkIntercept' | 'evmConnectRequest' | 'evmSignRequest'
+} & (Kind extends 'tonConnectRequest' | 'tonLinkIntercept' | 'evmConnectRequest' | 'evmSignRequest' | 'bitcoinProofRequest'
     ? unknown
     : {
           manifest: DAppManifest;
@@ -49,13 +49,19 @@ export interface EvmSignRequestData {
     accountId: AccountId;
 }
 
+export type BitcoinProofRequestData =
+    | { action: 'connect' }
+    | { action: 'sign'; accountId: AccountId; address: string;
+          payload: { address: string; message: string; protocol: 'bip322' } };
+
 export type NotificationData =
     | NotificationFields<'tonConnectRequest', ConnectRequest>
     | NotificationFields<'tonConnectSend', TonConnectTransactionPayload>
     | NotificationFields<'tonConnectSign', SignDataRequestPayload>
     | NotificationFields<'tonLinkIntercept', { url: string }>
     | NotificationFields<'evmConnectRequest', EvmConnectRequestData>
-    | NotificationFields<'evmSignRequest', EvmSignRequestData>;
+    | NotificationFields<'evmSignRequest', EvmSignRequestData>
+    | NotificationFields<'bitcoinProofRequest', BitcoinProofRequestData>;
 
 export interface PupUpEvents {
     approveRequest: PayloadRequest;

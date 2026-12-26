@@ -26,6 +26,7 @@ import {
 import { createTonapiRequest } from './backgroundTonapiService';
 import { processInterceptTonLink } from './backgroundTonLinkService';
 import { evmNotifyDisconnected, handleEvmRequest, isEvmMethod } from './dApp/evmService';
+import { handleBitcoinRequest, revokeBitcoinConnection } from './dApp/bitcoinService';
 
 const contentScriptPorts = new Set<browser.Runtime.Port>();
 
@@ -71,7 +72,7 @@ export const handleDAppConnection = (port: browser.Runtime.Port) => {
             return;
         }
 
-        const [result, error] = await handleDAppMessage(msg.message)
+        const [result, error] = await handleDAppMessage(msg.message, port)
             .then(r => [r, undefined] as const)
             .catch((e: TonConnectError) => [undefined, e] as const);
 
@@ -82,6 +83,7 @@ export const handleDAppConnection = (port: browser.Runtime.Port) => {
         }
     });
     port.onDisconnect.addListener(async p => {
+        revokeBitcoinConnection(p);
         if (p.sender?.url) {
             const dappIsConnected = await isDappConnectedToExtension(new URL(p.sender.url).origin);
             if (dappIsConnected) {
@@ -92,7 +94,11 @@ export const handleDAppConnection = (port: browser.Runtime.Port) => {
     });
 };
 
-const handleDAppMessage = async (message: DAppMessage): Promise<unknown> => {
+const handleDAppMessage = async (message: DAppMessage, port: browser.Runtime.Port): Promise<unknown> => {
+    // Bitcoin accepts only the browser-stamped top-frame origin, never a decoded or supplied alias.
+    if (message.method === 'bitcoin_connect' || message.method === 'bitcoin_signMessage') {
+        return handleBitcoinRequest(port, message.origin, message.method, message.params);
+    }
     const origin = decodeURIComponent(message.origin);
 
     switch (message.method) {
