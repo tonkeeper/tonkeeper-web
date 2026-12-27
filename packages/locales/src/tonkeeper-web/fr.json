@@ -1176,6 +1176,7 @@
     "multichain_swap_insufficient_fee_token": "Pas assez de %{symbol} pour payer les frais de réseau",
     "multichain_swap_no_matching_assets": "Vous n'avez aucun actif correspondant à échanger",
     "multichain_swap_no_route": "Cette paire n'est pas disponible pour les échanges",
+    "multichain_swap_bitpont_review": "Voir les frais sur Bitpont (site externe)",
     "multichain_swap_no_quote": "Aucune cotation",
     "multichain_swap_ton_max_unavailable": "Veuillez saisir un montant supérieur à %{amount} %{symbol}",
     "multichain_swap_minimum_amount": "Minimum %{amount}",

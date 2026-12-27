@@ -1214,6 +1214,7 @@
     "send_link_asset_not_found": "Bu token hamyoningizda yo'q. Nima yuborishni tanlang.",
     "multichain_swap_no_matching_assets": "Almashuv uchun mos aktivlaringiz yo‘q",
     "multichain_swap_no_route": "Bu juftlik svoplar uchun mavjud emas",
+    "multichain_swap_bitpont_review": "Bitpont saytida komissiyalarni tekshirish (tashqi sayt)",
     "multichain_swap_no_quote": "Kotirovka yo‘q",
     "multichain_swap_ton_max_unavailable": "%{amount} %{symbol} dan katta summa kiriting",
     "multichain_swap_minimum_amount": "Minimal %{amount}",

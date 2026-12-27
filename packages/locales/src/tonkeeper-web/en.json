@@ -1253,6 +1253,7 @@
     "multichain_swap_insufficient_fee_token": "Insufficient %{symbol} to pay the network fee",
     "multichain_swap_no_matching_assets": "You have no matching assets to swap",
     "multichain_swap_no_route": "This pair isn't available for swaps",
+    "multichain_swap_bitpont_review": "Check fees on Bitpont (external site)",
     "multichain_swap_no_quote": "No quote",
     "multichain_swap_ton_max_unavailable": "Please enter amount greater than %{amount} %{symbol}",
     "multichain_swap_minimum_amount": "Minimum %{amount}",

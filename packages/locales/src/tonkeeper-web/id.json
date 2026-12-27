@@ -1209,6 +1209,7 @@
     "send_link_asset_not_found": "Token itu tidak ada di dompet Anda. Pilih apa yang ingin dikirim.",
     "multichain_swap_no_matching_assets": "Anda tidak memiliki aset yang cocok untuk di-swap",
     "multichain_swap_no_route": "Pasangan ini tidak tersedia untuk swap",
+    "multichain_swap_bitpont_review": "Periksa biaya di Bitpont (situs eksternal)",
     "multichain_swap_no_quote": "Tidak ada kuotasi",
     "multichain_swap_ton_max_unavailable": "Masukkan jumlah lebih dari %{amount} %{symbol}",
     "multichain_swap_minimum_amount": "Minimal %{amount}",

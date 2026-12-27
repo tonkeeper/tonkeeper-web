@@ -25,6 +25,7 @@ import type {
     CrossSwapQuotedRoute
 } from '@tonkeeper/core/dist/swapsApi';
 import { BRAND_CONFIG } from '@tonkeeper/core/dist/config/brand';
+import { bitpontReviewUrl } from '@tonkeeper/core/dist/swapsApi/bitpont';
 import type { MultichainWalletAsset } from '@tonkeeper/core/dist/service/multichainWalletService';
 import { FiatCurrencies } from '@tonkeeper/core/dist/entries/fiat';
 import { networksOfChains } from '@tonkeeper/core/dist/chains/multichain-chain-order';
@@ -53,6 +54,7 @@ import { isUserCancellation } from '@tonkeeper/core/dist/errors/UserCancelledErr
 import { isBroadcastOutcomeUnknown } from '@tonkeeper/core/dist/utils/broadcastOutcome';
 
 import { Translation, useTranslation } from '../../../../hooks/translation';
+import { useAppSdk } from '../../../../hooks/appSdk';
 import {
     toAnalyticsFeeAsset,
     useTrackTransactionSent
@@ -925,6 +927,7 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     initialDirection
 }) => {
     const { t } = useTranslation();
+    const sdk = useAppSdk();
     const { fiat } = useAppContext();
     const toast = useToast();
     // The opener may build the id on the client with a checksummed or
@@ -2347,6 +2350,25 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
     );
 
     const sendFailed = swapRequested && confirmFailed;
+    const reviewUrl =
+        screen === 'form' &&
+        !confirming &&
+        !sending &&
+        !swapFinal &&
+        !insufficient &&
+        !belowMinimum &&
+        !outputMode &&
+        emptyQuote &&
+        !quote.isPreviousData &&
+        source &&
+        destination &&
+        isPairAllowed(source, destination)
+            ? bitpontReviewUrl(
+                  canonicalAssetId(source.assetId),
+                  canonicalAssetId(destination.assetId),
+                  quote.data
+              )
+            : undefined;
     const pricingRow = (
         <div className="flex min-h-9 flex-col items-center justify-center gap-0.5 text-body2 text-textSecondary">
             {!online ? (
@@ -2364,10 +2386,21 @@ export const MultichainSwapFlow: FC<MultichainSwapFlowProps> = ({
             ) : !hasAmount && marketRate ? (
                 <span>{marketRate}</span>
             ) : quoteUnavailable && hasAmount ? (
-                <span className="flex items-center gap-1.5 text-center text-accentRed">
-                    <IcExclamationmarkCircle16 className="size-4 shrink-0" />
-                    {quoteUnavailableMessage}
-                </span>
+                <>
+                    <span className="flex items-center gap-1.5 text-center text-accentRed">
+                        <IcExclamationmarkCircle16 className="size-4 shrink-0" />
+                        {quoteUnavailableMessage}
+                    </span>
+                    {reviewUrl && (
+                        <button
+                            type="button"
+                            onClick={() => void sdk.openPage(reviewUrl)}
+                            className="cursor-pointer py-2 text-center text-accentBlue hover:opacity-80"
+                        >
+                            {t('multichain_swap_bitpont_review')}
+                        </button>
+                    )}
+                </>
             ) : sendFailed || swapFinal ? (
                 <span className="text-center text-accentRed">
                     {quoteRefreshFailed && !sendError

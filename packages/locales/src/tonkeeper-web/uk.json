@@ -1213,6 +1213,7 @@
     "send_link_asset_not_found": "Цього токена немає у вашому гаманці. Виберіть, що надіслати.",
     "multichain_swap_no_matching_assets": "У вас немає відповідних активів для обміну",
     "multichain_swap_no_route": "Ця пара недоступна для обміну",
+    "multichain_swap_bitpont_review": "Переглянути комісії на Bitpont (зовнішній сайт)",
     "multichain_swap_no_quote": "Немає котирування",
     "multichain_swap_ton_max_unavailable": "Введіть суму більше %{amount} %{symbol}",
     "multichain_swap_minimum_amount": "Мінімум %{amount}",
