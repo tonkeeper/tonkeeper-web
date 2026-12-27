@@ -1278,6 +1278,7 @@
     "send_link_asset_not_found": "Этого токена нет в вашем кошельке. Выберите, что отправить.",
     "multichain_swap_no_matching_assets": "У вас нет подходящих активов для обмена",
     "multichain_swap_no_route": "Эта пара недоступна для обмена",
+    "multichain_swap_bitpont_review": "Посмотреть комиссии на Bitpont (внешний сайт)",
     "multichain_swap_no_quote": "Нет котировки",
     "multichain_swap_ton_max_unavailable": "Введите сумму больше %{amount} %{symbol}",
     "multichain_swap_minimum_amount": "Минимум %{amount}",

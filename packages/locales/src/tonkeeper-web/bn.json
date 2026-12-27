@@ -1184,6 +1184,7 @@
     "multichain_swap_insufficient_fee_token": "নেটওয়ার্ক ফি দেওয়ার জন্য যথেষ্ট %{symbol} নেই",
     "multichain_swap_no_matching_assets": "সোয়াপ করার জন্য আপনার কোনো মিলে যাওয়া অ্যাসেট নেই",
     "multichain_swap_no_route": "এই পেয়ার সোয়াপের জন্য উপলব্ধ নয়",
+    "multichain_swap_bitpont_review": "Bitpont-এ ফি দেখুন (বাহ্যিক সাইট)",
     "multichain_swap_no_quote": "কোনো কোটেশন নেই",
     "multichain_swap_ton_max_unavailable": "অনুগ্রহ করে %{amount} %{symbol}-এর বেশি পরিমাণ লিখুন",
     "multichain_swap_minimum_amount": "সর্বনিম্ন %{amount}",

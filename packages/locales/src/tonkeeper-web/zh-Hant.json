@@ -1200,6 +1200,7 @@
     "multichain_swap_insufficient_fee_token": "沒有足夠的 %{symbol} 支付網路手續費",
     "multichain_swap_no_matching_assets": "您沒有可兌換的相符資產",
     "multichain_swap_no_route": "該交易對暫不支援兌換",
+    "multichain_swap_bitpont_review": "在 Bitpont 查看費用（外部網站）",
     "multichain_swap_no_quote": "無報價",
     "multichain_swap_ton_max_unavailable": "請輸入大於 %{amount} %{symbol} 的金額",
     "multichain_swap_minimum_amount": "最低 %{amount}",

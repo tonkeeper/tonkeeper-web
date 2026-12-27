@@ -1184,6 +1184,7 @@
     "multichain_swap_insufficient_fee_token": "नेटवर्क शुल्क चुकाने के लिए पर्याप्त %{symbol} नहीं है",
     "multichain_swap_no_matching_assets": "आपके पास स्वैप करने के लिए कोई मेल खाता एसेट नहीं है",
     "multichain_swap_no_route": "यह पेयर स्वैप के लिए उपलब्ध नहीं है",
+    "multichain_swap_bitpont_review": "Bitpont पर शुल्क देखें (बाहरी साइट)",
     "multichain_swap_no_quote": "कोई कोटेशन नहीं",
     "multichain_swap_ton_max_unavailable": "कृपया %{amount} %{symbol} से अधिक राशि दर्ज करें",
     "multichain_swap_minimum_amount": "न्यूनतम %{amount}",

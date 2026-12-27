@@ -1176,6 +1176,7 @@
     "multichain_swap_insufficient_fee_token": "ਨੈੱਟਵਰਕ ਫ਼ੀਸ ਦੇਣ ਲਈ ਕਾਫ਼ੀ %{symbol} ਨਹੀਂ ਹੈ",
     "multichain_swap_no_matching_assets": "ਤੁਹਾਡੇ ਕੋਲ ਸਵੈਪ ਕਰਨ ਲਈ ਕੋਈ ਮੇਲ ਖਾਂਦੀ ਸੰਪਤੀ ਨਹੀਂ ਹੈ",
     "multichain_swap_no_route": "ਇਹ ਜੋੜਾ ਸਵੈਪ ਲਈ ਉਪਲਬਧ ਨਹੀਂ ਹੈ",
+    "multichain_swap_bitpont_review": "Bitpont ’ਤੇ ਫ਼ੀਸਾਂ ਦੇਖੋ (ਬਾਹਰੀ ਸਾਈਟ)",
     "multichain_swap_no_quote": "ਕੋਈ ਕੋਟੇਸ਼ਨ ਨਹੀਂ",
     "multichain_swap_ton_max_unavailable": "ਕਿਰਪਾ ਕਰਕੇ %{amount} %{symbol} ਤੋਂ ਵੱਧ ਰਕਮ ਦਰਜ ਕਰੋ",
     "multichain_swap_minimum_amount": "ਘੱਟੋ-ਘੱਟ %{amount}",

@@ -1214,6 +1214,7 @@
     "send_link_asset_not_found": "Този токен не е в портфейла ви. Изберете какво да изпратите.",
     "multichain_swap_no_matching_assets": "Нямате съответстващи активи за суап",
     "multichain_swap_no_route": "Тази двойка не е налична за суап",
+    "multichain_swap_bitpont_review": "Провери таксите в Bitpont (външен сайт)",
     "multichain_swap_no_quote": "Няма котировка",
     "multichain_swap_ton_max_unavailable": "Моля, въведете сума над %{amount} %{symbol}",
     "multichain_swap_minimum_amount": "Минимум %{amount}",

@@ -1222,6 +1222,7 @@
     "send_link_asset_not_found": "Dieser Token ist nicht in deiner Brieftasche. Wähle aus, was du senden möchtest.",
     "multichain_swap_no_matching_assets": "Du hast keine passenden Assets zum Swappen",
     "multichain_swap_no_route": "Dieses Paar ist nicht für Swaps verfügbar",
+    "multichain_swap_bitpont_review": "Gebühren auf Bitpont prüfen (externe Seite)",
     "multichain_swap_no_quote": "Kein Angebot",
     "multichain_swap_ton_max_unavailable": "Bitte geben Sie einen Betrag über %{amount} %{symbol} ein",
     "multichain_swap_minimum_amount": "Mindestens %{amount}",

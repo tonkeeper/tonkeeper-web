@@ -1209,6 +1209,7 @@
     "send_link_asset_not_found": "این توکن در کیف پول شما نیست. انتخاب کنید چه چیزی بفرستید.",
     "multichain_swap_no_matching_assets": "دارایی منطبقی برای تبدیل ندارید",
     "multichain_swap_no_route": "این جفت برای تبدیل در دسترس نیست",
+    "multichain_swap_bitpont_review": "بررسی کارمزدها در Bitpont (سایت خارجی)",
     "multichain_swap_no_quote": "قیمتی موجود نیست",
     "multichain_swap_ton_max_unavailable": "لطفاً مبلغی بیشتر از %{amount} %{symbol} وارد کنید",
     "multichain_swap_minimum_amount": "حداقل %{amount}",

@@ -1176,6 +1176,7 @@
     "multichain_swap_insufficient_fee_token": "%{symbol} insufficienti per pagare la commissione di rete",
     "multichain_swap_no_matching_assets": "Non hai asset corrispondenti da scambiare",
     "multichain_swap_no_route": "Questa coppia non è disponibile per gli swap",
+    "multichain_swap_bitpont_review": "Controlla le commissioni su Bitpont (sito esterno)",
     "multichain_swap_no_quote": "Nessuna quotazione",
     "multichain_swap_ton_max_unavailable": "Inserisci un importo superiore a %{amount} %{symbol}",
     "multichain_swap_minimum_amount": "Minimo %{amount}",

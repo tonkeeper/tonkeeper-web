@@ -1176,6 +1176,7 @@
     "multichain_swap_insufficient_fee_token": "Không đủ %{symbol} để trả phí mạng",
     "multichain_swap_no_matching_assets": "Bạn không có tài sản phù hợp để hoán đổi",
     "multichain_swap_no_route": "Cặp này không khả dụng để hoán đổi",
+    "multichain_swap_bitpont_review": "Xem phí trên Bitpont (trang bên ngoài)",
     "multichain_swap_no_quote": "Không có báo giá",
     "multichain_swap_ton_max_unavailable": "Vui lòng nhập số tiền lớn hơn %{amount} %{symbol}",
     "multichain_swap_minimum_amount": "Tối thiểu %{amount}",

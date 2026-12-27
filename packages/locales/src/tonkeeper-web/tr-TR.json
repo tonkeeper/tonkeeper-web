@@ -1206,6 +1206,7 @@
     "send_link_asset_not_found": "Bu token cüzdanınızda yok. Ne göndereceğinizi seçin.",
     "multichain_swap_no_matching_assets": "Takas için eşleşen varlığınız yok",
     "multichain_swap_no_route": "Bu çift takas için kullanılamıyor",
+    "multichain_swap_bitpont_review": "Bitpont’ta ücretleri kontrol et (harici site)",
     "multichain_swap_no_quote": "Teklif yok",
     "multichain_swap_ton_max_unavailable": "Lütfen %{amount} %{symbol} üzerinde bir tutar girin",
     "multichain_swap_minimum_amount": "En az %{amount}",

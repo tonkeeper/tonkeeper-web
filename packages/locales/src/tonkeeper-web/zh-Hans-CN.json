@@ -1225,6 +1225,7 @@
     "send_link_asset_not_found": "该代币不在您的钱包中。请选择要发送的资产。",
     "multichain_swap_no_matching_assets": "您没有可兑换的匹配资产",
     "multichain_swap_no_route": "该交易对暂不支持兑换",
+    "multichain_swap_bitpont_review": "在 Bitpont 查看费用（外部网站）",
     "multichain_swap_no_quote": "无报价",
     "multichain_swap_ton_max_unavailable": "请输入大于 %{amount} %{symbol} 的金额",
     "multichain_swap_minimum_amount": "最低 %{amount}",

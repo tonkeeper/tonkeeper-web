@@ -1184,6 +1184,7 @@
     "multichain_swap_insufficient_fee_token": "لا يوجد ما يكفي من %{symbol} لدفع رسوم الشبكة",
     "multichain_swap_no_matching_assets": "ليس لديك أصول مطابقة للتبديل",
     "multichain_swap_no_route": "هذا الزوج غير متاح للتبديل",
+    "multichain_swap_bitpont_review": "راجع الرسوم على Bitpont (موقع خارجي)",
     "multichain_swap_no_quote": "لا يوجد عرض سعر",
     "multichain_swap_ton_max_unavailable": "يرجى إدخال مبلغ أكبر من %{amount} %{symbol}",
     "multichain_swap_minimum_amount": "الحد الأدنى %{amount}",

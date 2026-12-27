@@ -1209,6 +1209,7 @@
     "send_link_asset_not_found": "Ese token no está en tu cartera. Elige qué enviar.",
     "multichain_swap_no_matching_assets": "No tienes activos coincidentes para intercambiar",
     "multichain_swap_no_route": "Este par no está disponible para intercambios",
+    "multichain_swap_bitpont_review": "Consultar las comisiones en Bitpont (sitio externo)",
     "multichain_swap_no_quote": "Sin cotización",
     "multichain_swap_ton_max_unavailable": "Introduce un importe superior a %{amount} %{symbol}",
     "multichain_swap_minimum_amount": "Mínimo %{amount}",
